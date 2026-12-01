@@ -2,7 +2,7 @@
  * tester-lab - Project (Folder) store
  * Per-user projects (stored in table 'folders') that group test suites.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
 import { projectByIdCache, invalidateProjectCache } from './lib/auth-cache.js';

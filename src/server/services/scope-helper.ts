@@ -6,7 +6,7 @@
  * lets a step target one control among identical siblings (e.g. an anonymous
  * "Edit" button that repeats once per form field) by naming a nearby label.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import type { Page, Locator } from 'playwright';
 

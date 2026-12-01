@@ -3,7 +3,7 @@
  * helpers, and best-effort send/verify. Used by approve/reject notifications
  * (US-A) and forgot-password (US-C). Body language is English (Doc_BA parity).
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';

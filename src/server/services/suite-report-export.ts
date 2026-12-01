@@ -4,7 +4,7 @@
  * Chromium, so the two never drift. Screenshots are embedded as data URIs;
  * a size guard drops passing-scenario evidence before failing evidence.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { chromium } from 'playwright';
 import { globalTestGeneratorQueue } from '../queue-manager.js';

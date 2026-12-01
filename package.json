@@ -25,8 +25,9 @@
     "non-llm",
     "automation"
   ],
-  "author": "Imam Fahrudin <imam.fahrudin.work@gmail.com>",
-  "license": "AGPL-3.0-only",
+  "author": "PT Perkasa Pilar Utama <sales@ppu.co.id>",
+  "license": "UNLICENSED",
+  "private": true,
   "dependencies": {
     "@playwright/test": "^1.45.0",
     "@supabase/supabase-js": "2.45.0",

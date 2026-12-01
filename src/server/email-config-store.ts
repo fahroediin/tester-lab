@@ -3,7 +3,7 @@
  * encrypted at rest; the public loader never returns it. A blank password from
  * the UI keeps the stored one (mergeSmtpPass).
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
 import { encryptSecret, decryptSecret } from '../security/secret-crypto.js';

@@ -4,7 +4,7 @@
  * Fail-closed: without the env key, encryption/decryption throws rather than
  * storing or returning plaintext.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import crypto from 'crypto';
 

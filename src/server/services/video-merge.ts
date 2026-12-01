@@ -5,7 +5,7 @@
  * Uses ffmpeg when available; returns null on any failure so the caller can fall
  * back to showing the separate recordings.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import fs from 'fs';
 import path from 'path';

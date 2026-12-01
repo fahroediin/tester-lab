@@ -3,7 +3,7 @@
  * Persists the result of a Run Suite so its suite-level report can be rebuilt
  * later. One row per run; the per-scenario results ride along as JSONB.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
 import type { JobStatus, ScenarioResult } from './services/run-suite-service.js';

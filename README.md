@@ -1,6 +1,6 @@
 # Tester Lab: Non-LLM Automated Test Script Generator
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary_Commercial-0f172a.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/Node-18%2B-brightgreen.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg)
 
@@ -442,32 +442,35 @@ tester-lab/
 
 ## Lisensi
 
-**GNU Affero General Public License v3.0 (AGPL-3.0-only)** — lihat [LICENSE](LICENSE).
+**Proprietary Commercial & Evaluation License** - lihat [LICENSE](LICENSE).
 
-Anda bebas menggunakan, mempelajari, memodifikasi, dan men-self-host `tester-lab`,
-termasuk untuk keperluan internal perusahaan. Ketentuan utama AGPL: jika Anda
-menjalankan versi yang telah dimodifikasi sebagai layanan yang diakses melalui
-jaringan, Anda wajib menyediakan source code modifikasi tersebut kepada
-penggunanya.
+Repositori edisi implementasi / POC ini (`tester-lab-bpjs`) merupakan perangkat
+lunak komersial berpemilik (*proprietary*, non-AGPL) milik **Imam Fahrudin**
+dan didistribusikan secara resmi untuk evaluasi Proof-of-Concept maupun
+implementasi enterprise melalui **PT. Perkasa Pilar Utama (PPU)**.
 
-### Lisensi komersial
+Ketentuan ringkas:
+- Penggunaan, instalasi, atau evaluasi hanya diperbolehkan berdasarkan izin
+  atau perjanjian tertulis dengan PT. Perkasa Pilar Utama / pemegang hak cipta.
+- Komponen inti (*core engine*, *6-tier heuristic matcher*, *code generator*,
+  modul keamanan, dan workspace UI) merupakan *Background Intellectual Property*
+  milik pemegang hak cipta dan tidak dialihkan kepemilikannya kecuali disepakati
+  secara tertulis.
+- Tidak diperkenankan menyalin, mendistribusikan ulang, menjual ulang, atau
+  mempublikasikan kode sumber tanpa otorisasi komersial resmi.
 
-Bagi organisasi yang ingin memakai `tester-lab` di dalam produk atau layanan
-tanpa terikat kewajiban copyleft AGPL, tersedia opsi lisensi komersial terpisah.
-Hubungi imam.fahrudin.work@gmail.com.
+### Dependensi Pihak Ketiga & Lisensi Komersial
 
-### Cakupan repositori ini
+Dependensi library pihak ketiga di `package.json` tetap tunduk pada lisensi
+permisif masing-masing (MIT, Apache-2.0, BSD, ISC). Utilitas sistem opsional
+seperti `ffmpeg` (bila tersedia di container/server untuk menggabungkan rekaman
+video multi-tab pada mode headed) dijalankan sebagai proses eksternal terpisah
+dan tunduk pada lisensi paket OS masing-masing.
 
-Repositori ini berisi **engine** `tester-lab`: DSL validator, DOM extractor,
-heuristic matcher, selector resolver, multi-framework code generator, dry-run &
-self-healing engine, modul keamanan, dan CLI. Seluruhnya berlisensi AGPL-3.0 dan
-cukup untuk menjalankan pipeline generasi script secara penuh, baik lewat CLI
-maupun sebagai library.
-
-Lapisan layanan terkelola (multi-tenant API key management, kuota & metering,
-dashboard web, dan orkestrasi eksekusi terdistribusi) dikembangkan secara
-terpisah dan tidak termasuk dalam repositori ini.
+Untuk lisensi enterprise penuh (*production commercial license* / perluasan
+cakupan POC), hubungi PT Perkasa Pilar Utama melalui `sales@ppu.co.id` atau
+kunjungi [ppu.co.id](https://ppu.co.id/).
 
 ---
 
-Copyright (c) 2026 Imam Fahrudin — *Crafted for reliable, deterministic, and blazing-fast test automation.*
+Copyright (c) 2026 Imam Fahrudin / PT. Perkasa Pilar Utama. All Rights Reserved.

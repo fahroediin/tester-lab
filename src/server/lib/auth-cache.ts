@@ -2,8 +2,8 @@
  * tester-lab - Non-LLM Automated Test Script Generator
  * Copyright (c) 2026 Imam Fahrudin
  *
- * SPDX-License-Identifier: AGPL-3.0-only
- * Licensed under the GNU Affero General Public License v3.0.
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
+ * Proprietary & Commercial License (All Rights Reserved).
  * See the LICENSE file in the project root for full license text.
  */
 import { TtlCache } from './ttl-cache.js';

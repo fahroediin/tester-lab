@@ -2,7 +2,7 @@
  * tester-lab - Suite store
  * Test suites that group test scenarios under a project.
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
 import { suiteByIdCache, invalidateSuiteCache } from './lib/auth-cache.js';
