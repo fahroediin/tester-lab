@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { supabase } from './supabase-client.js';
+import { projectByIdCache, invalidateProjectCache } from './lib/auth-cache.js';
 
 export interface Project {
   id: string;
@@ -49,16 +50,34 @@ export async function getUserProjects(userId: string): Promise<Project[]> {
   return (data || []).map(rowToProject);
 }
 
-export async function getProjectById(id: string): Promise<Project | undefined> {
-  const { data, error } = await supabase
-    .from('folders')
-    .select('*')
-    .eq('id', id)
-    .limit(1)
-    .single();
+export interface GetProjectByIdDeps {
+  fetchProject?: (id: string) => Promise<Project | undefined>;
+}
 
-  if (error || !data) return undefined;
-  return rowToProject(data);
+export async function getProjectById(id: string, deps?: GetProjectByIdDeps): Promise<Project | undefined> {
+  if (!id) return undefined;
+  const cached = projectByIdCache.get(id);
+  if (cached) return { ...cached };
+
+  let project: Project | undefined;
+  if (deps?.fetchProject) {
+    project = await deps.fetchProject(id);
+  } else {
+    const { data, error } = await supabase
+      .from('folders')
+      .select('*')
+      .eq('id', id)
+      .limit(1)
+      .single();
+
+    if (!error && data) project = rowToProject(data);
+  }
+
+  if (project) {
+    projectByIdCache.set(id, { ...project });
+    return { ...project };
+  }
+  return undefined;
 }
 
 export async function createProject(userId: string, name: string, description = ''): Promise<Project> {
@@ -98,6 +117,7 @@ export async function updateProject(id: string, updates: Partial<Pick<Project, '
     console.error('Failed to update project:', error);
     return null;
   }
+  invalidateProjectCache(id);
   return rowToProject(data);
 }
 
@@ -112,6 +132,7 @@ export async function deleteProject(id: string): Promise<boolean> {
     console.error('Failed to delete project:', error);
     return false;
   }
+  invalidateProjectCache(id);
   return true;
 }
 

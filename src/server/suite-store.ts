@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { supabase } from './supabase-client.js';
+import { suiteByIdCache, invalidateSuiteCache } from './lib/auth-cache.js';
 
 export interface Suite {
   id: string;
@@ -50,6 +51,7 @@ export async function setScenarioOrder(suiteId: string, orderedNames: string[]):
     console.error('Failed to save scenario order:', error);
     return false;
   }
+  invalidateSuiteCache(suiteId);
   return true;
 }
 
@@ -75,16 +77,38 @@ export async function getSuitesByProjectId(projectId: string): Promise<Suite[]> 
   return (data || []).map(rowToSuite);
 }
 
-export async function getSuiteById(id: string): Promise<Suite | undefined> {
-  const { data, error } = await supabase
-    .from('suites')
-    .select('*')
-    .eq('id', id)
-    .limit(1)
-    .single();
+export interface GetSuiteByIdDeps {
+  fetchSuite?: (id: string) => Promise<Suite | undefined>;
+}
 
-  if (error || !data) return undefined;
-  return rowToSuite(data);
+function cloneSuite(suite: Suite): Suite {
+  return { ...suite, scenarioOrder: [...suite.scenarioOrder] };
+}
+
+export async function getSuiteById(id: string, deps?: GetSuiteByIdDeps): Promise<Suite | undefined> {
+  if (!id) return undefined;
+  const cached = suiteByIdCache.get(id);
+  if (cached) return cloneSuite(cached);
+
+  let suite: Suite | undefined;
+  if (deps?.fetchSuite) {
+    suite = await deps.fetchSuite(id);
+  } else {
+    const { data, error } = await supabase
+      .from('suites')
+      .select('*')
+      .eq('id', id)
+      .limit(1)
+      .single();
+
+    if (!error && data) suite = rowToSuite(data);
+  }
+
+  if (suite) {
+    suiteByIdCache.set(id, cloneSuite(suite));
+    return cloneSuite(suite);
+  }
+  return undefined;
 }
 
 export async function createSuite(projectId: string, name: string, description = ''): Promise<Suite> {
@@ -126,6 +150,7 @@ export async function updateSuite(
     console.error('Failed to update suite:', error);
     return null;
   }
+  invalidateSuiteCache(id);
   return rowToSuite(data);
 }
 
@@ -139,5 +164,6 @@ export async function deleteSuite(id: string): Promise<boolean> {
     console.error('Failed to delete suite:', error);
     return false;
   }
+  invalidateSuiteCache(id);
   return true;
 }
