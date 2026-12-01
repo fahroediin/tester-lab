@@ -208,7 +208,9 @@ testRoutes.post('/inspect-dom', authenticateJWT, requireApprovedUser, async (req
       return;
     }
 
-    const candidates = await extractor.extractCandidates(url, { viewport });
+    const candidates = await globalTestGeneratorQueue.enqueue(() =>
+      extractor.extractCandidates(url, { viewport })
+    );
     logEvent({ action: 'inspect_dom', user: req.user?.username, result: 'ok', candidates: candidates.length });
 
     res.json({
@@ -218,6 +220,11 @@ testRoutes.post('/inspect-dom', authenticateJWT, requireApprovedUser, async (req
       candidates
     });
   } catch (err: unknown) {
+    if (isQueueFullError(err)) {
+      logEvent({ action: 'inspect_dom', user: req.user?.username, result: 'error', reason: 'queue_full' });
+      res.status(503).json({ success: false, error: (err as Error).message });
+      return;
+    }
     const error = err as Error;
     logEvent({ action: 'inspect_dom', user: req.user?.username, result: 'error', msg: error.message });
     res.status(500).json({

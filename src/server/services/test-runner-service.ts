@@ -64,6 +64,38 @@ export interface ExecuteTestResult {
   durationMs: number;
 }
 
+export interface RunnerPlaywrightConfigOptions {
+  testFileName: string;
+  manualTimeout: number;
+  isHeaded: boolean;
+  slowMo: number;
+}
+
+/** Build the temporary Playwright config for run-test / run-suite execution. */
+export function buildRunnerPlaywrightConfig(opts: RunnerPlaywrightConfigOptions): string {
+  return `
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: '.',
+  // Only the generated spec is a test; without this Playwright also tries to
+  // load playwright.config.ts as a test file ("test() called here").
+  testMatch: '${opts.testFileName}',
+  outputDir: './results',
+  timeout: ${opts.manualTimeout},
+  use: {
+    headless: ${!opts.isHeaded},
+    video: 'on',
+    screenshot: 'only-on-failure',
+    launchOptions: {
+      slowMo: ${opts.slowMo},
+      args: ['--disable-dev-shm-usage']
+    },
+    viewport: { width: 1280, height: 720 },
+  },
+});
+`;
+}
+
 /**
  * Executes a Playwright test script in a temporary isolated environment,
  * captures execution logs, and uploads any recorded video artifact to Supabase Storage.
@@ -85,26 +117,7 @@ export async function executePlaywrightTest(options: ExecuteTestOptions): Promis
   // Playwright 1.62+ fails to discover tests when testDir is an absolute path
   // like this temp dir ("No tests found"); a relative './' from the temp dir
   // works. See the run-from-tempDir cwd below.
-  const playwrightConfig = `
-import { defineConfig } from '@playwright/test';
-export default defineConfig({
-  testDir: '.',
-  // Only the generated spec is a test; without this Playwright also tries to
-  // load playwright.config.ts as a test file ("test() called here").
-  testMatch: '${testFileName}',
-  outputDir: './results',
-  timeout: ${manualTimeout},
-  use: {
-    headless: ${!isHeaded},
-    video: 'on',
-    screenshot: 'only-on-failure',
-    launchOptions: {
-      slowMo: ${slowMo}
-    },
-    viewport: { width: 1280, height: 720 },
-  },
-});
-`;
+  const playwrightConfig = buildRunnerPlaywrightConfig({ testFileName, manualTimeout, isHeaded, slowMo });
 
   fs.writeFileSync(testFilePath, code, 'utf-8');
   fs.writeFileSync(configFilePath, playwrightConfig, 'utf-8');

@@ -45,6 +45,9 @@ export default defineConfig({
   timeout: 60000,
   use: {
     headless: true,
+    launchOptions: {
+      args: ['--disable-dev-shm-usage']
+    },
     viewport: { width: 1280, height: 720 },
   },
 });
