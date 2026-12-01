@@ -51,16 +51,39 @@
       --surface-2: #1e293b;
     }
 
+    :focus-visible {
+      outline: 2px solid var(--action-blue);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+      }
+    }
+
     [data-theme="dark"] header {
       background: #090d16;
       border-bottom-color: #1e293b;
     }
 
-    [data-theme="dark"] .btn-pill-outline,
-    [data-theme="dark"] .btn-primary {
+    [data-theme="dark"] .brand-logo {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    [data-theme="dark"] .btn-pill-outline {
       background-color: #1e293b;
       border-color: #334155;
       color: #f8fafc;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      background-color: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
     }
 
     [data-theme="dark"] .btn-pill-outline:hover {
@@ -501,8 +524,7 @@
     }
 
     /* Unified Pill Outline Buttons */
-    .btn-pill-outline,
-    .btn-primary {
+    .btn-pill-outline {
       background-color: var(--canvas) !important;
       border: 1px solid var(--hairline) !important;
       color: var(--ink) !important;
@@ -519,14 +541,40 @@
       transition: all 0.2s ease !important;
       text-decoration: none !important;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-      height: 34px !important;
+      min-height: 36px !important;
     }
 
-    .btn-pill-outline:hover:not(:disabled),
-    .btn-primary:hover:not(:disabled) {
+    .btn-primary {
+      background-color: var(--action-blue) !important;
+      border: 1px solid var(--action-blue) !important;
+      color: #ffffff !important;
+      border-radius: 9999px !important;
+      padding: 6px 18px !important;
+      font-family: var(--font-body) !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      transition: all 0.2s ease !important;
+      text-decoration: none !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+      min-height: 36px !important;
+    }
+
+    .btn-pill-outline:hover:not(:disabled) {
       background-color: #f8fafc !important;
       border-color: #94a3b8 !important;
       color: var(--action-blue) !important;
+      transform: translateY(-1px) !important;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #004699 !important;
+      border-color: #004699 !important;
+      color: #ffffff !important;
       transform: translateY(-1px) !important;
     }
 
@@ -547,9 +595,10 @@
     /* Tabs Styling */
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       border-bottom: 1px solid var(--hairline);
       margin-bottom: 24px;
-      gap: 16px;
+      gap: 8px 16px;
     }
 
     .tab-button {
@@ -587,7 +636,17 @@
       border: 1px solid var(--hairline);
       border-radius: 16px;
       padding: 28px;
+      min-width: 0;
+      max-width: 100%;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 12px 16px; }
+      .container { padding: 0 16px; margin: 20px auto; }
+      .card { padding: 18px; }
+      .subtabs-bar { flex-wrap: wrap; }
+      footer { flex-direction: column; gap: 8px; text-align: center; padding: 16px; }
     }
 
     .card-header {
@@ -1290,7 +1349,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
 
   <footer>
-    <div>TESTER LAB • ADMIN PORTAL</div>
+    <div>&copy; 2026 TESTER LAB &bull; ADMIN PORTAL</div>
     <div>Crafted by: Fahrudin</div>
   </footer>
 
