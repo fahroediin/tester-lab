@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { supabase } from './supabase-client.js';
+import { userByIdCache, invalidateUserAuthCache } from './lib/auth-cache.js';
 
 dotenv.config();
 
@@ -81,6 +82,7 @@ export async function ensureAdminUser(): Promise<void> {
           status: 'approved'
         })
         .eq('id', existingAdmin.id);
+      invalidateUserAuthCache(existingAdmin.id);
     }
   }
 }
@@ -111,16 +113,38 @@ export async function findUserByUsernameAsync(username: string): Promise<User | 
   return rowToUser(data);
 }
 
-export async function findUserByIdAsync(id: string): Promise<User | undefined> {
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', id)
-    .limit(1)
-    .single();
+export interface FindUserByIdDeps {
+  fetchUser?: (id: string) => Promise<User | undefined>;
+}
 
-  if (error || !data) return undefined;
-  return rowToUser(data);
+export async function findUserByIdAsync(id: string, deps?: FindUserByIdDeps): Promise<User | undefined> {
+  if (!id) return undefined;
+  const cached = userByIdCache.get(id);
+  if (cached) {
+    return { ...cached };
+  }
+
+  let user: User | undefined;
+  if (deps?.fetchUser) {
+    user = await deps.fetchUser(id);
+  } else {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .limit(1)
+      .single();
+
+    if (!error && data) {
+      user = rowToUser(data);
+    }
+  }
+
+  if (user) {
+    userByIdCache.set(id, { ...user });
+    return { ...user };
+  }
+  return undefined;
 }
 
 export async function findUserByEmailAsync(email: string): Promise<User | undefined> {
@@ -164,6 +188,7 @@ export async function consumeResetToken(userId: string, newPasswordHash: string)
     .from('users')
     .update({ password_hash: newPasswordHash, reset_token_used: true })
     .eq('id', userId);
+  invalidateUserAuthCache(userId);
 }
 
 export async function addUser(user: Omit<User, 'id' | 'createdAt'>): Promise<User> {
@@ -200,6 +225,7 @@ export async function updateUserStatus(id: string, status: 'approved' | 'rejecte
     .single();
 
   if (error || !data) return null;
+  invalidateUserAuthCache(id);
   return rowToUser(data);
 }
 
@@ -210,5 +236,6 @@ export async function deleteUser(id: string): Promise<boolean> {
     .eq('id', id);
 
   if (error) return false;
+  invalidateUserAuthCache(id);
   return true;
 }

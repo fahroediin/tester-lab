@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { supabase } from './supabase-client.js';
 import type { User } from './auth-store.js';
+import { apiKeyAuthCache, lastUsedWriteLimiter, invalidateApiKeyCacheById } from './lib/auth-cache.js';
 
 export interface ApiKeyRecord {
   id: string;
@@ -139,6 +140,7 @@ export async function revokeApiKey(userId: string, keyId: string): Promise<boole
     return false;
   }
 
+  invalidateApiKeyCacheById(keyId);
   return true;
 }
 
@@ -178,6 +180,7 @@ export async function deleteApiKey(userId: string, keyId: string): Promise<boole
     return false;
   }
 
+  invalidateApiKeyCacheById(keyId);
   return true;
 }
 
@@ -186,64 +189,99 @@ export interface ApiKeyAuthResult {
   apiKey: ApiKeyRecord;
 }
 
+export interface ApiKeyUserRow {
+  id: string;
+  username: string;
+  email: string;
+  password_hash: string;
+  role: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ValidateApiKeyDeps {
+  fetchKeyRecord?: (keyHash: string) => Promise<ApiKeyRow | null>;
+  fetchUserRow?: (userId: string) => Promise<ApiKeyUserRow | null>;
+  touchLastUsed?: (keyId: string, timestampIso: string) => Promise<void> | void;
+}
+
+function scheduleLastUsedTouch(
+  keyId: string,
+  touchFn?: (keyId: string, timestampIso: string) => Promise<void> | void
+): void {
+  if (lastUsedWriteLimiter.get(keyId)) return;
+  lastUsedWriteLimiter.set(keyId, Date.now());
+  const nowIso = new Date().toISOString();
+  const run = touchFn
+    ? () => Promise.resolve(touchFn(keyId, nowIso))
+    : () => Promise.resolve(supabase.from('api_keys').update({ last_used_at: nowIso }).eq('id', keyId)).then(() => undefined);
+
+  void run().catch((err: unknown) => {
+    console.warn('Failed to update api_key last_used_at:', (err as Error)?.message || err);
+  });
+}
+
+function cloneAuthResult(res: ApiKeyAuthResult): ApiKeyAuthResult {
+  return { user: { ...res.user }, apiKey: { ...res.apiKey } };
+}
+
 /**
- * Validate an incoming raw API Key against the database.
- * If valid and associated with an approved user, updates last_used_at and returns User and ApiKeyRecord.
+ * Validate an incoming raw API Key against the in-memory TTL cache or database.
+ * If valid and associated with an approved user, schedules non-blocking last_used_at update.
  */
-export async function validateApiKey(rawKey: string): Promise<ApiKeyAuthResult | null> {
+export async function validateApiKey(rawKey: string, deps?: ValidateApiKeyDeps): Promise<ApiKeyAuthResult | null> {
   if (!rawKey || !rawKey.startsWith('tl_live_')) {
     return null;
   }
 
   const keyHash = hashApiKey(rawKey);
-
-  const { data: keyRecord, error: keyError } = await supabase
-    .from('api_keys')
-    .select('*')
-    .eq('key_hash', keyHash)
-    .eq('status', 'active')
-    .single();
-
-  if (keyError || !keyRecord) {
-    return null;
+  const cached = apiKeyAuthCache.get(keyHash);
+  if (cached) {
+    scheduleLastUsedTouch(cached.apiKey.id, deps?.touchLastUsed);
+    return cloneAuthResult(cached);
   }
 
-  // Fetch associated user
-  const { data: userRow, error: userError } = await supabase
-    .from('users')
-    .select('*')
-    .eq('id', keyRecord.user_id)
-    .single();
-
-  if (userError || !userRow) {
-    return null;
-  }
-
-  if (userRow.status !== 'approved') {
-    return null;
-  }
-
-  // Update last_used_at timestamp asynchronously
-  try {
-    await supabase
+  let keyRecord: ApiKeyRow | null = null;
+  if (deps?.fetchKeyRecord) {
+    keyRecord = await deps.fetchKeyRecord(keyHash);
+  } else {
+    const { data, error } = await supabase
       .from('api_keys')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', keyRecord.id);
-  } catch (err: unknown) {
-    const error = err as Error;
-    console.warn('Failed to update api_key last_used_at:', error.message || error);
+      .select('*')
+      .eq('key_hash', keyHash)
+      .eq('status', 'active')
+      .single();
+    if (!error && data) keyRecord = data as ApiKeyRow;
   }
+  if (!keyRecord || keyRecord.status !== 'active') return null;
 
-  return {
+  let userRow: ApiKeyUserRow | null = null;
+  if (deps?.fetchUserRow) {
+    userRow = await deps.fetchUserRow(keyRecord.user_id);
+  } else {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', keyRecord.user_id)
+      .single();
+    if (!error && data) userRow = data as ApiKeyUserRow;
+  }
+  if (!userRow || userRow.status !== 'approved') return null;
+
+  const authResult: ApiKeyAuthResult = {
     user: {
       id: userRow.id,
       username: userRow.username,
       email: userRow.email,
       passwordHash: userRow.password_hash,
-      role: userRow.role,
-      status: userRow.status,
+      role: userRow.role as 'admin' | 'user',
+      status: userRow.status as 'pending' | 'approved' | 'rejected',
       createdAt: userRow.created_at
     },
     apiKey: rowToRecord(keyRecord)
   };
+
+  apiKeyAuthCache.set(keyHash, cloneAuthResult(authResult));
+  scheduleLastUsedTouch(authResult.apiKey.id, deps?.touchLastUsed);
+  return authResult;
 }
