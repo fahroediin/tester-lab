@@ -1,17 +1,39 @@
 <svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tester Lab logo">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2a72e6"/>
-      <stop offset="1" stop-color="#1350bd"/>
-    </linearGradient>
+    <!-- Smooth plump flask silhouette (rx=128, ry=106) + small bottom nub -->
+    <path id="flask" d="
+      M 264,82
+      L 302,82
+      A 19,19 0 0 1 302,120
+      Q 288,121 288,136
+      L 288,210
+      A 128,106 0 0 1 282,419
+      C 276,437 252,437 246,419
+      A 128,106 0 0 1 240,210
+      L 240,136
+      Q 240,121 226,120
+      A 19,19 0 0 1 226,82
+      Z
+    "/>
+    <clipPath id="flaskInterior">
+      <use href="#flask"/>
+    </clipPath>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <!-- Monogram TL, drawn as clean geometric strokes -->
-  <g fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="square" stroke-linejoin="miter">
-    <!-- T: top bar and stem, aligned top 160 to bottom 352 -->
-    <path d="M116 160 H272"/>
-    <path d="M194 160 V352"/>
-    <!-- L: aligned to the same top and bottom as T -->
-    <path d="M316 160 V352 H404"/>
+
+  <!-- Clean white background -->
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+
+  <!-- White flask interior -->
+  <use href="#flask" fill="#FFFFFF"/>
+
+  <!-- Orange liquid below the checkmark, clipped inside the flask -->
+  <g clip-path="url(#flaskInterior)">
+    <polygon points="104,256 203,358 402,176 440,176 440,470 90,470" fill="#FF6D1A"/>
   </g>
+
+  <!-- Flask outline -->
+  <use href="#flask" fill="none" stroke="#1E3853" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Diagonal checkmark across the flask -->
+  <path d="M 104,256 L 203,358 L 402,176" fill="none" stroke="#1E3853" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

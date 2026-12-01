@@ -103,15 +103,14 @@ header {
 .brand-logo {
   width: 34px;
   height: 34px;
-  background-color: var(--deep-green);
-  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 1px solid rgba(30, 56, 83, 0.14);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  color: white;
-  font-size: 15px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .brand-title {
