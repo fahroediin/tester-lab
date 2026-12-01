@@ -3,13 +3,13 @@
 # Save as /etc/nginx/sites-available/tester-lab, then:
 #   ln -s /etc/nginx/sites-available/tester-lab /etc/nginx/sites-enabled/
 #   nginx -t && systemctl reload nginx
-#   certbot --nginx -d tester-lab.mibot.my.id     # issue SSL
+#   certbot --nginx -d tester-lab.devoutsys.com     # issue SSL
 #
 # Adjust the upstream port to match PORT in the production .env (default 3000).
 
 server {
     listen 80;
-    server_name tester-lab.mibot.my.id;
+    server_name tester-lab.devoutsys.com;
 
     # ── Body size limit ──────────────────────────────────────────────
     # Must be large enough for feedback attachments sent as base64

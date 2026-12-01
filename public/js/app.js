@@ -4247,8 +4247,9 @@ function updateHistoryBulkBar(pageRows) {
   const selectAll = document.getElementById('historySelectAll');
   const count = selectedHistoryIds.size;
 
+  const isId = (typeof currentAppLang !== 'undefined' && currentAppLang === 'id');
   if (bar) bar.style.display = count > 0 ? 'flex' : 'none';
-  if (countEl) countEl.textContent = count + ' dipilih';
+  if (countEl) countEl.textContent = count + (isId ? ' dipilih' : ' selected');
 
   // Header checkbox: checked only when every row on this page is selected;
   // indeterminate when some (but not all) are.
@@ -4262,7 +4263,7 @@ function updateHistoryBulkBar(pageRows) {
   // Populate the move dropdown with the same targets as the per-row move.
   const moveSel = document.getElementById('historyBulkMoveSelect');
   if (moveSel) {
-    let opts = '<option value="">Pindahkan ke...</option>';
+    let opts = '<option value="">' + (isId ? 'Pindahkan ke...' : 'Move to...') + '</option>';
     for (const p of userFolders) {
       const suites = projectSuitesCache.get(p.id) || [];
       for (const s of suites) {
@@ -4281,14 +4282,17 @@ function updateHistoryBulkBar(pageRows) {
 window.handleBulkDelete = async function () {
   const ids = Array.from(selectedHistoryIds);
   if (ids.length === 0) return;
+  const isId = (typeof currentAppLang !== 'undefined' && currentAppLang === 'id');
   const confirmResult = await Swal.fire({
-    title: 'Hapus ' + ids.length + ' scenario?',
-    text: 'Tindakan ini juga menghapus video yang terkait dan tidak bisa dibatalkan.',
+    title: isId ? ('Hapus ' + ids.length + ' scenario?') : ('Delete ' + ids.length + ' scenario(s)?'),
+    text: isId
+      ? 'Tindakan ini juga menghapus video yang terkait dan tidak bisa dibatalkan.'
+      : 'This will also permanently delete any recorded videos for these scenarios.',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#dc2626',
     cancelButtonColor: '#66666e',
-    confirmButtonText: 'Ya, hapus'
+    confirmButtonText: isId ? 'Ya, hapus' : 'Delete'
   });
   if (!confirmResult.isConfirmed) return;
 
@@ -4296,16 +4300,24 @@ window.handleBulkDelete = async function () {
     ids.map((id) =>
       fetch('/api/v1/history/' + id, { method: 'DELETE', headers: getAuthHeaders() })
         .then((r) => r.json())
-        .then((d) => { if (!d.success) throw new Error(d.error || 'gagal'); })
+        .then((d) => { if (!d.success) throw new Error(d.error || 'failed'); })
     )
   );
   const ok = results.filter((r) => r.status === 'fulfilled').length;
   const failed = results.length - ok;
   selectedHistoryIds.clear();
   if (failed === 0) {
-    showSnackbar({ type: 'success', title: 'Terhapus', message: ok + ' scenario dihapus.' });
+    showSnackbar({
+      type: 'success',
+      title: isId ? 'Terhapus' : 'Deleted',
+      message: isId ? (ok + ' scenario dihapus.') : (ok + ' scenario(s) deleted.')
+    });
   } else {
-    showSnackbar({ type: 'error', title: 'Sebagian gagal', message: ok + ' terhapus, ' + failed + ' gagal.' });
+    showSnackbar({
+      type: 'error',
+      title: isId ? 'Sebagian gagal' : 'Partial failure',
+      message: isId ? (ok + ' terhapus, ' + failed + ' gagal.') : (ok + ' deleted, ' + failed + ' failed.')
+    });
   }
   loadHistory();
 };
@@ -5057,8 +5069,122 @@ function updateThemeIcons(theme) {
   moonIcons.forEach(el => el.style.display = theme === 'dark' ? 'none' : 'block');
 }
 
+// --- LANGUAGE SWITCHER & DEEP-LINK AUTH STATE ---
+const APP_I18N = {
+  en: {
+    back_home: '← Back to Home',
+    login_welcome: 'Welcome',
+    login_subtitle: 'Sign in to Tester Lab',
+    label_username: 'USERNAME',
+    label_email: 'EMAIL ADDRESS',
+    label_password: 'PASSWORD',
+    btn_signin: 'Sign In',
+    forgot_password: 'Forgot password?',
+    no_account: "Don't have an account yet?",
+    btn_req_access: 'Request Account Access',
+    reg_note: 'Note: New registrations require Administrator approval before accessing the platform.',
+    btn_submit_req: 'Submit Request',
+    have_account: 'Already have an approved account?',
+    btn_back_signin: 'Back to Sign In',
+    nav_builder: 'Scenario Builder',
+    nav_history: 'Flow History',
+    nav_apikeys: 'API Keys',
+    btn_generate: 'Generate Script',
+    code_edit_hint: '<span class="code-edit-dot"></span> Editable: update values or URLs directly here, then click <strong>Run Script Now</strong> without regenerating.',
+    bulk_delete: 'Delete selected',
+    bulk_clear: 'Clear selection'
+  },
+  id: {
+    back_home: '← Kembali ke Beranda',
+    login_welcome: 'Selamat Datang',
+    login_subtitle: 'Masuk ke Tester Lab',
+    label_username: 'USERNAME',
+    label_email: 'ALAMAT EMAIL',
+    label_password: 'PASSWORD',
+    btn_signin: 'Masuk',
+    forgot_password: 'Lupa password?',
+    no_account: 'Belum punya akun?',
+    btn_req_access: 'Ajukan Akses Akun',
+    reg_note: 'Catatan: Pendaftaran baru memerlukan persetujuan Administrator sebelum dapat mengakses platform.',
+    btn_submit_req: 'Kirim Permintaan',
+    have_account: 'Sudah punya akun yang disetujui?',
+    btn_back_signin: 'Kembali ke Masuk',
+    nav_builder: 'Scenario Builder',
+    nav_history: 'Riwayat Flow',
+    nav_apikeys: 'API Keys',
+    btn_generate: 'Generate Script',
+    code_edit_hint: '<span class="code-edit-dot"></span> Dapat diedit: ubah nilai atau URL langsung di sini, lalu klik <strong>Run Script Now</strong> tanpa perlu generate ulang.',
+    bulk_delete: 'Hapus terpilih',
+    bulk_clear: 'Batalkan pilihan'
+  }
+};
+
+let currentAppLang = 'en';
+try {
+  const savedLang = localStorage.getItem('tester_lab_lang');
+  if (savedLang === 'id' || savedLang === 'en') currentAppLang = savedLang;
+} catch {}
+
+window.setAppLang = function (lang) {
+  currentAppLang = (lang === 'id') ? 'id' : 'en';
+  try { localStorage.setItem('tester_lab_lang', currentAppLang); } catch {}
+  document.documentElement.lang = currentAppLang;
+  const dict = APP_I18N[currentAppLang];
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) {
+      const span = el.querySelector('span:not(.loader)');
+      if (span) span.textContent = dict[key];
+      else el.textContent = dict[key];
+    }
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-html');
+    if (dict[key]) el.innerHTML = dict[key];
+  });
+  ['appLangId', 'authLangId'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('active', currentAppLang === 'id');
+  });
+  ['appLangEn', 'authLangEn'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('active', currentAppLang === 'en');
+  });
+  if (typeof selectedHistoryIds !== 'undefined' && selectedHistoryIds.size > 0 && typeof updateHistoryBulkBar === 'function') {
+    updateHistoryBulkBar([]);
+  }
+};
+
+// Close open custom modals with Escape key for keyboard accessibility
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const openIds = [
+    ['feedbackModal', closeFeedbackModal],
+    ['recorderModal', closeRecorderModal],
+    ['createFolderModal', closeCreateFolderModal],
+    ['createSuiteModal', closeCreateSuiteModal],
+    ['historyDetailModal', typeof closeHistoryModal === 'function' ? closeHistoryModal : null]
+  ];
+  for (const [id, closeFn] of openIds) {
+    const el = document.getElementById(id);
+    if (el && el.style.display === 'flex' && typeof closeFn === 'function') {
+      closeFn();
+      break;
+    }
+  }
+});
+
 // Initialize on page load
 initTheme();
+window.setAppLang(currentAppLang);
 renderSteps();
 updateOutputLabels();
 checkAuthSession();
+
+// Support ?action=register link from landing page CTA ("Ajukan Akses")
+try {
+  const params = new URLSearchParams(window.location.search);
+  if (!authToken && params.get('action') === 'register') {
+    showRegisterSection();
+  }
+} catch {}

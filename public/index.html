@@ -48,6 +48,10 @@
       </div>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" id="appLangId" onclick="setAppLang('id')">ID</button>
+        <button type="button" class="lang-btn active" id="appLangEn" onclick="setAppLang('en')">EN</button>
+      </div>
       <button onclick="toggleTheme()" class="btn-theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
         <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
           <circle cx="12" cy="12" r="5"></circle>
@@ -71,52 +75,59 @@
 
   <div id="appNav" style="display: none; background: var(--surface); border-bottom: 1px solid var(--hairline); padding: 0 32px; margin-bottom: 24px;">
     <div style="display: flex; gap: 24px; max-width: 1400px; margin: 0 auto; padding-top: 12px;">
-      <a href="#" id="navBuilder" class="nav-tab active" onclick="switchTab('builder')" style="padding-bottom: 12px; font-weight: 500; color: var(--primary); border-bottom: 2px solid var(--primary); text-decoration: none;">Scenario Builder</a>
-      <a href="#" id="navHistory" class="nav-tab" onclick="switchTab('history')" style="padding-bottom: 12px; font-weight: 500; color: var(--slate); text-decoration: none;">Flow History</a>
-      <a href="#" id="navApiKeys" class="nav-tab" onclick="switchTab('apikeys')" style="padding-bottom: 12px; font-weight: 500; color: var(--slate); text-decoration: none;">API Keys</a>
+      <a href="#" id="navBuilder" class="nav-tab active" onclick="switchTab('builder')" data-i18n="nav_builder" style="padding-bottom: 12px; font-weight: 500; color: var(--primary); border-bottom: 2px solid var(--primary); text-decoration: none;">Scenario Builder</a>
+      <a href="#" id="navHistory" class="nav-tab" onclick="switchTab('history')" data-i18n="nav_history" style="padding-bottom: 12px; font-weight: 500; color: var(--slate); text-decoration: none;">Flow History</a>
+      <a href="#" id="navApiKeys" class="nav-tab" onclick="switchTab('apikeys')" data-i18n="nav_apikeys" style="padding-bottom: 12px; font-weight: 500; color: var(--slate); text-decoration: none;">API Keys</a>
     </div>
   </div>
 
   <!-- Unauthenticated Login View (Minimalist) -->
   <div id="unauthLoginView" style="display: flex; align-items: center; justify-content: center; flex: 1; padding: 40px 20px; position: relative;">
-    <div style="position: absolute; top: 24px; right: 24px;">
-      <button onclick="toggleTheme()" class="btn-theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
-        <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-          <circle cx="12" cy="12" r="5"></circle>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-        </svg>
-        <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      </button>
+    <div class="auth-top-bar">
+      <a href="/" class="auth-home-link" data-i18n="back_home">&larr; Back to Home</a>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="authLangId" onclick="setAppLang('id')">ID</button>
+          <button type="button" class="lang-btn active" id="authLangEn" onclick="setAppLang('en')">EN</button>
+        </div>
+        <button onclick="toggleTheme()" class="btn-theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+          <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="card" style="width: 100%; max-width: 400px; padding: 40px;">
       
       <div style="text-align: center; margin-bottom: 24px;">
         <img src="/favicon.svg" alt="Tester Lab" class="brand-logo" style="width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 16px; object-fit: contain;">
-        <h2 style="font-family: var(--font-display); color: var(--primary); font-size: 24px; font-weight: 600;">Welcome</h2>
-        <p style="color: var(--slate); font-size: 14px; margin-top: 8px;">Sign in to Tester Lab</p>
+        <h2 data-i18n="login_welcome" style="font-family: var(--font-display); color: var(--primary); font-size: 24px; font-weight: 600;">Welcome</h2>
+        <p data-i18n="login_subtitle" style="color: var(--slate); font-size: 14px; margin-top: 8px;">Sign in to Tester Lab</p>
       </div>
 
       <!-- Login Section -->
       <div id="heroLoginSection">
         <form id="heroLoginForm" onsubmit="handleHeroLoginSubmit(event)">
           <div class="form-group" style="margin-bottom: 20px;">
-            <label>USERNAME</label>
-            <input type="text" id="heroLoginUsername" required placeholder="Enter username (e.g. admin)">
+            <label for="heroLoginUsername" data-i18n="label_username">USERNAME</label>
+            <input type="text" id="heroLoginUsername" autocomplete="username" required placeholder="Enter your username">
           </div>
           <div class="form-group" style="margin-bottom: 24px;">
-            <label>PASSWORD</label>
+            <label for="heroLoginPassword" data-i18n="label_password">PASSWORD</label>
             <div style="position: relative; width: 100%; display: flex; align-items: center;">
-              <input type="password" id="heroLoginPassword" required placeholder="Enter password" style="width: 100%; padding-right: 40px;">
-              <button type="button" onclick="togglePasswordVisibility('heroLoginPassword', this)" title="Show/Hide Password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate); outline: none;">
+              <input type="password" id="heroLoginPassword" autocomplete="current-password" required placeholder="Enter password" style="width: 100%; padding-right: 40px;">
+              <button type="button" onclick="togglePasswordVisibility('heroLoginPassword', this)" title="Show/Hide Password" aria-label="Show or hide password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate); outline: none;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
@@ -124,15 +135,15 @@
               </button>
             </div>
           </div>
-          <button type="submit" class="btn-primary" style="width: 100%; height: 44px; font-size: 14px;">Sign In</button>
+          <button type="submit" class="btn-primary" data-i18n="btn_signin" style="width: 100%; height: 44px; font-size: 14px;">Sign In</button>
           <div style="text-align: center; margin-top: 12px;">
-            <a href="#" onclick="promptForgotPassword(event)" style="color: var(--slate); font-size: 12px; text-decoration: underline;">Forgot password?</a>
+            <a href="#" onclick="promptForgotPassword(event)" data-i18n="forgot_password" style="color: var(--slate); font-size: 12px; text-decoration: underline;">Forgot password?</a>
           </div>
         </form>
 
         <div style="text-align: center; margin-top: 24px; border-top: 1px solid var(--hairline); padding-top: 20px;">
-          <p style="color: var(--slate); font-size: 13px; margin-bottom: 12px;">Don't have an account yet?</p>
-          <button type="button" class="btn-pill-outline" onclick="showRegisterSection()" style="width: 100%;">
+          <p data-i18n="no_account" style="color: var(--slate); font-size: 13px; margin-bottom: 12px;">Don't have an account yet?</p>
+          <button type="button" class="btn-pill-outline" onclick="showRegisterSection()" data-i18n="btn_req_access" style="width: 100%;">
             Request Account Access
           </button>
         </div>
@@ -142,18 +153,18 @@
       <div id="heroRegisterSection" style="display: none;">
         <form id="heroRegisterForm" onsubmit="handleHeroRegisterSubmit(event)">
           <div class="form-group" style="margin-bottom: 20px;">
-            <label>USERNAME</label>
-            <input type="text" id="heroRegUsername" required placeholder="Choose a username">
+            <label for="heroRegUsername" data-i18n="label_username">USERNAME</label>
+            <input type="text" id="heroRegUsername" autocomplete="username" required placeholder="Choose a username">
           </div>
           <div class="form-group" style="margin-bottom: 20px;">
-            <label>EMAIL ADDRESS</label>
-            <input type="email" id="heroRegEmail" required placeholder="user@example.com">
+            <label for="heroRegEmail" data-i18n="label_email">EMAIL ADDRESS</label>
+            <input type="email" id="heroRegEmail" autocomplete="email" required placeholder="user@example.com">
           </div>
           <div class="form-group" style="margin-bottom: 24px;">
-            <label>PASSWORD</label>
+            <label for="heroRegPassword" data-i18n="label_password">PASSWORD</label>
             <div style="position: relative; width: 100%; display: flex; align-items: center;">
-              <input type="password" id="heroRegPassword" required placeholder="Minimum 6 characters" style="width: 100%; padding-right: 40px;">
-              <button type="button" onclick="togglePasswordVisibility('heroRegPassword', this)" title="Show/Hide Password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate); outline: none;">
+              <input type="password" id="heroRegPassword" autocomplete="new-password" required placeholder="Minimum 6 characters" style="width: 100%; padding-right: 40px;">
+              <button type="button" onclick="togglePasswordVisibility('heroRegPassword', this)" title="Show/Hide Password" aria-label="Show or hide password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate); outline: none;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
@@ -161,15 +172,15 @@
               </button>
             </div>
           </div>
-          <p style="font-size: 12px; color: var(--slate); margin-bottom: 16px; line-height: 1.4;">
+          <p data-i18n="reg_note" style="font-size: 12px; color: var(--slate); margin-bottom: 16px; line-height: 1.4;">
             Note: New registrations require Administrator approval before accessing the platform.
           </p>
-          <button type="submit" class="btn-primary" style="width: 100%; height: 44px; font-size: 14px;">Submit Request</button>
+          <button type="submit" class="btn-primary" data-i18n="btn_submit_req" style="width: 100%; height: 44px; font-size: 14px;">Submit Request</button>
         </form>
 
         <div style="text-align: center; margin-top: 24px; border-top: 1px solid var(--hairline); padding-top: 20px;">
-          <p style="color: var(--slate); font-size: 13px; margin-bottom: 12px;">Already have an approved account?</p>
-          <button type="button" class="btn-pill-outline" onclick="showLoginSection()" style="width: 100%;">
+          <p data-i18n="have_account" style="color: var(--slate); font-size: 13px; margin-bottom: 12px;">Already have an approved account?</p>
+          <button type="button" class="btn-pill-outline" onclick="showLoginSection()" data-i18n="btn_back_signin" style="width: 100%;">
             Back to Sign In
           </button>
         </div>
@@ -183,7 +194,7 @@
     <!-- TAB: SCENARIO BUILDER -->
     <div id="tabBuilder" style="display: flex; flex-wrap: wrap; gap: 24px; width: 100%;">
       <!-- Left Column: Business Flow Builder -->
-    <div class="card" id="scenarioBuilderCard" style="flex: 1; min-width: 400px;">
+    <div class="card" id="scenarioBuilderCard" style="flex: 1; min-width: min(100%, 380px);">
       <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <div class="card-title">Scenario Builder</div>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -284,7 +295,7 @@
           <input type="checkbox" id="dryRun" checked>
           <span>Run Headless Dry-Run Verification</span>
         </label>
-        <button type="button" class="btn-primary" id="btnGenerate" onclick="generateScript()">
+        <button type="button" class="btn-primary" id="btnGenerate" data-i18n="btn_generate" onclick="generateScript()">
           <span class="loader" id="btnLoader"></span>
           <span>Generate Script</span>
         </button>
@@ -292,7 +303,7 @@
     </div>
 
     <!-- Right Column Wrapper -->
-    <div style="display: flex; flex-direction: column; gap: 24px; flex: 1.5; min-width: 400px;">
+    <div class="builder-output-col" style="display: flex; flex-direction: column; gap: 24px; flex: 1.5; min-width: min(100%, 380px);">
       <!-- Card 1: Output Spec & Matching -->
       <div class="card" id="outputSpecCard">
         <div class="card-header">
@@ -354,9 +365,9 @@
             </div>
             <div class="code-preview" id="codeOutput" contenteditable="false" spellcheck="false" data-editable="false">// Generated Playwright script will appear here after clicking
               'Generate Script'...</div>
-            <div class="code-edit-hint" id="codeEditHint" style="display: none;">
+            <div class="code-edit-hint" id="codeEditHint" style="display: none;" data-i18n-html="code_edit_hint">
               <span class="code-edit-dot"></span>
-              Editable — ubah value / URL langsung di sini, lalu klik <strong>Run Script Now</strong> tanpa perlu generate ulang.
+              Editable: update values or URLs directly here, then click <strong>Run Script Now</strong> without regenerating.
             </div>
           </div>
         </div>
@@ -417,19 +428,19 @@
 
         <!-- Bulk action toolbar: shown only when at least one row is selected -->
         <div id="historyBulkBar" style="display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2);">
-          <span id="historyBulkCount" style="font-size: 13px; font-weight: 500;">0 dipilih</span>
+          <span id="historyBulkCount" style="font-size: 13px; font-weight: 500;">0 selected</span>
           <select id="historyBulkMoveSelect" onchange="handleBulkMove(this.value)" style="font-size: 12px; padding: 4px 8px;">
-            <option value="">Pindahkan ke...</option>
+            <option value="">Move to...</option>
           </select>
-          <button class="btn-pill-outline" onclick="handleBulkDelete()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Hapus terpilih</button>
-          <button class="btn-pill-outline" onclick="clearHistorySelection()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto;">Batalkan pilihan</button>
+          <button class="btn-pill-outline" id="btnBulkDelete" data-i18n="bulk_delete" onclick="handleBulkDelete()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete selected</button>
+          <button class="btn-pill-outline" id="btnBulkClear" data-i18n="bulk_clear" onclick="clearHistorySelection()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto;">Clear selection</button>
         </div>
 
         <div style="overflow-x: auto;">
           <table class="summary-table" style="width: 100%;">
             <thead>
               <tr>
-                <th style="width: 36px; text-align: center;"><input type="checkbox" id="historySelectAll" onclick="toggleHistorySelectAll(this.checked)" title="Pilih semua di halaman ini" style="cursor: pointer;" /></th>
+                <th style="width: 36px; text-align: center;"><input type="checkbox" id="historySelectAll" onclick="toggleHistorySelectAll(this.checked)" title="Select all on this page" aria-label="Select all on this page" style="cursor: pointer;" /></th>
                 <th style="width: 160px; cursor: pointer; user-select: none;" onclick="handleHistorySort('timestamp')">Date & Time <span id="sort-icon-timestamp">↓</span></th>
                 <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('testSuite')">Scenario Name <span id="sort-icon-testSuite"></span></th>
                 <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('targetUrl')">Target URL <span id="sort-icon-targetUrl"></span></th>
@@ -533,19 +544,19 @@
             </div>
             <pre id="snippetGenerateScript" style="font-family: var(--font-mono); font-size: 12px; color: var(--action-blue); overflow-x: auto; margin: 0; background: transparent; padding: 0;"># Prerequisite: a Project and a Suite are required. Get their IDs first.
 # 1) List your projects (copy the "id" of one) or create one:
-curl "https://tester-lab.mibot.my.id/api/v1/projects" -H "X-API-Key: tl_live_YOUR_API_KEY"
-curl -X POST "https://tester-lab.mibot.my.id/api/v1/projects" \
+curl "https://tester-lab.devoutsys.com/api/v1/projects" -H "X-API-Key: tl_live_YOUR_API_KEY"
+curl -X POST "https://tester-lab.devoutsys.com/api/v1/projects" \
   -H "X-API-Key: tl_live_YOUR_API_KEY" -H "Content-Type: application/json" \
   -d '{ "name": "My Project" }'
 
 # 2) List suites of that project (or create one with POST + name & projectId):
-curl "https://tester-lab.mibot.my.id/api/v1/suites?projectId=YOUR_PROJECT_ID" -H "X-API-Key: tl_live_YOUR_API_KEY"
-curl -X POST "https://tester-lab.mibot.my.id/api/v1/suites" \
+curl "https://tester-lab.devoutsys.com/api/v1/suites?projectId=YOUR_PROJECT_ID" -H "X-API-Key: tl_live_YOUR_API_KEY"
+curl -X POST "https://tester-lab.devoutsys.com/api/v1/suites" \
   -H "X-API-Key: tl_live_YOUR_API_KEY" -H "Content-Type: application/json" \
   -d '{ "name": "My Suite", "projectId": "YOUR_PROJECT_ID" }'
 
 # 3) Generate the script (projectId and suiteId are mandatory):
-curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
+curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
   -H "X-API-Key: tl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -573,7 +584,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
                 </svg>
               </button>
             </div>
-            <pre id="snippetRunTest" style="font-family: var(--font-mono); font-size: 12px; color: var(--action-blue); overflow-x: auto; margin: 0; background: transparent; padding: 0;">curl -X POST "https://tester-lab.mibot.my.id/api/v1/run-test" \
+            <pre id="snippetRunTest" style="font-family: var(--font-mono); font-size: 12px; color: var(--action-blue); overflow-x: auto; margin: 0; background: transparent; padding: 0;">curl -X POST "https://tester-lab.devoutsys.com/api/v1/run-test" \
   -H "X-API-Key: tl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -619,11 +630,11 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         <div class="form-group" style="margin-top: 14px;">
           <label for="feedbackAttachment">Attach File (Optional)</label>
           <div style="font-size: 11px; color: var(--body-muted); margin-bottom: 6px;">Accepted formats: .png, .jpg, .jpeg, .bmp. Max size: 5MB</div>
-          <input type="file" id="feedbackAttachment" accept=".png, .jpg, .jpeg, .bmp" style="width: 100%; padding: 8px; font-size: 12px;">
+          <input type="file" id="feedbackAttachment" class="file-input-styled" accept=".png, .jpg, .jpeg, .bmp">
         </div>
         <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 10px;">
           <button type="button" class="btn-pill-outline" onclick="closeFeedbackModal()">Cancel</button>
-          <button type="button" class="btn-pill-primary" id="btnSubmitFeedback" onclick="submitFeedback()" style="background: var(--action-blue) !important; color: #ffffff !important; border-color: var(--action-blue) !important;">
+          <button type="button" class="btn-pill-primary" id="btnSubmitFeedback" onclick="submitFeedback()">
             <span class="loader" id="feedbackLoader" style="display: none;"></span>
             <span>Submit</span>
           </button>
@@ -791,7 +802,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
   </div>
 
   <footer>
-    <div>TESTER LAB</div>
+    <div>&copy; 2026 TESTER LAB</div>
     <div>Built by <a href="https://ppu.co.id/" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline; text-underline-offset: 3px;">PT. Perkasa Pilar Utama</a></div>
   </footer>
 

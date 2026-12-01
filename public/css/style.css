@@ -51,6 +51,11 @@
   padding: 0;
 }
 
+:focus-visible {
+  outline: 2px solid var(--action-blue);
+  outline-offset: 2px;
+}
+
 body {
   background-color: var(--canvas);
   color: var(--ink);
@@ -60,7 +65,6 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Announcement Bar */
@@ -235,11 +239,44 @@ textarea {
 input[type="text"]:focus,
 input[type="password"]:focus,
 input[type="email"]:focus,
+input[type="file"]:focus-visible,
 select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--form-focus);
   box-shadow: 0 0 0 3px rgba(155, 96, 170, 0.15);
+}
+
+input[type="file"].file-input-styled {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: var(--body-muted);
+  background-color: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+input[type="file"].file-input-styled::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="file"].file-input-styled::file-selector-button:hover {
+  background-color: var(--soft-stone);
+  border-color: var(--action-blue);
 }
 
 .grid-2 {
@@ -395,10 +432,8 @@ textarea:focus {
   background: rgba(179, 0, 0, 0.08);
 }
 
-/* Unified Sign In Style Pill Buttons */
+/* Secondary Pill Buttons (Outline) */
 .btn-pill-outline,
-.btn-primary,
-.btn-pill-primary,
 .btn-pill-action {
   background-color: var(--canvas) !important;
   border: 1px solid var(--hairline) !important;
@@ -413,21 +448,50 @@ textarea:focus {
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
-  transition: all 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
   white-space: nowrap !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-  height: 34px !important;
+  min-height: 36px !important;
 }
 
 .btn-pill-outline:hover,
-.btn-primary:hover,
-.btn-pill-primary:hover,
 .btn-pill-action:hover {
-  background-color: #f8fafc !important;
+  background-color: var(--surface-2) !important;
   border-color: #94a3b8 !important;
   color: var(--action-blue) !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Primary Action Pill Buttons (Solid Accent) */
+.btn-primary,
+.btn-pill-primary {
+  background-color: var(--action-blue) !important;
+  border: 1px solid var(--action-blue) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  padding: 8px 22px !important;
+  font-family: var(--font-body) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+  white-space: nowrap !important;
+  box-shadow: 0 1px 3px rgba(24, 99, 220, 0.2) !important;
+  min-height: 38px !important;
+}
+
+.btn-primary:hover,
+.btn-pill-primary:hover {
+  background-color: #1350bd !important;
+  border-color: #1350bd !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 6px rgba(24, 99, 220, 0.25) !important;
 }
 
 .btn-pill-outline:disabled,
@@ -439,6 +503,65 @@ textarea:focus {
   transform: none !important;
   box-shadow: none !important;
   pointer-events: none !important;
+}
+
+/* Unauth top bar & language toggle */
+.auth-top-bar {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auth-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.auth-home-link:hover {
+  background: var(--surface-2);
+  border-color: #94a3b8;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: var(--slate);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 10px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: var(--action-blue);
+  color: #ffffff;
 }
 
 /* Run Suite: accent-filled pill in the suite row, reusing the pill base shape. */
@@ -892,9 +1015,12 @@ footer {
 }
 
 /* Dark Mode Overrides */
+[data-theme="dark"] .brand-logo {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
 [data-theme="dark"] .btn-pill-outline,
-[data-theme="dark"] .btn-primary,
-[data-theme="dark"] .btn-pill-primary,
 [data-theme="dark"] .btn-pill-action {
   background-color: #1e293b !important;
   border-color: #334155 !important;
@@ -902,12 +1028,45 @@ footer {
 }
 
 [data-theme="dark"] .btn-pill-outline:hover,
-[data-theme="dark"] .btn-primary:hover,
-[data-theme="dark"] .btn-pill-primary:hover,
 [data-theme="dark"] .btn-pill-action:hover {
   background-color: #334155 !important;
   border-color: #475569 !important;
   color: #60a5fa !important;
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-pill-primary {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .btn-primary:hover,
+[data-theme="dark"] .btn-pill-primary:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .lang-btn.active {
+  background-color: #2563eb;
+}
+
+[data-theme="dark"] input[type="file"].file-input-styled {
+  background-color: #0b1324;
+  border-color: #1e293b;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] input[type="file"].file-input-styled::file-selector-button {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] input[type="file"].file-input-styled::file-selector-button:hover {
+  background-color: #334155;
+  border-color: #60a5fa;
 }
 
 [data-theme="dark"] input[type="text"],
@@ -1349,4 +1508,68 @@ footer {
     width: 100%;
   }
 }
+
+@media (max-width: 768px) {
+  .container {
+    padding: 16px;
+  }
+  #appNav {
+    padding: 0 16px !important;
+  }
+  #appNav > div {
+    gap: 12px 18px !important;
+    flex-wrap: wrap;
+  }
+  #appNav .nav-tab {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  #tabBuilder {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+  }
+  #scenarioBuilderCard,
+  .builder-output-col {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .btn-pill-outline,
+  .btn-primary,
+  .btn-pill-primary,
+  .btn-pill-action {
+    white-space: normal !important;
+    text-align: center;
+    height: auto !important;
+  }
+  #cliTerminalCard .card-header select,
+  #cliTerminalCard .card-header button {
+    width: 100%;
+  }
+  #unauthLoginView {
+    padding: 76px 16px 24px !important;
+  }
+  .floating-feedback-btn {
+    position: static;
+    margin: 0 auto 20px;
+    align-self: center;
+  }
+  .auth-top-bar {
+    top: 14px;
+    left: 16px;
+    right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
 

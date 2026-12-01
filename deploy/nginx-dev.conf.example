@@ -3,13 +3,13 @@
 # Save as /etc/nginx/sites-available/tester-lab-dev, then:
 #   ln -s /etc/nginx/sites-available/tester-lab-dev /etc/nginx/sites-enabled/
 #   nginx -t && systemctl reload nginx
-#   certbot --nginx -d dev.tester-lab.mibot.my.id     # issue SSL
+#   certbot --nginx -d dev.tester-lab.devoutsys.com     # issue SSL
 #
 # Adjust the upstream port to match PORT in the staging .env (e.g. 3001).
 
 server {
     listen 80;
-    server_name dev.tester-lab.mibot.my.id;
+    server_name dev.tester-lab.devoutsys.com;
 
     # ── Body size limit ──────────────────────────────────────────────
     # Must be large enough for feedback attachments sent as base64

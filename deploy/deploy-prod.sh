@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the current main to the production server.
 #
-# Run this ON THE PRODUCTION SERVER (tester-lab.mibot.my.id), from the repo
+# Run this ON THE PRODUCTION SERVER (tester-lab.devoutsys.com), from the repo
 # checkout that PM2 serves — NOT on a developer machine. There is no CI/CD,
 # so a push to origin/main does not reach production until this runs.
 #
@@ -30,7 +30,7 @@ git rev-parse --short HEAD
 echo "==> Verify the served app.js has the latest importer code"
 echo "    (expect a number >= 1):"
 if command -v curl >/dev/null 2>&1; then
-  curl -s https://tester-lab.mibot.my.id/js/app.js | grep -c classifyImportKind || true
+  curl -s https://tester-lab.devoutsys.com/js/app.js | grep -c classifyImportKind || true
 else
   echo "    curl not available; check manually in the browser after a hard refresh."
 fi
