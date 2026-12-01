@@ -7,17 +7,34 @@
  * See the LICENSE file in the project root for full license text.
  */
 import { chromium } from 'playwright';
-import type { Browser, Page } from 'playwright';
+import type { Browser, BrowserContext, Page } from 'playwright';
 import type { DOMElementCandidate, DSLConfig, DSLStep, ResolvedStep } from '../types/index.js';
 import { HeuristicMatcher } from '../matcher/heuristic-matcher.js';
 import { extractCandidatesFromPage } from './dom-candidate-extractor.js';
 import { isCheckboxStateError } from './checkbox-fallback.js';
 import { scopeFor } from '../server/services/scope-helper.js';
 
+export const CHROMIUM_LAUNCH_ARGS: readonly string[] = ['--disable-dev-shm-usage'];
+
+export interface ChromiumLaunchOptions {
+  headless: boolean;
+  args: string[];
+}
+
+/** Build Chromium launch options hardened for containers with small /dev/shm. */
+export function buildChromiumLaunchOptions(headless: boolean = true): ChromiumLaunchOptions {
+  return {
+    headless,
+    args: [...CHROMIUM_LAUNCH_ARGS]
+  };
+}
+
 export interface ExtractorOptions {
   headless?: boolean;
   viewport?: { width: number; height: number };
   timeoutMs?: number;
+  /** Optional browser launcher override for isolated concurrency testing. */
+  launchBrowser?: (options: ChromiumLaunchOptions) => Promise<Browser>;
 }
 
 export interface StepExtractionResult {
@@ -27,66 +44,80 @@ export interface StepExtractionResult {
 }
 
 export class DOMExtractor {
-  private browser: Browser | null = null;
+  /**
+   * Run a crawler callback inside a per-call isolated Browser + BrowserContext.
+   * No browser reference is stored on `this`, making DOMExtractor safe for
+   * parallel reuse across concurrent workers.
+   */
+  private async withIsolatedPage<T>(
+    options: ExtractorOptions,
+    viewportOverride: { width: number; height: number } | undefined,
+    fn: (page: Page) => Promise<T>
+  ): Promise<T> {
+    const headless = options.headless ?? true;
+    const viewport = viewportOverride || options.viewport || { width: 1280, height: 720 };
+    const launch = options.launchBrowser || ((opts: ChromiumLaunchOptions) => chromium.launch(opts));
+
+    const browser = await launch(buildChromiumLaunchOptions(headless));
+    let context: BrowserContext | null = null;
+    try {
+      context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      return await fn(page);
+    } finally {
+      if (context) {
+        try { await context.close(); } catch { /* ignore cleanup failure */ }
+      }
+      try { await browser.close(); } catch { /* ignore cleanup failure */ }
+    }
+  }
+
+  private async navigateAndWarmUp(page: Page, url: string, warnContext: string): Promise<void> {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 1000 }).catch(() => {});
+    await page.waitForSelector('input, button, form, a', { timeout: 2000 }).catch((e: unknown) => {
+      console.warn(warnContext, (e as Error).message || e);
+    });
+  }
+
+  private async safeExtractCandidates(page: Page): Promise<DOMElementCandidate[]> {
+    await page.waitForLoadState('domcontentloaded', { timeout: 3000 }).catch(() => {});
+    try {
+      return await extractCandidatesFromPage(page);
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || '';
+      if (msg.includes('Execution context was destroyed') || msg.includes('navigat')) {
+        await page.waitForLoadState('domcontentloaded', { timeout: 5000 }).catch(() => {});
+        return await extractCandidatesFromPage(page);
+      }
+      throw err;
+    }
+  }
 
   public async extractCandidates(
     url: string,
     options: ExtractorOptions = {}
   ): Promise<DOMElementCandidate[]> {
-    const headless = options.headless ?? true;
-    const viewport = options.viewport ?? { width: 1280, height: 720 };
-    const timeout = options.timeoutMs ?? 30000;
-
-    this.browser = await chromium.launch({ headless });
-    const context = await this.browser.newContext({ viewport });
-    const page = await context.newPage();
-
-    try {
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
-      await page.waitForLoadState('networkidle', { timeout: 1000 }).catch(() => {});
-      await page.waitForSelector('input, button, form, a', { timeout: 2000 }).catch((e) => {
-        console.warn('[Crawler] Wait for selector timed out:', e.message);
-      });
-      const candidates = await extractCandidatesFromPage(page);
-      return candidates;
-    } finally {
-      if (this.browser) {
-        await this.browser.close();
-        this.browser = null;
-      }
-    }
+    return this.withIsolatedPage(options, undefined, async (page) => {
+      await this.navigateAndWarmUp(page, url, '[Crawler] Wait for selector timed out:');
+      return await this.safeExtractCandidates(page);
+    });
   }
 
   /**
-   * Interactive multi-step crawler: Executes steps on crawler page to transition DOM states
+   * Interactive multi-step crawler: Executes steps on crawler page to transition DOM states.
    */
   public async extractCandidatesForSteps(
     config: DSLConfig,
     matcher: HeuristicMatcher,
     options: ExtractorOptions = {}
   ): Promise<StepExtractionResult[]> {
-    const headless = options.headless ?? true;
-    const viewport = config.viewport || options.viewport || { width: 1280, height: 720 };
-    const timeout = options.timeoutMs ?? 30000;
-
-    this.browser = await chromium.launch({ headless });
-    const context = await this.browser.newContext({ viewport });
-    const page = await context.newPage();
-
-    const results: StepExtractionResult[] = [];
-
-    try {
-      await page.goto(config.targetUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
-      await page.waitForLoadState('networkidle', { timeout: 1000 }).catch(() => {});
-      await page.waitForSelector('input, button, form, a', { timeout: 2000 }).catch((e) => {
-        console.warn('[Crawler] Wait for selector timed out during step execution:', e.message);
-      });
+    return this.withIsolatedPage(options, config.viewport, async (page) => {
+      const results: StepExtractionResult[] = [];
+      await this.navigateAndWarmUp(page, config.targetUrl, '[Crawler] Wait for selector timed out during step execution:');
 
       for (const step of config.steps) {
-        // Extract current DOM state candidates
-        const currentCandidates = await extractCandidatesFromPage(page);
-
-        // Match current step against current candidates & page state URL
+        const currentCandidates = await this.safeExtractCandidates(page);
         const resolved = matcher.matchStep(step, currentCandidates, page.url());
 
         results.push({
@@ -95,21 +126,20 @@ export class DOMExtractor {
           resolvedStep: resolved
         });
 
-        // Perform action on crawler page to transition DOM state for subsequent steps
-        // IMPORTANT: Use resolved.action (auto-corrected by matcher) instead of step.action (original DSL)
+        // Perform action on crawler page to transition DOM state for subsequent steps.
+        // Use resolved.action (auto-corrected by matcher) instead of step.action (original DSL).
         const effectiveAction = resolved.action;
-        
+
         if (effectiveAction === 'wait') {
           const waitTime = parseInt(step.value || '1000', 10);
           await page.waitForTimeout(waitTime);
         } else if (resolved.matchScore > 0 && ['fill', 'click', 'select', 'check', 'uncheck', 'upload'].includes(effectiveAction)) {
           try {
             await this.performActionOnPage(page, { ...step, action: effectiveAction }, resolved);
-            // Only wait heavily on clicks (page transitions). Fills and selects just need a short reactive delay.
             if (effectiveAction === 'click') {
-              await page.waitForTimeout(1000); // short delay for heavy JS frameworks to finish rendering
+              await page.waitForTimeout(1000);
             } else {
-              await page.waitForTimeout(100); // short delay for frontend frameworks (React/Vue/OutSystems) reactivity
+              await page.waitForTimeout(100);
             }
           } catch (err: unknown) {
             console.warn(`[Crawler] Step ${step.step} state execution warning:`, (err as Error).message || err);
@@ -118,23 +148,13 @@ export class DOMExtractor {
       }
 
       return results;
-    } finally {
-      if (this.browser) {
-        await this.browser.close();
-        this.browser = null;
-      }
-    }
+    });
   }
 
   private async performActionOnPage(page: Page, step: DSLStep, resolved: ResolvedStep): Promise<void> {
     const type = resolved.selectorType;
     const val = resolved.selectorValue;
 
-    // Build the target relative to a root (page or a scoped row), so a step with
-    // options.within transitions DOM by acting on the RIGHT row — e.g. clicking
-    // the "Aksi" button of the named row opens that row's menu, which the next
-    // step then sees. Without this the crawler clicks the first match and the
-    // menu it needs never renders (its items score 0).
     const build = (root: Page | import('playwright').Locator) => {
       if (type === 'getByTestId') return root.getByTestId(val);
       if (type === 'getByLabel') return root.getByLabel(val);
@@ -156,25 +176,18 @@ export class DOMExtractor {
         await locator.click({ force: true, timeout: 8000 });
       } catch (e: unknown) {
         if (step.targetLabel) {
-          try {
-            await page.locator(`text="${step.targetLabel}"`).first().click({ force: true, timeout: 4000 });
-          } catch (e2: unknown) {
-            throw e;
-          }
+          await page.locator(`text="${step.targetLabel}"`).first().click({ force: true, timeout: 4000 });
         } else {
           throw e;
         }
       }
-      // Wait briefly for SPA reactivity or navigation
       await page.waitForLoadState('domcontentloaded', { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(500);
     } else if (step.action === 'select' && step.value) {
-      // Safety check: verify element is actually a <select> before calling selectOption
       const tagName = await locator.evaluate(el => el.tagName.toLowerCase()).catch(() => '');
       if (tagName === 'select') {
         await locator.selectOption(step.value, { force: true, timeout: 5000 });
       } else {
-        // Fallback: treat as fill for non-select elements (e.g., input[type=number], input[type=text])
         console.warn(`[Crawler] Step ${step.step}: Auto-fallback from selectOption to fill (element is <${tagName}>, not <select>)`);
         await locator.fill(step.value, { force: true, timeout: 5000 });
       }
@@ -182,8 +195,6 @@ export class DOMExtractor {
       try {
         await locator.check({ force: true, timeout: 5000 });
       } catch (err: unknown) {
-        // React/Vue custom checkboxes may not flip `checked` the way check()
-        // expects ("did not change its state"); a plain click toggles them.
         if (isCheckboxStateError((err as Error)?.message)) {
           await locator.first().click({ force: true, timeout: 5000 });
         } else {
@@ -201,8 +212,8 @@ export class DOMExtractor {
         }
       }
     } else if ((step.action as string) === 'upload' && step.value) {
-      await locator.setInputFiles(step.value, { timeout: 5000 }).catch((e) => {
-        console.warn('[Crawler] File upload failed:', e.message);
+      await locator.setInputFiles(step.value, { timeout: 5000 }).catch((e: unknown) => {
+        console.warn('[Crawler] File upload failed:', (e as Error).message);
       });
     }
   }
