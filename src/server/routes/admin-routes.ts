@@ -8,6 +8,7 @@ import { supabase } from '../supabase-client.js';
 import { resolveAttachmentUrl } from '../services/attachment-service.js';
 import { loadSmtpCreds, loadEmailConfigPublic } from '../email-config-store.js';
 import { sendEmail, renderTemplate } from '../services/email-service.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const adminRoutes = Router();
 
@@ -170,9 +171,14 @@ adminRoutes.post('/users/:id/approve', authenticateJWT, requireAdmin, async (req
         url: loginUrl
       });
       const r = await sendEmail(creds, cfg.smtpFromName, { to: updated.email, subject: cfg.approveSubject, body });
-      if (!r.sent) emailNote = ' but the email failed to send.';
+      if (!r.sent) {
+        console.error('[Email] Failed to send approval email:', r.error);
+        logEvent({ action: 'admin_approve_email', user: req.user?.username, target: updated.username, result: 'error', msg: r.error });
+        emailNote = ' but the email failed to send.';
+      }
     }
   }
+  logEvent({ action: 'admin_approve', user: req.user?.username, target: updated.username, result: 'ok' });
 
   const message = emailNote.startsWith(' but')
     ? `User approved,${emailNote}`
@@ -212,9 +218,14 @@ adminRoutes.post('/users/:id/reject', authenticateJWT, requireAdmin, async (req:
       const cfg = await loadEmailConfigPublic();
       const notes = req.body.notes ? `Reason: ${req.body.notes}` : '';
       const body = renderTemplate(cfg.rejectBody, { name: updated.username, email: updated.email, notes });
-      await sendEmail(creds, cfg.smtpFromName, { to: updated.email, subject: cfg.rejectSubject, body });
+      const r = await sendEmail(creds, cfg.smtpFromName, { to: updated.email, subject: cfg.rejectSubject, body });
+      if (!r.sent) {
+        console.error('[Email] Failed to send rejection email:', r.error);
+        logEvent({ action: 'admin_reject_email', user: req.user?.username, target: updated.username, result: 'error', msg: r.error });
+      }
     }
   }
+  logEvent({ action: 'admin_reject', user: req.user?.username, target: updated.username, result: 'ok' });
 
   res.json({
     success: true,

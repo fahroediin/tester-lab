@@ -16,6 +16,7 @@ import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { loadSmtpCreds, loadEmailConfigPublic } from '../email-config-store.js';
 import { sendEmail, renderTemplate, hashResetToken, isResetTokenUsable } from '../services/email-service.js';
 import { checkRegistrationConflict } from '../services/registration-service.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const authRoutes = Router();
 
@@ -74,6 +75,7 @@ authRoutes.post('/register', async (req: Request, res: Response) => {
       action: 'Register',
       details: 'Requested new account access (pending approval)'
     });
+    logEvent({ action: 'register', user: newUser.username, result: 'ok' });
 
     res.status(201).json({
       success: true,
@@ -190,6 +192,7 @@ authRoutes.post('/login', async (req: Request, res: Response) => {
       action: 'Login Success',
       details: 'User authenticated successfully'
     });
+    logEvent({ action: 'login', user: user.username, result: 'ok', role: user.role });
 
     res.json({
       success: true,
@@ -235,11 +238,19 @@ authRoutes.post('/forgot-password', async (req: Request, res: Response) => {
         const cfg = await loadEmailConfigPublic();
         const url = `${req.protocol}://${req.get('host')}/reset-password?token=${raw}`;
         const body = renderTemplate(cfg.resetBody, { name: user.username, email: user.email, url });
-        await sendEmail(creds, cfg.smtpFromName, { to: user.email, subject: cfg.resetSubject, body });
+        const sent = await sendEmail(creds, cfg.smtpFromName, { to: user.email, subject: cfg.resetSubject, body });
+        if (!sent.sent) {
+          console.error('[Email] Failed to send password reset email:', sent.error);
+          logEvent({ action: 'forgot_password_email', user: user.username, result: 'error', msg: sent.error });
+        } else {
+          logEvent({ action: 'forgot_password_email', user: user.username, result: 'ok' });
+        }
       }
     }
     res.json({ success: true, message: generic });
-  } catch {
+  } catch (err: unknown) {
+    console.error('[Auth] forgot-password error:', err);
+    logEvent({ action: 'forgot_password', result: 'error', msg: err instanceof Error ? err.message : String(err) });
     // Keep the response generic even on internal error (no enumeration).
     res.json({ success: true, message: generic });
   }
@@ -275,8 +286,10 @@ authRoutes.post('/reset-password', async (req: Request, res: Response) => {
       return;
     }
     await consumeResetToken(rec.id, bcrypt.hashSync(password, 10));
+    logEvent({ action: 'reset_password', user: rec.id, result: 'ok' });
     res.json({ success: true, message: 'Your password has been reset. Please log in with your new password.' });
   } catch (err: unknown) {
+    logEvent({ action: 'reset_password', result: 'error', msg: (err as Error).message });
     res.status(500).json({ success: false, error: (err as Error).message || 'Internal Server Error' });
   }
 });

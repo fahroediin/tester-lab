@@ -18,13 +18,42 @@ import { sanitizeCode } from '../security/code-sanitizer.js';
 
 const execFileAsync = promisify(execFile);
 
-async function runPlaywrightTest(testFilePath: string, configFilePath: string): Promise<{ stdout: string; stderr: string }> {
-  const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-  const normalizedTestPath = testFilePath.replace(/\\/g, '/');
-  const normalizedConfigPath = configFilePath.replace(/\\/g, '/');
-  const args = ['playwright', 'test', normalizedTestPath, `--config=${normalizedConfigPath}`];
-  return execFileAsync(npxCmd, args, {
-    cwd: process.cwd(),
+/** Resolve the project-local Playwright CLI binary. */
+export function resolvePlaywrightBin(
+  cwd: string = process.cwd(),
+  platform: NodeJS.Platform = process.platform
+): string {
+  return path.join(cwd, 'node_modules', '.bin', platform === 'win32' ? 'playwright.cmd' : 'playwright');
+}
+
+/** Build CLI arguments using the spec basename (relative to tempDir cwd). */
+export function buildDryRunArgs(testFileName: string): string[] {
+  return ['test', testFileName, '--config=playwright.config.ts'];
+}
+
+/**
+ * Build a minimal Playwright config for dry-run. Uses relative `testDir: '.'`
+ * because Playwright 1.62+ fails to discover tests when given an absolute
+ * temp path.
+ */
+export function buildDryRunPlaywrightConfig(testFileName: string): string {
+  return `
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: '.',
+  testMatch: '${testFileName}',
+  timeout: 60000,
+  use: {
+    headless: true,
+    viewport: { width: 1280, height: 720 },
+  },
+});
+`;
+}
+
+async function runPlaywrightTest(tempDir: string, testFileName: string): Promise<{ stdout: string; stderr: string }> {
+  return execFileAsync(resolvePlaywrightBin(), buildDryRunArgs(testFileName), {
+    cwd: tempDir,
     shell: process.platform === 'win32',
     env: {
       ...getSanitizedEnv(),
@@ -47,21 +76,12 @@ export class DryRunEngine {
   ): Promise<DryRunResult> {
     const startTime = Date.now();
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-dryrun-'));
-    const testFilePath = path.join(tempDir, 'dryrun.spec.ts');
+    const testFileName = 'dryrun.spec.ts';
+    const testFilePath = path.join(tempDir, testFileName);
     const configFilePath = path.join(tempDir, 'playwright.config.ts');
 
-    // Create minimal Playwright config for dry run
-    const playwrightConfig = `
-import { defineConfig } from '@playwright/test';
-export default defineConfig({
-  testDir: '${tempDir.replace(/\\/g, '/')}',
-  timeout: 60000,
-  use: {
-    headless: true,
-    viewport: { width: 1280, height: 720 },
-  },
-});
-`;
+    // Create minimal Playwright config for dry run (relative testDir for 1.62+)
+    const playwrightConfig = buildDryRunPlaywrightConfig(testFileName);
 
     // Helper to safely cleanup temp directory
     const cleanupTempDir = () => {
@@ -86,7 +106,7 @@ export default defineConfig({
       fs.writeFileSync(configFilePath, playwrightConfig, 'utf-8');
 
       // Run playwright test safely on generated script
-      await runPlaywrightTest(testFilePath, configFilePath);
+      await runPlaywrightTest(tempDir, testFileName);
 
       const durationMs = Date.now() - startTime;
       cleanupTempDir();
@@ -198,7 +218,8 @@ export default defineConfig({
     }
 
     const patchedResult = await this.generator.generateScript(config, patchedSteps);
-    const patchedFilePath = path.join(tempDir, 'dryrun_healed.spec.ts');
+    const patchedFileName = 'dryrun_healed.spec.ts';
+    const patchedFilePath = path.join(tempDir, patchedFileName);
 
     // Sanitize the self-healed code as well before executing it
     if (!sanitizeCode(patchedResult.code).safe) {
@@ -207,7 +228,8 @@ export default defineConfig({
 
     try {
       fs.writeFileSync(patchedFilePath, patchedResult.code, 'utf-8');
-      await runPlaywrightTest(patchedFilePath, configFilePath);
+      fs.writeFileSync(configFilePath, buildDryRunPlaywrightConfig(patchedFileName), 'utf-8');
+      await runPlaywrightTest(tempDir, patchedFileName);
       return {
         success: true,
         healedCode: patchedResult.code,

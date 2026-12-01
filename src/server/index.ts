@@ -15,15 +15,43 @@ import { apiKeyRoutes } from './routes/api-key-routes.js';
 import { recorderRoutes, proxyAssetMiddleware } from './routes/recorder-routes.js';
 import { eventRoutes } from './routes/event-routes.js';
 import { authenticateJWT, requireAdmin } from './auth-middleware.js';
+import type { AuthenticatedRequest } from './auth-middleware.js';
 import { ensureAdminUser } from './auth-store.js';
 import { supabase } from './supabase-client.js';
 import { globalTestRunnerQueue } from './queue-manager.js';
 import { computeHealthStatus } from './lib/health.js';
+import { resolvePublicFile } from './lib/public-path.js';
+import { logEvent, shouldLogHttpError } from './lib/event-logger.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Honor X-Forwarded-Proto / X-Forwarded-For from Nginx so req.protocol reflects
+// HTTPS when generating password-reset and onboarding links.
+app.set('trust proxy', 1);
+
 app.use(express.json({ limit: '10mb' }));
+
+// Log failed API responses (4xx/5xx) as single-line [EVENT] entries without
+// logging query strings (which may carry ?token=) or health/asset traffic.
+app.use((req: Request, res: Response, next: express.NextFunction) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    if (shouldLogHttpError(req.originalUrl, res.statusCode)) {
+      const authedReq = req as AuthenticatedRequest;
+      logEvent({
+        action: 'http_error',
+        user: authedReq.user?.username,
+        result: 'error',
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Date.now() - start
+      });
+    }
+  });
+  next();
+});
 
 // Serve static assets from public directory. Disable auto-index so a request
 // to "/" is NOT served index.html by this middleware; the explicit "/" route
@@ -37,8 +65,7 @@ app.use(express.static(path.join(process.cwd(), 'dist', 'public'), { index: fals
  * based on the stored auth token), so returning users skip it.
  */
 app.get('/', (req: Request, res: Response) => {
-  const landingPath = path.join(process.cwd(), 'public', 'landing.html');
-  res.sendFile(landingPath);
+  res.sendFile(resolvePublicFile('landing.html'));
 });
 
 /**
@@ -87,16 +114,14 @@ app.get('/healthz', async (req: Request, res: Response) => {
  * App Route: Serve the interactive workspace (the actual application UI).
  */
 app.get('/app', (req: Request, res: Response) => {
-  const indexPath = path.join(process.cwd(), 'public', 'index.html');
-  res.sendFile(indexPath);
+  res.sendFile(resolvePublicFile('index.html'));
 });
 
 /**
  * Admin Route: Serve Dedicated Admin Console Page
  */
 app.get('/admin', (req: Request, res: Response) => {
-  const adminPath = path.join(process.cwd(), 'public', 'admin.html');
-  res.sendFile(adminPath);
+  res.sendFile(resolvePublicFile('admin.html'));
 });
 
 /**
@@ -104,8 +129,7 @@ app.get('/admin', (req: Request, res: Response) => {
  * reset form (US-C). Links in reset emails point here.
  */
 app.get('/reset-password', (req: Request, res: Response) => {
-  const indexPath = path.join(process.cwd(), 'public', 'index.html');
-  res.sendFile(indexPath);
+  res.sendFile(resolvePublicFile('index.html'));
 });
 
 /**
@@ -197,5 +221,17 @@ async function startServer(): Promise<void> {
     console.log(`Tester Lab backend listening on http://localhost:${port}`);
   });
 }
+
+process.on('unhandledRejection', (reason: unknown) => {
+  const msg = reason instanceof Error ? reason.message : String(reason);
+  console.error('[Process] Unhandled Rejection:', reason);
+  logEvent({ action: 'process_unhandled_rejection', result: 'error', msg });
+});
+
+process.on('uncaughtException', (err: Error) => {
+  console.error('[Process] Uncaught Exception:', err);
+  logEvent({ action: 'process_uncaught_exception', result: 'error', msg: err.message });
+  process.exit(1);
+});
 
 startServer();

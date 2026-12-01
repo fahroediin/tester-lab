@@ -12,6 +12,7 @@ import { DOMExtractor } from '../../crawler/dom-extractor.js';
 import { recordApiKeyUsage } from '../api-key-usage-store.js';
 import { executePlaywrightTest } from '../services/test-runner-service.js';
 import { checkRunnerSupport } from '../../security/runner-guard.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const testRoutes = Router();
 
@@ -92,6 +93,7 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
           details: `Generation failed: ${(result.warnings || []).join('; ')}`
         });
       }
+      logEvent({ action: 'generate_script', user: req.user?.username, result: 'error', reason: 'validation_failed' });
       res.status(422).json({
         success: false,
         errors: result.warnings
@@ -104,6 +106,14 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
       username: req.user!.username,
       action: 'Generate Script',
       details: `Generated script for target URL: ${dsl.targetUrl}`
+    });
+    logEvent({
+      action: 'generate_script',
+      user: req.user?.username,
+      result: 'ok',
+      framework: dsl.framework || 'playwright',
+      steps: result.resolvedSteps.length,
+      dryRun: !!dryRun
     });
 
     if (req.apiKey || req.authMethod === 'api_key') {
@@ -169,10 +179,12 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
     });
   } catch (err: unknown) {
     if (isQueueFullError(err)) {
+      logEvent({ action: 'generate_script', user: req.user?.username, result: 'error', reason: 'queue_full' });
       res.status(503).json({ success: false, error: (err as Error).message });
       return;
     }
     const error = err as Error;
+    logEvent({ action: 'generate_script', user: req.user?.username, result: 'error', msg: error.message });
     res.status(500).json({
       success: false,
       error: error.message || 'Internal Server Error'
@@ -197,6 +209,7 @@ testRoutes.post('/inspect-dom', authenticateJWT, requireApprovedUser, async (req
     }
 
     const candidates = await extractor.extractCandidates(url, { viewport });
+    logEvent({ action: 'inspect_dom', user: req.user?.username, result: 'ok', candidates: candidates.length });
 
     res.json({
       success: true,
@@ -206,6 +219,7 @@ testRoutes.post('/inspect-dom', authenticateJWT, requireApprovedUser, async (req
     });
   } catch (err: unknown) {
     const error = err as Error;
+    logEvent({ action: 'inspect_dom', user: req.user?.username, result: 'error', msg: error.message });
     res.status(500).json({
       success: false,
       error: error.message || 'Internal Server Error'
@@ -242,6 +256,7 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
         action: 'Run Test Rejected',
         details: runnerGuard.reason!
       });
+      logEvent({ action: 'run_test', user: req.user?.username, result: 'error', reason: 'unsupported_framework' });
       res.status(400).json({
         success: false,
         error: runnerGuard.reason
@@ -258,6 +273,7 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
         action: 'Run Test Blocked',
         details: `Code rejected: ${sanitizeResult.violations.join('; ')}`
       });
+      logEvent({ action: 'run_test', user: req.user?.username, result: 'error', reason: 'sanitizer_blocked' });
       if (req.apiKey || req.authMethod === 'api_key') {
         await recordApiKeyUsage({
           apiKeyId: req.apiKey?.id,
@@ -280,6 +296,7 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
     // flipping any history record, so a rejected run never strands a record in
     // RUNNING. (A free slot or room in the queue still proceeds normally.)
     if (globalTestRunnerQueue.isFull()) {
+      logEvent({ action: 'run_test', user: req.user?.username, result: 'error', reason: 'queue_full' });
       res.status(503).json({
         success: false,
         error: 'Server is busy: the execution queue is full. Please try again shortly.'
@@ -339,6 +356,13 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
         action: 'Run Test',
         details: `Ran script in ${mode} mode (Status: ${execResult.success ? 'Success' : 'Failed'}, Duration: ${execResult.durationMs}ms)`
       });
+      logEvent({
+        action: 'run_test',
+        user: req.user?.username,
+        result: execResult.success ? 'ok' : 'error',
+        mode,
+        durationMs: execResult.durationMs
+      });
 
       if (req.apiKey || req.authMethod === 'api_key') {
         await recordApiKeyUsage({
@@ -368,10 +392,12 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
     res.json({ ...runResult, historyId });
   } catch (err: unknown) {
     if (isQueueFullError(err)) {
+      logEvent({ action: 'run_test', user: req.user?.username, result: 'error', reason: 'queue_full' });
       res.status(503).json({ success: false, error: (err as Error).message });
       return;
     }
     const error = err as Error;
+    logEvent({ action: 'run_test', user: req.user?.username, result: 'error', msg: error.message });
     res.status(500).json({
       success: false,
       error: error.message || 'Internal Server Error'

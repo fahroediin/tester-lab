@@ -11,6 +11,7 @@ import { addSuiteRun, getSuiteRunById, getSuiteRunsBySuite } from '../suite-run-
 import { buildSuiteReport } from '../services/suite-report-service.js';
 import { exportSuiteReport } from '../services/suite-report-export.js';
 import { globalTestRunnerQueue } from '../queue-manager.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const suiteRoutes = Router();
 
@@ -142,6 +143,7 @@ suiteRoutes.post('/:suiteId/run', authenticateJWT, requireApprovedUser, async (r
     // Reject BEFORE opening the NDJSON stream so a busy server returns a clean
     // 503 instead of a silently-hanging stream.
     if (globalTestRunnerQueue.isFull()) {
+      logEvent({ action: 'run_suite', user: req.user?.username, result: 'error', suite: suiteId, reason: 'queue_full' });
       res.status(503).json({
         success: false,
         error: 'Server is busy: the execution queue is full. Please try again shortly.'
@@ -193,8 +195,16 @@ suiteRoutes.post('/:suiteId/run', authenticateJWT, requireApprovedUser, async (r
     res.end();
 
     await addLog({ userId, username: req.user!.username, action: 'run_suite', details: `suite=${suiteId} status=${result.jobStatus}` });
+    logEvent({
+      action: 'run_suite',
+      user: req.user?.username,
+      result: result.jobStatus === 'FAILED' ? 'error' : 'ok',
+      suite: suiteId,
+      status: result.jobStatus
+    });
   } catch (err: unknown) {
     const error = err as Error;
+    logEvent({ action: 'run_suite', user: req.user?.username, result: 'error', msg: error.message });
     // If the stream is already open, headers are sent — report the error inside
     // the stream and close it; otherwise fall back to a normal JSON error.
     if (res.headersSent) {

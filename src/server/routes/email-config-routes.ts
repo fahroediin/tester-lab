@@ -3,6 +3,8 @@ import { authenticateJWT, requireAdmin } from '../auth-middleware.js';
 import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { loadEmailConfigPublic, saveEmailConfig } from '../email-config-store.js';
 import { testConnection, type SmtpCreds } from '../services/email-service.js';
+import { addLog } from '../activity-log-store.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const emailConfigRoutes = Router();
 
@@ -36,8 +38,16 @@ emailConfigRoutes.post('/', authenticateJWT, requireAdmin, async (req: Authentic
       resetSubject: b.resetSubject || '',
       resetBody: b.resetBody || ''
     });
+    await addLog({
+      userId: req.user!.id,
+      username: req.user!.username,
+      action: 'Update Email Config',
+      details: `Updated SMTP config (${b.smtpHost}:${parseInt(b.smtpPort, 10) || 587})`
+    });
+    logEvent({ action: 'email_config_update', user: req.user?.username, result: 'ok', host: String(b.smtpHost) });
     res.json({ success: true, message: 'Email configuration saved successfully.' });
   } catch (err) {
+    logEvent({ action: 'email_config_update', user: req.user?.username, result: 'error', msg: (err as Error).message });
     res.status(500).json({ success: false, error: (err as Error).message });
   }
 });
@@ -52,6 +62,7 @@ emailConfigRoutes.post('/test', authenticateJWT, requireAdmin, async (req: Authe
     pass: b.smtpPass
   };
   const r = await testConnection(creds);
+  logEvent({ action: 'email_config_test', user: req.user?.username, result: r.ok ? 'ok' : 'error', msg: r.error });
   if (r.ok) {
     res.json({ success: true, message: 'SMTP connection successful.' });
   } else {

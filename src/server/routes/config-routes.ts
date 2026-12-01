@@ -1,6 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { authenticateJWT, requireAdmin } from '../auth-middleware.js';
+import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { loadConfig, saveConfig } from '../config-store.js';
+import { addLog } from '../activity-log-store.js';
+import { logEvent } from '../lib/event-logger.js';
 
 export const configRoutes = Router();
 
@@ -28,7 +31,7 @@ configRoutes.get('/', authenticateJWT, async (req: Request, res: Response) => {
  * POST /api/v1/config
  * Update application configuration (Admin only)
  */
-configRoutes.post('/', authenticateJWT, requireAdmin, async (req: Request, res: Response) => {
+configRoutes.post('/', authenticateJWT, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { sampleTestSuite, sampleTargetUrl, sampleSteps } = req.body;
 
@@ -47,6 +50,13 @@ configRoutes.post('/', authenticateJWT, requireAdmin, async (req: Request, res: 
     };
 
     await saveConfig(newConfig);
+    await addLog({
+      userId: req.user!.id,
+      username: req.user!.username,
+      action: 'Update Config',
+      details: `Updated sample configuration (${sampleTestSuite})`
+    });
+    logEvent({ action: 'app_config_update', user: req.user?.username, result: 'ok' });
 
     res.json({
       success: true,

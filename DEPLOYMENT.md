@@ -97,8 +97,11 @@ docker compose up -d --build              # rebuild setelah update kode
   dari kebocoran di image.
 - **`shm_size: 1gb`** sudah di-set untuk app — Chromium butuh shared memory
   besar; default 64MB menyebabkan crash saat beban.
-- **Tag base image = versi Playwright** (1.62.1). Saat upgrade Playwright di
-  `package.json`, perbarui juga tag di `Dockerfile`.
+- **`init: true`, `healthcheck`, & rotasi log** sudah aktif di `docker-compose.yml`
+  (`max-size: 10m`, `max-file: 5`, healthcheck ke `/healthz` tiap 30 detik).
+- **Tag base image = versi Playwright** (1.62.1, sesuai `package-lock.json`).
+  Saat upgrade Playwright di `package.json`/`package-lock.json`, perbarui juga
+  tag di `Dockerfile`.
 - **SSL** tak termasuk di `nginx-docker.conf` — terminasi TLS di proxy host,
   atau tambah container certbot/Traefik.
 - **Volume video**: video run diunggah ke Supabase Storage (tak disimpan di

@@ -61,11 +61,20 @@ export function formatEvent(fields: EventFields): string {
   return extras.length ? `${base} ${extras.join(' ')}` : base;
 }
 
-/** Write a structured event to stdout (-> PM2 log). Never throws. */
+/** Write a structured event to stdout (-> PM2 / Docker log). Never throws. */
 export function logEvent(fields: EventFields): void {
   try {
     console.log(formatEvent(fields));
   } catch {
     /* logging must never break a request */
   }
+}
+
+/**
+ * Decide whether an HTTP response should emit an `http_error` event.
+ * Logs only API errors (4xx/5xx) so static assets and /healthz polling do not
+ * flood container logs. Pure.
+ */
+export function shouldLogHttpError(reqPath: string, statusCode: number): boolean {
+  return typeof reqPath === 'string' && reqPath.startsWith('/api/') && statusCode >= 400;
 }
