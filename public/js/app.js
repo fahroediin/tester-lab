@@ -407,16 +407,29 @@ function toggleCodeContainer() {
 }
 
 function openFeedbackModal() {
+  if (!authToken || !currentUser) {
+    closeFeedbackModal();
+    showSnackbar({ type: 'warning', title: 'Authentication Required', message: 'Please sign in before submitting feedback.' });
+    return;
+  }
   document.getElementById('feedbackModal').style.display = 'flex';
   document.getElementById('feedbackDetails').value = '';
   document.getElementById('feedbackAttachment').value = '';
 }
 
 function closeFeedbackModal() {
-  document.getElementById('feedbackModal').style.display = 'none';
+  const modal = document.getElementById('feedbackModal');
+  if (modal) modal.style.display = 'none';
 }
 
 async function submitFeedback() {
+  if (!authToken || !currentUser) {
+    closeFeedbackModal();
+    checkAuthSession();
+    showSnackbar({ type: 'error', title: 'Authentication Required', message: 'Please sign in before submitting feedback.' });
+    return;
+  }
+
   const type = document.getElementById('feedbackType').value;
   const details = document.getElementById('feedbackDetails').value.trim();
   const attachmentInput = document.getElementById('feedbackAttachment');
@@ -462,9 +475,18 @@ async function submitFeedback() {
   try {
     const response = await fetch('/api/v1/feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ type, details, fileBase64, filename })
     });
+
+    if (response.status === 401) {
+      authToken = '';
+      currentUser = null;
+      localStorage.removeItem('tester_jwt_token');
+      checkAuthSession();
+      showSnackbar({ type: 'error', title: 'Session Expired', message: 'Please sign in again to submit feedback.' });
+      return;
+    }
 
     if (response.status === 413) {
       showSnackbar({ type: 'error', title: 'File Too Large', message: 'Attachment exceeds the server upload limit.' });
@@ -2273,6 +2295,8 @@ async function runGeneratedTest() {
   // Refresh (hide/clear) previous Video Recording
   const videoContainer = document.getElementById('videoContainer');
   const videoPlayer = document.getElementById('videoPlayer');
+  const oldMultiVideo = document.getElementById('multiVideoWrap');
+  if (oldMultiVideo) oldMultiVideo.remove();
   if (videoContainer) videoContainer.style.display = 'none';
   if (videoPlayer) videoPlayer.src = '';
   // Clear any previous failure snapshot too.
@@ -2333,19 +2357,23 @@ async function runGeneratedTest() {
     }
 
     // Failure snapshot (intent AC-19.03): show a clickable thumbnail below
-    // the terminal when the runner captured one.
-    showRunSnapshot(data.screenshotUrl);
+    // the terminal only when execution failed (backend also returns the final
+    // step's screenshotUrl on pass for suite reports).
+    showRunSnapshot(data.success ? null : data.screenshotUrl);
 
     // A run that switches tabs records one video per tab. When the runner
     // merged them into one (data.videoMerged), show that single recording of
     // the whole flow. Otherwise show each tab's recording, labelled per tab,
     // so the evidence still covers the whole flow. Falls back to the single
     // videoUrl for older runs.
-    const allVideos = data.videoMerged && data.videoUrl
-      ? [data.videoUrl]
-      : (Array.isArray(data.videos) && data.videos.length
-        ? data.videos.map((v) => v.url)
-        : (data.videoUrl ? [data.videoUrl] : []));
+    // Only display execution video in headed mode; headless runs show terminal output only.
+    const allVideos = mode === 'headed'
+      ? (data.videoMerged && data.videoUrl
+        ? [data.videoUrl]
+        : (Array.isArray(data.videos) && data.videos.length
+          ? data.videos.map((v) => v.url)
+          : (data.videoUrl ? [data.videoUrl] : [])))
+      : [];
     if (allVideos.length) {
       const videoContainer = document.getElementById('videoContainer');
       const videoPlayer = document.getElementById('videoPlayer');
@@ -2415,22 +2443,31 @@ function getAuthHeaders() {
   return headers;
 }
 
-async function checkAuthSession() {
+function setAuthenticatedLayout(isAuthenticated) {
   const topBar = document.getElementById('topAnnouncementBar');
   const header = document.getElementById('appHeader');
   const appNav = document.getElementById('appNav');
-  const authUserBar = document.getElementById('authUserBar');
   const unauthView = document.getElementById('unauthLoginView');
   const mainApp = document.getElementById('mainAppContainer');
+  const feedbackBtn = document.getElementById('floatingFeedbackBtn');
 
+  if (topBar) topBar.style.display = isAuthenticated ? 'flex' : 'none';
+  if (header) header.style.display = isAuthenticated ? 'flex' : 'none';
+  if (appNav) appNav.style.display = isAuthenticated ? 'block' : 'none';
+  if (unauthView) unauthView.style.display = isAuthenticated ? 'none' : 'flex';
+  if (mainApp) mainApp.style.display = isAuthenticated ? 'flex' : 'none';
+  if (feedbackBtn) feedbackBtn.style.display = isAuthenticated ? 'flex' : 'none';
+
+  if (!isAuthenticated) {
+    closeFeedbackModal();
+  }
+}
+
+async function checkAuthSession() {
   if (!authToken) {
     document.documentElement.classList.remove('has-auth-token');
     renderLoggedOutBar();
-    if (topBar) topBar.style.display = 'none';
-    if (header) header.style.display = 'none';
-    if (appNav) appNav.style.display = 'none';
-    if (unauthView) unauthView.style.display = 'flex';
-    if (mainApp) mainApp.style.display = 'none';
+    setAuthenticatedLayout(false);
     return;
   }
 
@@ -2443,32 +2480,22 @@ async function checkAuthSession() {
     if (data.success) {
       currentUser = data.user;
       renderLoggedInBar();
-      if (topBar) topBar.style.display = 'flex';
-      if (header) header.style.display = 'flex';
-      if (appNav) appNav.style.display = 'block';
-      if (unauthView) unauthView.style.display = 'none';
-      if (mainApp) mainApp.style.display = 'flex';
+      setAuthenticatedLayout(true);
 
       await loadAppConfig();
       await loadFolders();
     } else {
       authToken = '';
+      currentUser = null;
       localStorage.removeItem('tester_jwt_token');
       renderLoggedOutBar();
-      if (topBar) topBar.style.display = 'none';
-      if (header) header.style.display = 'none';
-      if (appNav) appNav.style.display = 'none';
-      if (unauthView) unauthView.style.display = 'flex';
-      if (mainApp) mainApp.style.display = 'none';
+      setAuthenticatedLayout(false);
     }
   } catch (err) {
     document.documentElement.classList.remove('has-auth-token');
+    currentUser = null;
     renderLoggedOutBar();
-    if (topBar) topBar.style.display = 'none';
-    if (header) header.style.display = 'none';
-    if (appNav) appNav.style.display = 'none';
-    if (unauthView) unauthView.style.display = 'flex';
-    if (mainApp) mainApp.style.display = 'none';
+    setAuthenticatedLayout(false);
   }
 }
 

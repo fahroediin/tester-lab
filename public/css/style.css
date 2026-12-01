@@ -1141,6 +1141,10 @@ footer {
   display: flex !important;
 }
 
+.has-auth-token #floatingFeedbackBtn {
+  display: flex !important;
+}
+
 /* Responsive Media Queries */
 @media (max-width: 1024px) {
   .container {
