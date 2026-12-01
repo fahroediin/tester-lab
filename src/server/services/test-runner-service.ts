@@ -84,7 +84,7 @@ export default defineConfig({
   timeout: ${opts.manualTimeout},
   use: {
     headless: ${!opts.isHeaded},
-    video: 'on',
+    video: '${opts.isHeaded ? 'on' : 'off'}',
     screenshot: 'only-on-failure',
     launchOptions: {
       slowMo: ${opts.slowMo},
@@ -179,52 +179,52 @@ export async function executePlaywrightTest(options: ExecuteTestOptions): Promis
     success = false;
   }
 
-  // Check for video recordings and upload to Supabase Storage. Playwright records
-  // one .webm per tab; a run that opens a new tab has several. Merge them into one
-  // recording of the whole flow when possible (ffmpeg), and keep the per-tab
-  // recordings as a fallback for viewers/servers where merging is unavailable.
+  // Record/upload video artifacts only in headed mode. Headless runs return
+  // terminal output (and failure snapshot on error) without video overhead.
   const videos: { url: string; storagePath: string }[] = [];
-  try {
-    // Videos come back in tab-creation order (first tab first): Playwright names
-    // them video.webm, video-1.webm, ... and findAllVideoFiles sorts by that
-    // name-encoded index. This is reliable where timestamps are not.
-    const found = findAllVideoFiles(tempDir);
-    const sanitizedUserId = userId.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (isHeaded) {
+    try {
+      // Videos come back in tab-creation order (first tab first): Playwright names
+      // them video.webm, video-1.webm, ... and findAllVideoFiles sorts by that
+      // name-encoded index. This is reliable where timestamps are not.
+      const found = findAllVideoFiles(tempDir);
+      const sanitizedUserId = userId.replace(/[^a-zA-Z0-9_-]/g, '');
 
-    const uploadWebm = async (localPath: string, suffix: string): Promise<{ url: string; storagePath: string } | null> => {
-      const storagePath = `${sanitizedUserId}/run_${Date.now()}_${suffix}.webm`;
-      const fileBuffer = fs.readFileSync(localPath);
-      const { error: uploadError } = await supabase.storage
-        .from('test-videos')
-        .upload(storagePath, fileBuffer, { contentType: 'video/webm', upsert: true });
-      if (uploadError) {
-        console.error('Failed to upload video recording to Supabase Storage:', uploadError);
-        return null;
+      const uploadWebm = async (localPath: string, suffix: string): Promise<{ url: string; storagePath: string } | null> => {
+        const storagePath = `${sanitizedUserId}/run_${Date.now()}_${suffix}.webm`;
+        const fileBuffer = fs.readFileSync(localPath);
+        const { error: uploadError } = await supabase.storage
+          .from('test-videos')
+          .upload(storagePath, fileBuffer, { contentType: 'video/webm', upsert: true });
+        if (uploadError) {
+          console.error('Failed to upload video recording to Supabase Storage:', uploadError);
+          return null;
+        }
+        const url = (await signVideoUrl(storagePath)) || undefined;
+        return url ? { url, storagePath } : null;
+      };
+
+      for (let i = 0; i < found.length; i++) {
+        const v = await uploadWebm(found[i] as string, String(i));
+        if (v) videos.push(v);
       }
-      const url = (await signVideoUrl(storagePath)) || undefined;
-      return url ? { url, storagePath } : null;
-    };
 
-    for (let i = 0; i < found.length; i++) {
-      const v = await uploadWebm(found[i] as string, String(i));
-      if (v) videos.push(v);
+      // A single combined recording plays the whole flow. On failure, the per-tab
+      // recordings above remain the evidence.
+      const merged = found.length > 1 ? await mergeVideos(found, tempDir) : null;
+      if (merged) {
+        const mv = await uploadWebm(merged, 'merged');
+        if (mv) { videoStoragePath = mv.storagePath; videoUrl = mv.url; videoMerged = true; }
+      }
+      // Backward compat / fallback: point the single-video fields at the first tab
+      // when no merged recording is available.
+      if (!videoUrl && videos[0]) {
+        videoStoragePath = videos[0].storagePath;
+        videoUrl = videos[0].url;
+      }
+    } catch (videoErr: unknown) {
+      console.warn('Video artifact extraction warning:', (videoErr as Error).message || videoErr);
     }
-
-    // A single combined recording plays the whole flow. On failure, the per-tab
-    // recordings above remain the evidence.
-    const merged = found.length > 1 ? await mergeVideos(found, tempDir) : null;
-    if (merged) {
-      const mv = await uploadWebm(merged, 'merged');
-      if (mv) { videoStoragePath = mv.storagePath; videoUrl = mv.url; videoMerged = true; }
-    }
-    // Backward compat / fallback: point the single-video fields at the first tab
-    // when no merged recording is available.
-    if (!videoUrl && videos[0]) {
-      videoStoragePath = videos[0].storagePath;
-      videoUrl = videos[0].url;
-    }
-  } catch (videoErr: unknown) {
-    console.warn('Video artifact extraction warning:', (videoErr as Error).message || videoErr);
   }
 
   // Upload per-step evidence screenshots (US-19): step_<N>.png in step order.

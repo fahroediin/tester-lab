@@ -113,6 +113,15 @@ function createFakeBrowser(id, opts = {}) {
     slowMo: 0
   });
   ok('runner config includes --disable-dev-shm-usage', runnerCfg.includes('--disable-dev-shm-usage'));
+  ok('headless runner config disables video recording', runnerCfg.includes("headless: true") && runnerCfg.includes("video: 'off'"));
+
+  const headedRunnerCfg = buildRunnerPlaywrightConfig({
+    testFileName: 'manual_run.spec.ts',
+    manualTimeout: 120000,
+    isHeaded: true,
+    slowMo: 1000
+  });
+  ok('headed runner config enables video recording', headedRunnerCfg.includes("headless: false") && headedRunnerCfg.includes("video: 'on'"));
 
   console.log('\n[2] Shared DOMExtractor singleton does not cross-close concurrent browsers');
   const extractor = new DOMExtractor();
