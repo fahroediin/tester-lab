@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
   <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -37,23 +38,35 @@
     }
 
     [data-theme="dark"] {
-      --canvas: #090d16;
-      --surface: #090d16;
-      --card-bg: #111827;
+      --canvas: #000000;
+      --surface: #09090b;
+      --card-bg: #111114;
       --ink: #f9fafb;
       --body-muted: #94a3b8;
-      --hairline: #1e293b;
-      --soft-stone: #1e293b;
+      --hairline: #27272a;
+      --soft-stone: #18181b;
       --primary: #f3f4f6;
       --action-blue: #60a5fa;
       --deep-green: #10b981;
       --coral: #ef4444;
-      --surface-2: #1e293b;
+      --surface-2: #18181b;
     }
 
     :focus-visible {
       outline: 2px solid var(--action-blue);
       outline-offset: 2px;
+    }
+
+    input:focus:not(:focus-visible),
+    select:focus:not(:focus-visible),
+    textarea:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--action-blue);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -64,9 +77,13 @@
       }
     }
 
+    [data-theme="dark"] .announcement-bar {
+      border-bottom: 1px solid #27272a;
+    }
+
     [data-theme="dark"] header {
-      background: #090d16;
-      border-bottom-color: #1e293b;
+      background: #000000;
+      border-bottom-color: #27272a;
     }
 
     [data-theme="dark"] .brand-logo {
@@ -75,9 +92,9 @@
     }
 
     [data-theme="dark"] .btn-pill-outline {
-      background-color: #1e293b;
-      border-color: #334155;
-      color: #f8fafc;
+      background-color: #18181b !important;
+      border-color: #27272a !important;
+      color: #f8fafc !important;
     }
 
     [data-theme="dark"] .btn-primary {
@@ -86,9 +103,10 @@
       color: #ffffff !important;
     }
 
-    [data-theme="dark"] .btn-pill-outline:hover {
-      background-color: #334155;
-      color: #60a5fa;
+    [data-theme="dark"] .btn-pill-outline:hover:not(:disabled) {
+      background-color: #27272a !important;
+      border-color: #3f3f46 !important;
+      color: #60a5fa !important;
     }
 
     [data-theme="dark"] .tab-button {
@@ -103,14 +121,14 @@
     [data-theme="dark"] input,
     [data-theme="dark"] select,
     [data-theme="dark"] textarea {
-      background-color: #0b1324;
-      border-color: #1e293b;
+      background-color: #09090b;
+      border-color: #27272a;
       color: #f8fafc;
     }
 
     [data-theme="dark"] .summary-table th,
     [data-theme="dark"] .summary-table td {
-      border-bottom-color: #1e293b;
+      border-bottom-color: #27272a;
     }
 
     [data-theme="dark"] .summary-table tr:hover td {
@@ -118,14 +136,14 @@
     }
 
     [data-theme="dark"] .modal-card {
-      background: #111827;
-      border-color: #1e293b;
+      background: #111114;
+      border-color: #27272a;
       color: #f8fafc;
     }
 
     [data-theme="dark"] footer {
-      border-top-color: #1e293b;
-      background: #090d16;
+      border-top-color: #27272a;
+      background: #000000;
     }
 
     /* SweetAlert2 Modal Theme & Input Sizing Fix */
@@ -180,9 +198,9 @@
     }
 
     [data-theme="dark"] .swal2-popup {
-      background: #111827 !important;
+      background: #111114 !important;
       color: #f9fafb !important;
-      border: 1px solid #1e293b !important;
+      border: 1px solid #27272a !important;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8) !important;
     }
 
@@ -198,9 +216,9 @@
     [data-theme="dark"] .swal2-input,
     [data-theme="dark"] .swal2-textarea,
     [data-theme="dark"] .swal2-select {
-      background: #0b1324 !important;
+      background: #09090b !important;
       color: #f9fafb !important;
-      border: 1px solid #1e293b !important;
+      border: 1px solid #27272a !important;
       border-radius: 8px !important;
     }
 
@@ -212,19 +230,19 @@
     }
 
     [data-theme="dark"] .swal2-validation-message {
-      background: #0b1324 !important;
+      background: #09090b !important;
       color: #ef4444 !important;
-      border: 1px solid #1e293b !important;
+      border: 1px solid #27272a !important;
     }
 
     [data-theme="dark"] .swal2-actions button.swal2-styled.swal2-cancel {
-      background-color: #1e293b !important;
+      background-color: #18181b !important;
       color: #f9fafb !important;
-      border: 1px solid #334155 !important;
+      border: 1px solid #27272a !important;
     }
 
     [data-theme="dark"] .swal2-actions button.swal2-styled.swal2-cancel:hover {
-      background-color: #334155 !important;
+      background-color: #27272a !important;
     }
 
     /* Dedicated Icon Button */
@@ -394,8 +412,8 @@
     }
 
     [data-theme="dark"] .snackbar {
-      background: #111827;
-      border-color: #1e293b;
+      background: #111114;
+      border-color: #27272a;
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
@@ -751,10 +769,31 @@
       transition: all 0.2s ease !important;
     }
 
-    .subtab-btn.active {
-      background: var(--action-blue) !important;
+    .subtab-btn.active,
+    .btn-pill-outline.subtab-btn.active,
+    .btn-pill-outline.subtab-btn.active:hover:not(:disabled) {
+      background-color: var(--action-blue) !important;
       color: #ffffff !important;
       border-color: var(--action-blue) !important;
+    }
+
+    [data-theme="dark"] .subtab-btn.active,
+    [data-theme="dark"] .btn-pill-outline.subtab-btn.active,
+    [data-theme="dark"] .btn-pill-outline.subtab-btn.active:hover:not(:disabled) {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+
+    .smtp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 800px;
+    }
+
+    @media (max-width: 768px) {
+      .smtp-grid { grid-template-columns: 1fr; }
     }
 
     .stat-grid {
@@ -858,6 +897,107 @@
       color: var(--body-muted);
       cursor: pointer;
     }
+
+    @media (max-width: 768px) {
+      .announcement-bar {
+        padding: 8px 14px;
+        font-size: 11px;
+        gap: 6px;
+        flex-wrap: wrap;
+        line-height: 1.4;
+      }
+      .summary-table,
+      .summary-table tbody,
+      .summary-table tr,
+      .summary-table td {
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+      .summary-table,
+      .summary-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .summary-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .summary-table tr {
+        display: block;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        background: var(--card-bg);
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+      .summary-table td[data-label] {
+        display: block;
+        position: relative;
+        padding: 8px 0 8px 116px !important;
+        min-height: 36px;
+        border-bottom: 1px solid var(--border-light, var(--hairline)) !important;
+        text-align: right !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        max-width: none !important;
+        width: 100%;
+      }
+      .summary-table td:last-child {
+        border-bottom: none !important;
+        padding-bottom: 2px !important;
+      }
+      .summary-table td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 104px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--body-muted);
+        text-align: left;
+        line-height: 1.3;
+      }
+      .summary-table td[data-label] * {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .summary-table td[colspan] {
+        display: block;
+        text-align: center !important;
+        padding: 18px 8px !important;
+      }
+      .summary-table td[colspan]::before {
+        display: none;
+      }
+      .summary-table td[data-label="Status"] > div,
+      .summary-table td[data-label="Attached File"] > div,
+      .summary-table td[data-label="API Key Token"] > div,
+      .summary-table td[data-label="Action"] > div,
+      .summary-table td[data-label="Actions"] > div {
+        justify-content: flex-end !important;
+        flex-wrap: wrap;
+      }
+      .summary-table td[data-label] .btn-pill-outline {
+        min-height: 44px !important;
+        padding: 8px 14px !important;
+        font-size: 12px !important;
+      }
+      .summary-table td[data-label] .btn-icon {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+      }
+    }
   </style>
   <script>
     (function() {
@@ -909,18 +1049,18 @@
     </div>
   </header>
 
-  <div class="container">
+  <main class="container">
 
-    <div class="tabs">
-      <button class="tab-button active" onclick="switchTab('users')" id="tab-btn-users">User Management</button>
-      <button class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs">Activity Logs</button>
-      <button class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks">Feedbacks</button>
-      <button class="tab-button" onclick="switchTab('config')" id="tab-btn-config">System Configuration</button>
-      <button class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys">API Keys</button>
+    <div class="tabs" role="tablist" aria-label="Admin sections">
+      <button type="button" class="tab-button active" onclick="switchTab('users')" id="tab-btn-users" role="tab" aria-selected="true" aria-controls="tab-users">User Management</button>
+      <button type="button" class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs" role="tab" aria-selected="false" aria-controls="tab-logs">Activity Logs</button>
+      <button type="button" class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks" role="tab" aria-selected="false" aria-controls="tab-feedbacks">Feedbacks</button>
+      <button type="button" class="tab-button" onclick="switchTab('config')" id="tab-btn-config" role="tab" aria-selected="false" aria-controls="tab-config">System Configuration</button>
+      <button type="button" class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys" role="tab" aria-selected="false" aria-controls="tab-apikeys">API Keys</button>
     </div>
 
     <!-- USERS TAB -->
-    <div class="tab-content active" id="tab-users">
+    <div class="tab-content active" id="tab-users" role="tabpanel" aria-labelledby="tab-btn-users">
       <div class="card">
         <div class="card-header">
           <div>
@@ -929,6 +1069,23 @@
           </div>
           <button type="button" class="btn-pill-outline" onclick="fetchUsers()">Refresh Data</button>
         </div>
+
+        <form id="usersFilterForm" onsubmit="event.preventDefault(); applyUserFilters();" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
+          <label for="usersFilterStatus" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 170px; flex: 1 1 170px;">
+            Status
+            <select id="usersFilterStatus" aria-label="Filter by status" onchange="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label for="usersFilterQuery" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 220px; flex: 2 1 220px;">
+            Username or Email
+            <input type="text" id="usersFilterQuery" aria-label="Filter by username or email" placeholder="Search username or email..." maxlength="100" autocomplete="off" oninput="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
+          </label>
+          <button type="button" class="btn-pill-outline" id="btnResetUserFilters" onclick="resetUserFilters()">Reset</button>
+        </form>
 
         <div style="overflow-x: auto;">
           <table class="summary-table">
@@ -954,7 +1111,7 @@
     </div>
 
     <!-- LOGS TAB -->
-    <div class="tab-content" id="tab-logs">
+    <div class="tab-content" id="tab-logs" role="tabpanel" aria-labelledby="tab-btn-logs">
       <div class="card">
         <div class="card-header">
           <div>
@@ -965,15 +1122,15 @@
         </div>
 
         <form id="logsFilterForm" onsubmit="applyLogFilters(event)" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
-          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
+          <label for="logsFilterAction" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
             Action
             <select id="logsFilterAction" aria-label="Filter by action" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
               <option value="">All actions</option>
             </select>
           </label>
-          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
+          <label for="logsFilterUsername" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
             Username
-            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none;">
+            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
           </label>
           <button type="submit" class="btn-pill-outline" id="btnApplyLogFilters">Apply Filter</button>
           <button type="button" class="btn-pill-outline" id="btnResetLogFilters" onclick="resetLogFilters()">Reset</button>
@@ -1001,7 +1158,7 @@
     </div>
 
     <!-- FEEDBACKS TAB -->
-    <div class="tab-content" id="tab-feedbacks">
+    <div class="tab-content" id="tab-feedbacks" role="tabpanel" aria-labelledby="tab-btn-feedbacks">
       <div class="card">
         <div class="card-header">
           <div>
@@ -1034,7 +1191,7 @@
     </div>
 
     <!-- SYSTEM CONFIGURATION TAB -->
-    <div class="tab-content" id="tab-config">
+    <div class="tab-content" id="tab-config" role="tabpanel" aria-labelledby="tab-btn-config">
       <div class="card">
         <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
           <div>
@@ -1043,13 +1200,13 @@
           </div>
         </div>
 
-        <div class="subtabs-bar" style="margin-top: 16px;">
-          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
-          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" onclick="switchConfigSubTab('email')">Email</button>
+        <div class="subtabs-bar" role="tablist" aria-label="Configuration sections" style="margin-top: 16px;">
+          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" role="tab" aria-selected="true" aria-controls="subtab-content-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
+          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" role="tab" aria-selected="false" aria-controls="subtab-content-email" onclick="switchConfigSubTab('email')">Email</button>
         </div>
 
         <!-- SUBTAB: SAMPLE FLOW -->
-        <div id="subtab-content-sample">
+        <div id="subtab-content-sample" role="tabpanel" aria-labelledby="subtab-btn-sample">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h4 style="font-family: var(--font-display); font-size: 15px; margin: 0;">Sample Flow Configuration</h4>
@@ -1057,18 +1214,18 @@
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
-            <input type="text" id="configTestSuite" placeholder="e.g. Standard Web Login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color 0.2s;">
+            <label for="configTestSuite" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
+            <input type="text" id="configTestSuite" placeholder="e.g. Standard Web Login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
-            <input type="text" id="configTargetUrl" placeholder="https://example.com/login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color 0.2s;">
+            <label for="configTargetUrl" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
+            <input type="text" id="configTargetUrl" placeholder="https://example.com/login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
-            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; outline: none; transition: border-color 0.2s; resize: vertical;" placeholder='[\n  {\n    "action": "fill",\n    "targetLabel": "Username",\n    "value": "admin",\n    "description": ""\n  }\n]'></textarea>
+            <label for="configStepsJson" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
+            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; transition: border-color 0.2s; resize: vertical;" placeholder='[&#10;  {&#10;    "action": "fill",&#10;    "targetLabel": "Username",&#10;    "value": "admin",&#10;    "description": ""&#10;  }&#10;]'></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Format must be a valid JSON array of step objects.</div>
           </div>
         </div>
@@ -1076,14 +1233,14 @@
         <!-- /SUBTAB: SAMPLE FLOW -->
 
         <!-- SUBTAB: EMAIL -->
-        <div id="subtab-content-email" style="display: none;">
+        <div id="subtab-content-email" role="tabpanel" aria-labelledby="subtab-btn-email" style="display: none;">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
             <div>
               <div class="card-title">Email Notifications</div>
               <div class="card-subtitle">SMTP server and email templates for access approval, rejection, and password reset</div>
             </div>
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn-pill-outline" onclick="testEmailConnection()">Test Connection</button>
               <button type="button" class="btn-pill-outline" onclick="saveEmailConfiguration()">Save</button>
             </div>
@@ -1092,59 +1249,59 @@
 
         <div style="padding-top: 16px;">
           <h4 style="font-family: var(--font-display); font-size: 15px; margin-bottom: 16px;">SMTP Server</h4>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 800px;">
+          <div class="smtp-grid">
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
-              <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpHost" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
+              <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
-              <input type="number" id="emailSmtpPort" placeholder="587" value="587" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpPort" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
+              <input type="number" id="emailSmtpPort" placeholder="587" value="587" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
-              <input type="text" id="emailSmtpUser" placeholder="notifications@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpUser" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
+              <input type="text" id="emailSmtpUser" placeholder="notifications@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
-              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpPass" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
+              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
-              <input type="text" id="emailFromName" placeholder="Tester Lab" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailFromName" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
+              <input type="text" id="emailFromName" placeholder="Tester Lab" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Approval Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailApproveSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailApproveSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailApproveSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailApproveBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailApproveBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailApproveBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{password}}, {{url}}</div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Rejection Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailRejectSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailRejectSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailRejectSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailRejectBody" rows="7" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailRejectBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailRejectBody" rows="7" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{notes}}</div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Password Reset Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailResetSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailResetSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailResetSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailResetBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailResetBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailResetBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{url}}</div>
           </div>
         </div>
@@ -1154,18 +1311,18 @@
     </div>
 
     <!-- API KEYS TAB -->
-    <div class="tab-content" id="tab-apikeys">
-      <div class="subtabs-bar">
-        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" onclick="switchApiKeySubTab('keys')">
+    <div class="tab-content" id="tab-apikeys" role="tabpanel" aria-labelledby="tab-btn-apikeys">
+      <div class="subtabs-bar" role="tablist" aria-label="API keys sections">
+        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" role="tab" aria-selected="true" aria-controls="subtab-content-keys" onclick="switchApiKeySubTab('keys')">
           API Keys Management
         </button>
-        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" onclick="switchApiKeySubTab('hits')">
+        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" role="tab" aria-selected="false" aria-controls="subtab-content-hits" onclick="switchApiKeySubTab('hits')">
           Hit & Usage Activity Logs
         </button>
       </div>
 
       <!-- SUBTAB 1: KEYS MANAGEMENT -->
-      <div id="subtab-content-keys">
+      <div id="subtab-content-keys" role="tabpanel" aria-labelledby="subtab-btn-keys">
         <div class="card">
           <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
@@ -1288,7 +1445,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       </div>
 
       <!-- SUBTAB 2: HIT & ACTIVITY LOGS -->
-      <div id="subtab-content-hits" style="display: none;">
+      <div id="subtab-content-hits" role="tabpanel" aria-labelledby="subtab-btn-hits" style="display: none;">
         <!-- Aggregate Stat Cards -->
         <div class="stat-grid">
           <div class="stat-card">
@@ -1344,7 +1501,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       </div>
     </div>
 
-  </div>
+  </main>
 
 
 
@@ -1494,13 +1651,19 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const content = document.getElementById(`tab-${t}`);
-        if (btn) btn.classList.remove('active');
+        if (btn) {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-selected', 'false');
+        }
         if (content) content.classList.remove('active');
       });
 
       const activeBtn = document.getElementById(`tab-btn-${tabId}`);
       const activeContent = document.getElementById(`tab-${tabId}`);
-      if (activeBtn) activeBtn.classList.add('active');
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        activeBtn.setAttribute('aria-selected', 'true');
+      }
       if (activeContent) activeContent.classList.add('active');
 
       if (tabId === 'users' && allUsers.length === 0) {
@@ -1563,7 +1726,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const data = await response.json();
 
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">${data.error}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
@@ -1571,62 +1734,95 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         currentUsersPage = 1;
         renderUsersTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load accounts: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load accounts: ${escapeHtml(err.message)}</td></tr>`;
       }
+    }
+
+    function getFilteredUsers() {
+      const statusEl = document.getElementById('usersFilterStatus');
+      const queryEl = document.getElementById('usersFilterQuery');
+      const status = statusEl ? statusEl.value : '';
+      const query = queryEl ? queryEl.value.trim().toLowerCase() : '';
+      return allUsers.filter((u) => {
+        if (status && u.status !== status) return false;
+        if (query) {
+          const name = String(u.username || '').toLowerCase();
+          const mail = String(u.email || '').toLowerCase();
+          if (!name.includes(query) && !mail.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyUserFilters() {
+      currentUsersPage = 1;
+      renderUsersTable();
+    }
+
+    function resetUserFilters() {
+      const statusEl = document.getElementById('usersFilterStatus');
+      const queryEl = document.getElementById('usersFilterQuery');
+      if (statusEl) statusEl.value = '';
+      if (queryEl) queryEl.value = '';
+      currentUsersPage = 1;
+      renderUsersTable();
     }
 
     function renderUsersTable() {
       const tbody = document.getElementById('userTableBody');
       if (!tbody) return;
 
-      if (allUsers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px;">No user accounts found.</td></tr>';
+      const filteredUsers = getFilteredUsers();
+      if (filteredUsers.length === 0) {
+        const emptyText = allUsers.length === 0 ? 'No user accounts found.' : 'No user accounts match the current filters.';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px;">${emptyText}</td></tr>`;
         document.getElementById('usersPagination').innerHTML = '';
         return;
       }
 
       const startIdx = (currentUsersPage - 1) * ITEMS_PER_PAGE;
-      const pageUsers = allUsers.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+      const pageUsers = filteredUsers.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
       tbody.innerHTML = '';
       pageUsers.forEach((u) => {
         const tr = document.createElement('tr');
         const statusClass = u.status === 'approved' ? 'status-approved' : (u.status === 'rejected' ? 'status-rejected' : 'status-pending');
+        const safeId = escapeHtml(u.id);
 
         let statusBtns = '';
         if (u.status === 'pending') {
           statusBtns = `
-            <button class="btn-pill-outline" onclick="approveUser('${u.id}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
-            <button class="btn-pill-outline" onclick="rejectUser('${u.id}')" style="border-color:#dc2626; color:#dc2626; padding:4px 10px; font-size:12px;">Reject</button>
+            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
+            <button class="btn-pill-outline" onclick="rejectUser('${safeId}')" style="border-color:#dc2626; color:#dc2626; padding:4px 10px; font-size:12px;">Reject</button>
           `;
         } else if (u.status === 'rejected') {
           statusBtns = `
-            <button class="btn-pill-outline" onclick="approveUser('${u.id}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
+            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
           `;
         }
 
         let actionBtns = '';
         if (u.username !== 'admin') {
-          actionBtns = `<button class="btn-pill-outline" onclick="deleteUserAccount('${u.id}')" style="padding:4px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">Delete</button>`;
+          actionBtns = `<button class="btn-pill-outline" onclick="deleteUserAccount('${safeId}')" style="padding:4px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">Delete</button>`;
         }
 
         tr.innerHTML = `
-          <td><strong>${u.username}</strong></td>
-          <td>${u.email}</td>
-          <td><span style="font-family:var(--font-mono); font-size:11px;">${u.role}</span></td>
-          <td>
+          <td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td>
+          <td data-label="Email">${escapeHtml(u.email)}</td>
+          <td data-label="Role"><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
+          <td data-label="Status">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="status-badge ${statusClass}">${u.status}</span>
+              <span class="status-badge ${statusClass}">${escapeHtml(u.status)}</span>
               ${statusBtns}
             </div>
           </td>
-          <td><span style="font-size:12px;">${new Date(u.createdAt).toLocaleString()}</span></td>
-          <td><div style="display:flex; align-items:center; justify-content:flex-start; gap:6px;">${actionBtns}</div></td>
+          <td data-label="Registered At"><span style="font-size:12px;">${escapeHtml(new Date(u.createdAt).toLocaleString())}</span></td>
+          <td data-label="Actions"><div style="display:flex; align-items:center; justify-content:flex-start; gap:6px;">${actionBtns}</div></td>
         `;
         tbody.appendChild(tr);
       });
 
-      renderPagination('usersPagination', currentUsersPage, allUsers.length, 'users');
+      renderPagination('usersPagination', currentUsersPage, filteredUsers.length, 'users');
     }
 
     async function approveUser(id) {
@@ -1754,7 +1950,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const data = await response.json();
 
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">${data.error}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
@@ -1762,7 +1958,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         currentLogsPage = 1;
         renderLogsTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load logs: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -1794,10 +1990,10 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         }
 
         tr.innerHTML = `
-          <td style="white-space: nowrap; font-family: var(--font-mono); font-size: 11px;">${new Date(log.timestamp).toLocaleString()}</td>
-          <td><strong>${log.username}</strong></td>
-          <td><span style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; ${actionClass}">${log.action}</span></td>
-          <td style="color: var(--body-muted);">${log.details}</td>
+          <td data-label="Timestamp" style="white-space: nowrap; font-family: var(--font-mono); font-size: 11px;">${escapeHtml(new Date(log.timestamp).toLocaleString())}</td>
+          <td data-label="Username"><strong>${escapeHtml(log.username)}</strong></td>
+          <td data-label="Action"><span style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; ${actionClass}">${escapeHtml(log.action)}</span></td>
+          <td data-label="Details" style="color: var(--body-muted);">${escapeHtml(log.details)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1822,7 +2018,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const data = await response.json();
 
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">${data.error}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
@@ -1830,7 +2026,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         currentFeedbacksPage = 1;
         renderFeedbacksTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load feedbacks: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load feedbacks: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -1854,30 +2050,49 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const ts = new Date(f.timestamp).toLocaleString();
 
         let fileCol = '<span style="color:var(--slate); font-style:italic;">No File</span>';
-        const fileUrl = f.attachmentUrl || (f.attachment ? (f.attachment.startsWith('http') ? f.attachment : `/feedbacks/attachments/${f.attachment}?token=${encodeURIComponent(authToken)}`) : null);
-        if (fileUrl) {
-          fileCol = `<a href="${fileUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">View File ↗</a>`;
+        if (f.attachmentUrl) {
+          const safeFileUrl = safeHref(f.attachmentUrl);
+          if (safeFileUrl) {
+            fileCol = `<a href="${escapeHtml(safeFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">View File ↗</a>`;
+          }
+        } else if (f.attachment) {
+          fileCol = `<button type="button" class="btn-pill-outline" data-attachment="${escapeHtml(f.attachment)}" onclick="openFeedbackAttachment(this.dataset.attachment)" style="padding:3px 10px; font-size:11px; color:var(--action-blue); border-color:var(--action-blue);">View File ↗</button>`;
         }
 
         tr.innerHTML = `
-          <td>${ts}</td>
-          <td><span class="status-chip" style="background:#e2e8f0; color:#334155; border:none;">${f.type}</span></td>
-          <td style="max-width:400px; white-space:normal; word-wrap:break-word; color:var(--body-muted);">
-            ${f.details}
+          <td data-label="Timestamp">${escapeHtml(ts)}</td>
+          <td data-label="Type"><span class="status-badge" style="background: var(--soft-stone); color: var(--ink); border: 1px solid var(--hairline);">${escapeHtml(f.type)}</span></td>
+          <td data-label="Details" style="max-width:400px; white-space:normal; word-wrap:break-word; color:var(--body-muted);">
+            ${escapeHtml(f.details)}
           </td>
-          <td>
+          <td data-label="Attached File">
             <div style="display: flex; align-items: center; justify-content: flex-start; gap: 12px;">
               ${fileCol}
             </div>
           </td>
-          <td>
-            <button class="btn-pill-outline" onclick="deleteFeedback('${f.id}')" style="padding:4px 10px; font-size:11px; color:#dc2626; border-color:#dc2626;">Delete</button>
+          <td data-label="Actions">
+            <button class="btn-pill-outline" onclick="deleteFeedback('${escapeHtml(f.id)}')" style="padding:4px 10px; font-size:11px; color:#dc2626; border-color:#dc2626;">Delete</button>
           </td>
         `;
         tbody.appendChild(tr);
       });
 
       renderPagination('feedbacksPagination', currentFeedbacksPage, allFeedbacks.length, 'feedbacks');
+    }
+
+    async function openFeedbackAttachment(filename) {
+      if (!filename) return;
+      try {
+        const res = await fetch('/api/v1/auth/media-token', { method: 'POST', headers: getAuthHeaders() });
+        const data = await res.json();
+        if (!data.success || !data.token) {
+          Swal.fire({ icon: 'error', title: 'Error', text: 'Unable to authorize attachment view.' });
+          return;
+        }
+        window.open(`/feedbacks/attachments/${encodeURIComponent(filename)}?token=${encodeURIComponent(data.token)}`, '_blank', 'noopener,noreferrer');
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Error', text: err.message || 'Failed to open attachment.' });
+      }
     }
 
     async function deleteFeedback(id) {
@@ -1923,7 +2138,13 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           appConfig = data.data;
           document.getElementById('configTestSuite').value = appConfig.sampleTestSuite || '';
           document.getElementById('configTargetUrl').value = appConfig.sampleTargetUrl || '';
-          document.getElementById('configStepsJson').value = JSON.stringify(appConfig.sampleSteps || [], null, 2);
+          const rawSteps = appConfig.sampleSteps;
+          const parsedSteps = typeof rawSteps === 'string'
+            ? (() => { try { return JSON.parse(rawSteps); } catch { return rawSteps; } })()
+            : (rawSteps || []);
+          document.getElementById('configStepsJson').value = typeof parsedSteps === 'string'
+            ? parsedSteps
+            : JSON.stringify(parsedSteps, null, 2);
         } else {
           showSnackbar({ type: 'error', title: 'Error', message: data.error });
         }
@@ -2050,7 +2271,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const response = await fetch('/api/v1/api-keys', { headers: getAuthHeaders() });
         const data = await response.json();
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${data.error}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
@@ -2066,9 +2287,10 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           const isRevoked = k.status === 'revoked';
           const statusClass = isRevoked ? 'status-rejected' : 'status-approved';
 
+          const safeKeyId = escapeHtml(k.id);
           const actionBtn = isRevoked
-            ? `<button class="btn-pill-outline" onclick="handleDeleteApiKeyAdmin('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Delete</button>`
-            : `<button class="btn-pill-outline" onclick="handleRevokeApiKeyAdmin('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Revoke</button>`;
+            ? `<button class="btn-pill-outline" onclick="handleDeleteApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Delete</button>`
+            : `<button class="btn-pill-outline" onclick="handleRevokeApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Revoke</button>`;
 
           const rawKey = k.keyPrefix || '';
           const displayKey = (rawKey.length > 22 && !rawKey.includes('...'))
@@ -2090,8 +2312,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           `;
 
           tr.innerHTML = `
-            <td><strong>${escapeHtml(k.name)}</strong></td>
-            <td>
+            <td data-label="Key Name"><strong>${escapeHtml(k.name)}</strong></td>
+            <td data-label="API Key Token">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <code style="font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hairline);">${escapeHtml(displayKey)}</code>
                 <button type="button" class="btn-icon" onclick="copyTableKeyAdmin('${escapeHtml(rawKey)}')" title="Copy API Key" aria-label="Copy API Key">
@@ -2102,16 +2324,16 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
                 </button>
               </div>
             </td>
-            <td>${usageHtml}</td>
-            <td><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
-            <td><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
-            <td><span class="status-badge ${statusClass}">${k.status.toUpperCase()}</span></td>
-            <td>${actionBtn}</td>
+            <td data-label="Usage (Monthly)">${usageHtml}</td>
+            <td data-label="Created"><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
+            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
+            <td data-label="Status"><span class="status-badge ${statusClass}">${escapeHtml(k.status.toUpperCase())}</span></td>
+            <td data-label="Action">${actionBtn}</td>
           `;
           tbody.appendChild(tr);
         });
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--coral); text-align:center;">Failed to load API keys: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--coral); text-align:center;">Failed to load API keys: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -2273,13 +2495,13 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       const contentHits = document.getElementById('subtab-content-hits');
 
       if (subTab === 'keys') {
-        if (btnKeys) btnKeys.classList.add('active');
-        if (btnHits) btnHits.classList.remove('active');
+        if (btnKeys) { btnKeys.classList.add('active'); btnKeys.setAttribute('aria-selected', 'true'); }
+        if (btnHits) { btnHits.classList.remove('active'); btnHits.setAttribute('aria-selected', 'false'); }
         if (contentKeys) contentKeys.style.display = 'block';
         if (contentHits) contentHits.style.display = 'none';
       } else {
-        if (btnKeys) btnKeys.classList.remove('active');
-        if (btnHits) btnHits.classList.add('active');
+        if (btnKeys) { btnKeys.classList.remove('active'); btnKeys.setAttribute('aria-selected', 'false'); }
+        if (btnHits) { btnHits.classList.add('active'); btnHits.setAttribute('aria-selected', 'true'); }
         if (contentKeys) contentKeys.style.display = 'none';
         if (contentHits) contentHits.style.display = 'block';
 
@@ -2296,18 +2518,32 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       const contentEmail = document.getElementById('subtab-content-email');
 
       if (subTab === 'sample') {
-        if (btnSample) btnSample.classList.add('active');
-        if (btnEmail) btnEmail.classList.remove('active');
+        if (btnSample) { btnSample.classList.add('active'); btnSample.setAttribute('aria-selected', 'true'); }
+        if (btnEmail) { btnEmail.classList.remove('active'); btnEmail.setAttribute('aria-selected', 'false'); }
         if (contentSample) contentSample.style.display = 'block';
         if (contentEmail) contentEmail.style.display = 'none';
       } else {
-        if (btnSample) btnSample.classList.remove('active');
-        if (btnEmail) btnEmail.classList.add('active');
+        if (btnSample) { btnSample.classList.remove('active'); btnSample.setAttribute('aria-selected', 'false'); }
+        if (btnEmail) { btnEmail.classList.add('active'); btnEmail.setAttribute('aria-selected', 'true'); }
         if (contentSample) contentSample.style.display = 'none';
         if (contentEmail) contentEmail.style.display = 'block';
         fetchEmailConfig();
       }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        tablist.addEventListener('keydown', (e) => {
+          const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+          const idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+          e.preventDefault();
+          const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+          tabs[nextIdx].focus();
+          tabs[nextIdx].click();
+        });
+      });
+    });
 
     async function fetchApiKeyStatsAdmin() {
       try {
@@ -2344,7 +2580,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const res = await fetch(`/api/v1/admin/api-keys/logs?page=${currentApiKeyLogsPage}&limit=15`, { headers: getAuthHeaders() });
         const data = await res.json();
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">${data.error}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
@@ -2373,12 +2609,12 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           const endpointBadge = `<code style="font-family: var(--font-mono); font-size: 11px; background: var(--surface-2); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--hairline);">${escapeHtml(l.endpoint)}</code>`;
 
           tr.innerHTML = `
-            <td><span style="font-size: 12px;">${new Date(l.createdAt).toLocaleString()}</span></td>
-            <td><strong>${escapeHtml(l.keyName || 'Unknown')}</strong></td>
-            <td><span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(l.username || 'System')}</span></td>
-            <td>${endpointBadge}</td>
-            <td>${statusBadge}</td>
-            <td style="max-width: 320px; white-space: normal; word-wrap: break-word; font-size: 12px; color: var(--body-muted);">
+            <td data-label="Timestamp"><span style="font-size: 12px;">${new Date(l.createdAt).toLocaleString()}</span></td>
+            <td data-label="API Key Name"><strong>${escapeHtml(l.keyName || 'Unknown')}</strong></td>
+            <td data-label="User"><span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(l.username || 'System')}</span></td>
+            <td data-label="Endpoint">${endpointBadge}</td>
+            <td data-label="Status">${statusBadge}</td>
+            <td data-label="Details" style="max-width: 320px; white-space: normal; word-wrap: break-word; font-size: 12px; color: var(--body-muted);">
               ${escapeHtml(l.details || '-')}
             </td>
           `;
@@ -2400,7 +2636,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           `;
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">Failed to load logs: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -2409,6 +2645,13 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       return String(str).replace(/[&<>"']/g, function(m) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
       });
+    }
+
+    function safeHref(rawUrl) {
+      if (typeof rawUrl !== 'string') return null;
+      const trimmed = rawUrl.trim();
+      if (trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed)) return trimmed;
+      return null;
     }
 
     // --- THEME SWITCHER LOGIC ---

@@ -9,110 +9,345 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <link rel="icon" type="image/jpeg" href="/favicon.jpg">
 <script>
-  // Landing hanya untuk pengunjung yang belum login.
-  // Jika sudah ada token, langsung arahkan ke aplikasi.
   try {
     if (localStorage.getItem('tester_jwt_token')) {
       location.replace('/app');
     }
+    var savedTheme = localStorage.getItem('tester_lab_theme') ||
+      (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', savedTheme);
   } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/css/tokens.css">
 <style>
-  /* Day mode only, Tester Lab light palette. */
   :root{
-    --bg:#ffffff; --bg-alt:#f8fafc; --surface:#ffffff; --ink:#17171c; --ink-soft:#454b57; --slate:#75758a;
-    --hairline:#eceff3; --line:#e1e6ec; --blue:#1863dc; --blue-soft:#eef4fe; --blue-ink:#0f3f96;
+    --bg:#ffffff; --bg-alt:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9;
+    --ink:#17171c; --ink-soft:#454b57; --slate:#64748b;
+    --hairline:#e2e8f0; --line:#d9dee6; --blue:#1863dc; --blue-hover:#1350bd;
+    --blue-soft:#eef4fe; --blue-ink:#0f3f96;
+    --mint:#10b981; --mint-soft:#ecfdf5; --mint-ink:#047857;
     --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
   }
+  [data-theme="dark"]{
+    --bg:#000000; --bg-alt:#09090b; --surface:#111114; --surface-2:#18181b;
+    --ink:#e2e8f0; --ink-soft:#cbd5e1; --slate:#94a3b8;
+    --hairline:#27272a; --line:#27272a; --blue:#2563eb; --blue-hover:#1d4ed8;
+    --blue-soft:rgba(59,130,246,0.16); --blue-ink:#93c5fd;
+    --mint:#34d399; --mint-soft:rgba(16,185,129,0.16); --mint-ink:#6ee7b7;
+  }
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; line-height:1.55;}
-  .wrap{max-width:960px; margin:0 auto; padding:0 clamp(20px,4vw,36px);}
+  html{scroll-behavior:auto;}
+  body{margin:0; width:100%; background:var(--bg); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; line-height:1.55;}
+  .wrap{width:100%; max-width:1080px; margin:0 auto; padding:0 clamp(16px,4vw,32px);}
   a{color:inherit; text-decoration:none;}
+  :focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
 
-  nav{display:flex; align-items:center; justify-content:space-between; max-width:960px; margin:0 auto; padding:20px clamp(20px,4vw,36px);}
-  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:16px; letter-spacing:-.01em;}
+  .site-nav{position:sticky; top:0; z-index:40; width:100%; background:var(--bg); border-bottom:1px solid var(--hairline); contain:layout style; transition:box-shadow 150ms ease-out;}
+  .site-nav.is-scrolled{box-shadow:0 2px 10px rgba(15,23,42,0.06);}
+  [data-theme="dark"] .site-nav.is-scrolled{box-shadow:0 2px 12px rgba(0,0,0,0.34);}
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; max-width:1080px; margin:0 auto; padding:12px clamp(16px,4vw,32px);}
+  .brand{display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:16px; letter-spacing:-.01em; min-height:44px;}
   .brand img{width:34px; height:34px; border-radius:9px; border:1px solid var(--line); background:#fff; object-fit:contain; display:block;}
-  .nav-cta{font-size:13px; color:var(--blue); font-weight:600; border:1px solid var(--line); padding:8px 15px; border-radius:8px;}
+  [data-theme="dark"] .brand img{background:transparent; border-color:rgba(255,255,255,.14);}
 
-  .hero{text-align:center; padding:clamp(40px,6vw,72px) 0 clamp(30px,4vw,44px);}
-  .kicker{display:inline-block; font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--blue); background:var(--blue-soft); padding:6px 13px; border-radius:20px; font-weight:600; margin-bottom:22px;}
-  .hero h1{font-size:clamp(30px,5.5vw,50px); font-weight:800; letter-spacing:-.03em; line-height:1.06; margin:0 auto 16px; max-width:17ch; text-wrap:balance;}
+  .nav-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .nav-link{display:inline-flex; align-items:center; padding:8px 12px; min-height:44px; font-size:13.5px; font-weight:500; color:var(--ink-soft); border-radius:8px;}
+  .nav-link:hover{color:var(--ink); background:var(--surface-2);}
+  .lang-switch{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface);}
+  .lang-btn{background:transparent; border:none; color:var(--ink-soft); font-family:var(--mono); font-size:11.5px; font-weight:600; padding:0 11px; min-height:40px; cursor:pointer;}
+  .lang-btn.active{background:var(--blue); color:#fff;}
+  .btn-icon-nav{display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer;}
+  .btn-icon-nav:hover{background:var(--surface-2);}
+  .nav-cta{display:inline-flex; align-items:center; justify-content:center; min-height:44px; font-size:13.5px; color:#fff; background:var(--blue); font-weight:600; border:1px solid var(--blue); padding:8px 16px; border-radius:8px; white-space:nowrap;}
+  .nav-cta:hover{background:var(--blue-hover); border-color:var(--blue-hover);}
+
+  .hero{text-align:center; padding:clamp(34px,5.5vw,60px) 0 clamp(24px,4vw,38px);}
+  .kicker{display:inline-block; font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); background:var(--blue-soft); padding:6px 13px; border-radius:20px; font-weight:600; margin-bottom:18px;}
+  [data-theme="dark"] .kicker{color:#93c5fd;}
+  .hero h1{font-size:clamp(28px,5vw,48px); font-weight:800; letter-spacing:-.03em; line-height:1.09; margin:0 auto 16px; max-width:19ch; text-wrap:balance;}
   .hero h1 .hl{color:var(--blue);}
-  .hero p{font-size:clamp(15px,2vw,18px); color:var(--ink-soft); max-width:56ch; margin:0 auto 26px;}
+  [data-theme="dark"] .hero h1 .hl{color:#60a5fa;}
+  .hero p{font-size:clamp(15px,2vw,17.5px); color:var(--ink-soft); max-width:58ch; margin:0 auto 24px;}
   .hero-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
-  .btn{display:inline-flex; align-items:center; font-weight:600; font-size:14.5px; padding:12px 22px; border-radius:9px; border:1px solid transparent;}
-  .btn-primary{background:var(--blue); color:#fff;}
-  .btn-ghost{background:#fff; color:var(--ink); border-color:var(--line);}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:44px; font-weight:600; font-size:14.5px; padding:11px 22px; border-radius:9px; border:1px solid transparent; cursor:pointer;}
+  .btn-primary{background:var(--blue); color:#fff; border-color:var(--blue);}
+  .btn-primary:hover{background:var(--blue-hover); border-color:var(--blue-hover);}
+  .btn-ghost{background:var(--surface); color:var(--ink); border-color:var(--line);}
+  .btn-ghost:hover{background:var(--surface-2);}
 
-  .features{padding:clamp(30px,5vw,56px) 0 clamp(48px,6vw,72px);}
-  .fhead{text-align:center; margin-bottom:32px;}
+  /* Interactive Product Preview */
+  .preview-sec{padding:0 0 clamp(32px,5vw,52px); scroll-margin-top:76px;}
+  .preview-shell{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:clamp(16px,3vw,26px); box-shadow:0 8px 28px rgba(15,23,42,0.06);}
+  [data-theme="dark"] .preview-shell{box-shadow:0 12px 32px rgba(0,0,0,0.32);}
+  .preview-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:16px; margin-bottom:18px; border-bottom:1px solid var(--hairline);}
+  .preview-url{display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:6px 12px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .preview-status{display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11.5px; font-weight:600; color:var(--mint-ink); background:var(--mint-soft); padding:5px 11px; border-radius:999px;}
+  .preview-status .dot{width:7px; height:7px; border-radius:50%; background:var(--mint);}
+  .preview-grid{display:grid; grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr); gap:18px; align-items:stretch;}
+  @media (max-width:840px){.preview-grid{grid-template-columns:minmax(0,1fr);}}
+
+  .pv-card{background:var(--bg-alt); border:1px solid var(--hairline); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; min-width:0;}
+  .pv-label{font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--slate);}
+  .step-mock{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--surface); border:1px solid var(--hairline); border-radius:9px; padding:9px 11px; font-size:12.5px; min-width:0;}
+  .step-left{display:flex; align-items:center; gap:8px; min-width:0;}
+  .step-idx{font-family:var(--mono); font-size:11px; color:var(--slate); flex:0 0 auto;}
+  .step-act{font-family:var(--mono); font-size:11px; font-weight:600; color:var(--blue); background:var(--blue-soft); padding:2px 7px; border-radius:6px; flex:0 0 auto;}
+  [data-theme="dark"] .step-act{color:#93c5fd;}
+  .step-txt{color:var(--ink); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .step-tier{font-family:var(--mono); font-size:10.5px; color:var(--mint-ink); background:var(--mint-soft); padding:2px 8px; border-radius:999px; flex:0 0 auto; white-space:nowrap;}
+  .pv-foot{margin-top:auto; padding-top:8px; border-top:1px solid var(--hairline); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-family:var(--mono); font-size:11px; color:var(--ink-soft);}
+
+  .fw-tabs{display:flex; flex-wrap:wrap; gap:7px;}
+  .fw-chip{background:var(--surface); border:1px solid var(--line); color:var(--ink-soft); font-size:12px; font-weight:600; padding:6px 12px; min-height:36px; border-radius:8px; cursor:pointer;}
+  .fw-chip:hover{color:var(--ink); border-color:var(--blue);}
+  .fw-chip.on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .code-box{background:#0a0a0c; border:1px solid #27272a; border-radius:10px; padding:14px 16px; overflow-x:auto; max-width:100%; flex:1;}
+  .code-dots{display:flex; gap:6px; margin-bottom:10px;}
+  .code-dots i{width:10px; height:10px; border-radius:50%; display:block;}
+  .code-box pre{margin:0; font-family:var(--mono); font-size:11.5px; line-height:1.65; color:#cbd5e1; white-space:pre;}
+  .code-box .kw{color:#7fb0ff;} .code-box .st{color:#7ee2b8;} .code-box .cm{color:#64748b;} .code-box .fn{color:#e3c07b;}
+
+  /* Proof Strip */
+  .proof-row{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-top:18px;}
+  @media (max-width:720px){.proof-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .proof-item{background:var(--bg-alt); border:1px solid var(--hairline); border-radius:12px; padding:16px 14px; text-align:center;}
+  .proof-num{font-size:clamp(22px,3vw,28px); font-weight:800; color:var(--blue); letter-spacing:-.02em;}
+  [data-theme="dark"] .proof-num{color:#60a5fa;}
+  .proof-lbl{font-size:12.5px; color:var(--ink-soft); margin-top:3px;}
+
+  /* Workflow + Capabilities Section */
+  .features{padding:clamp(36px,5.5vw,60px) 0 clamp(44px,6vw,68px); background:var(--bg-alt); border-top:1px solid var(--hairline); border-bottom:1px solid var(--hairline); scroll-margin-top:72px;}
+  .fhead{text-align:center; margin-bottom:28px;}
   .fhead .eye{font-family:var(--mono); font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); font-weight:600;}
-  .fhead h2{font-size:clamp(22px,3vw,30px); font-weight:800; letter-spacing:-.02em; margin:9px 0 0;}
+  [data-theme="dark"] .fhead .eye{color:#60a5fa;}
+  .fhead h2{font-size:clamp(22px,3vw,30px); font-weight:800; letter-spacing:-.02em; margin:8px 0 8px;}
+  .fhead p{font-size:14.5px; color:var(--ink-soft); max-width:56ch; margin:0 auto;}
 
-  .fgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
-  @media (max-width:780px){.fgrid{grid-template-columns:repeat(2,1fr);}}
-  @media (max-width:500px){.fgrid{grid-template-columns:1fr;}}
-  .fcard{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; transition:border-color .12s, transform .12s;}
-  .fcard:hover{border-color:var(--blue); transform:translateY(-2px);}
-  .fcard .ic{width:30px; height:30px; border-radius:8px; background:var(--blue-soft); color:var(--blue); display:grid; place-items:center; margin-bottom:11px;}
-  .fcard h3{font-size:14.5px; font-weight:700; margin:0 0 4px; letter-spacing:-.01em;}
-  .fcard p{font-size:12.5px; color:var(--ink-soft); margin:0; line-height:1.5;}
+  .how-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(14px,2vw,20px); margin-bottom:28px;}
+  @media (max-width:780px){.how-grid{grid-template-columns:1fr;}}
+  .how-card{background:var(--surface); border:1px solid var(--hairline); border-radius:12px; padding:18px 20px; display:flex; align-items:flex-start; gap:12px;}
+  .how-num{width:28px; height:28px; border-radius:8px; background:var(--blue); color:#fff; font-family:var(--mono); font-size:12px; font-weight:700; display:grid; place-items:center; flex:0 0 auto; margin-top:2px;}
+  .how-card h3{font-size:14.5px; font-weight:700; margin:0 0 4px;}
+  .how-card p{font-size:13px; color:var(--ink-soft); margin:0; line-height:1.5;}
 
-  .rise{animation:rise .55s cubic-bezier(.2,.7,.3,1) both; animation-delay:var(--d,0ms);}
-  @keyframes rise{from{opacity:0; transform:translateY(22px);} to{opacity:1; transform:none;}}
-  @media (prefers-reduced-motion:reduce){.rise{animation:none;}}
+  .fgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(14px,2vw,20px);}
+  @media (max-width:780px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:540px){.fgrid{grid-template-columns:1fr;}}
+  .fcard{background:var(--surface); border:1px solid var(--hairline); border-radius:12px; padding:20px; contain:layout paint;}
+  .fcard .ic{width:34px; height:34px; border-radius:8px; background:var(--blue-soft); color:var(--blue); display:grid; place-items:center; margin-bottom:12px;}
+  [data-theme="dark"] .fcard .ic{color:#60a5fa;}
+  .fcard h3{font-size:15px; font-weight:700; margin:0 0 6px; letter-spacing:-.01em;}
+  .fcard p{font-size:13.5px; color:var(--ink-soft); margin:0; line-height:1.58;}
 
-  .cta{text-align:center; padding:0 0 clamp(48px,6vw,72px);}
-  .cta-box{background:var(--blue); border-radius:18px; padding:clamp(30px,5vw,46px); color:#fff;}
+  .rise{animation:rise .25s ease-out both;}
+  @keyframes rise{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+    .rise{animation:none; transform:none;}
+    *{transition-duration:.01ms !important;}
+  }
+
+  .cta{text-align:center; padding:clamp(44px,6vw,68px) 0;}
+  .cta-box{background:var(--blue); border-radius:16px; padding:clamp(28px,5vw,44px); color:#fff;}
   .cta-box h2{font-size:clamp(22px,3vw,30px); font-weight:800; margin:0 0 10px; letter-spacing:-.02em; color:#fff;}
-  .cta-box p{font-size:15px; color:#dbe8fc; max-width:48ch; margin:0 auto 22px;}
-  .btn-white{background:#fff; color:var(--blue-ink); font-weight:700;}
+  .cta-box p{font-size:15px; color:#e0ecff; max-width:50ch; margin:0 auto 22px;}
+  .cta-actions{display:flex; justify-content:center; gap:10px; flex-wrap:wrap;}
+  .btn-white{background:#fff; color:#0f3f96; font-weight:700;}
+  .btn-white:hover{background:#f1f5f9;}
+  .btn-cta-outline{background:transparent; color:#fff; border-color:rgba(255,255,255,0.55);}
+  .btn-cta-outline:hover{border-color:#fff; background:rgba(255,255,255,0.08);}
 
-  footer{border-top:1px solid var(--hairline); padding:26px 0; text-align:center; font-family:var(--mono); font-size:11.5px; color:var(--slate);}
+  footer{border-top:1px solid var(--hairline); padding:24px 0; font-family:var(--mono); font-size:12px; color:var(--slate);}
+  .footer-inner{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+  .footer-links{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  .footer-link{background:none; border:none; padding:4px 0; font:inherit; color:var(--ink-soft); cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
+  .footer-link:hover{color:var(--ink);}
+
+  dialog.legal-dialog{max-width:520px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); padding:24px; box-shadow:0 12px 32px rgba(0,0,0,.2);}
+  dialog.legal-dialog::backdrop{background:rgba(0,0,0,.55);}
+  .legal-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;}
+  .legal-head h3{margin:0; font-size:17px;}
+  .legal-close{min-width:36px; min-height:36px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); color:var(--ink); font-size:18px; cursor:pointer;}
+  .legal-body{font-size:13.5px; color:var(--ink-soft); line-height:1.6;}
+
   .svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
+
+  @media (max-width:640px){
+    .nav-inner{padding:10px 16px; gap:8px;}
+    .nav-link{display:none;}
+    .nav-actions{gap:6px;}
+    .nav-cta{padding:8px 12px; font-size:13px;}
+    .btn-icon-nav{width:44px; height:44px;}
+    .lang-btn{min-height:44px; padding:0 10px;}
+    .fw-chip{min-height:44px;}
+    .footer-inner{justify-content:center; text-align:center;}
+  }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="brand"><img src="/favicon.svg" alt="Tester Lab"> Tester Lab</div>
-  <a class="nav-cta" href="/app">Masuk Aplikasi</a>
+<nav class="site-nav" aria-label="Navigasi utama">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <img src="/favicon.svg" alt="Tester Lab">
+      <span>Tester Lab</span>
+    </a>
+    <div class="nav-actions">
+      <a class="nav-link" href="#preview" data-i18n="nav_preview">Preview</a>
+      <a class="nav-link" href="#fitur" data-i18n="nav_features">Fitur</a>
+      <a class="nav-link" href="/portfolio.html" data-i18n="nav_portfolio">Portfolio</a>
+      <div class="lang-switch" role="group" aria-label="Bahasa / Language">
+        <button type="button" class="lang-btn active" id="langBtnId" onclick="setLandingLang('id')">ID</button>
+        <button type="button" class="lang-btn" id="langBtnEn" onclick="setLandingLang('en')">EN</button>
+      </div>
+      <button type="button" class="btn-icon-nav" onclick="toggleLandingTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle Dark or Light Mode">
+        <svg class="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <a class="nav-cta" href="/app" data-i18n="nav_signin">Masuk Aplikasi</a>
+    </div>
+  </div>
 </nav>
 
+<main>
 <header class="hero">
   <div class="wrap">
-    <span class="kicker rise">Non-LLM &middot; Deterministik</span>
-    <h1 class="rise" style="--d:60ms">Ubah skenario bisnis jadi <span class="hl">test otomatis</span>, tanpa menulis kode</h1>
-    <p class="rise" style="--d:140ms">Deterministik, tanpa AI, hasilnya selalu konsisten dan bisa dibawa keluar ke framework standar.</p>
-    <div class="hero-actions rise" style="--d:220ms">
-      <a class="btn btn-primary" href="/app">Coba Sekarang</a>
-      <a class="btn btn-ghost" href="#fitur">Lihat Fitur</a>
+    <span class="kicker rise" data-i18n="hero_kicker">Non-LLM &middot; Deterministik &middot; Multi-Framework</span>
+    <h1 class="rise" data-i18n-html="hero_title">Ubah skenario bisnis jadi <span class="hl">test otomatis</span>, tanpa menulis kode</h1>
+    <p class="rise" data-i18n="hero_sub">Susun langkah lewat form atau rekam interaksi browser. Hasil pencocokan selalu sama dan dapat diekspor ke lima framework standar.</p>
+    <div class="hero-actions rise">
+      <a class="btn btn-primary" href="/app?action=register" data-i18n="hero_cta">Ajukan Akses</a>
+      <a class="btn btn-ghost" href="#preview" data-i18n="hero_preview">Lihat Preview</a>
     </div>
   </div>
 </header>
 
+<section class="preview-sec" id="preview">
+  <div class="wrap">
+    <div class="preview-shell">
+      <div class="preview-head">
+        <div class="preview-url">https://portal.contoh.id/login</div>
+        <div class="preview-status"><span class="dot"></span><span data-i18n="pv_status">Dry-Run Verified &middot; 4/4 Matched</span></div>
+      </div>
+      <div class="preview-grid">
+        <div class="pv-card">
+          <div class="pv-label" data-i18n="pv_left_lbl">1. Langkah Skenario &amp; Skor Elemen</div>
+          <div class="step-mock">
+            <div class="step-left"><span class="step-idx">01</span><span class="step-act">fill</span><span class="step-txt" data-i18n="pv_s1">Email &rarr; budi@contoh.id</span></div>
+            <span class="step-tier">Label &middot; 95</span>
+          </div>
+          <div class="step-mock">
+            <div class="step-left"><span class="step-idx">02</span><span class="step-act">fill</span><span class="step-txt" data-i18n="pv_s2">Kata Sandi &rarr; ********</span></div>
+            <span class="step-tier">Label &middot; 95</span>
+          </div>
+          <div class="step-mock">
+            <div class="step-left"><span class="step-idx">03</span><span class="step-act">click</span><span class="step-txt" data-i18n="pv_s3">Tombol "Masuk"</span></div>
+            <span class="step-tier">Role &middot; 90</span>
+          </div>
+          <div class="step-mock">
+            <div class="step-left"><span class="step-idx">04</span><span class="step-act">assert</span><span class="step-txt" data-i18n="pv_s4">Teks "Ringkasan Akun"</span></div>
+            <span class="step-tier">Text &middot; 85</span>
+          </div>
+          <div class="pv-foot">
+            <span data-i18n="pv_foot_l">Fallback Rank-2 siap</span>
+            <span data-i18n="pv_foot_r">Video &amp; 4 screenshot tersimpan</span>
+          </div>
+        </div>
+        <div class="pv-card">
+          <div class="pv-label" data-i18n="pv_right_lbl">2. Pilih Target Framework</div>
+          <div class="fw-tabs" id="landingFwChips" role="group" aria-label="Target Framework">
+            <button type="button" class="fw-chip on" data-fw="playwright" aria-pressed="true">Playwright</button>
+            <button type="button" class="fw-chip" data-fw="cypress" aria-pressed="false">Cypress</button>
+            <button type="button" class="fw-chip" data-fw="selenium" aria-pressed="false">Selenium (Py)</button>
+            <button type="button" class="fw-chip" data-fw="robot" aria-pressed="false">Robot</button>
+            <button type="button" class="fw-chip" data-fw="katalon" aria-pressed="false">Katalon</button>
+          </div>
+          <div class="code-box" aria-live="polite">
+            <div class="code-dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+            <pre id="landingCodeSample"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proof-row">
+      <div class="proof-item"><div class="proof-num">6 Tier</div><div class="proof-lbl" data-i18n="st_1">Urutan prioritas pencocokan DOM</div></div>
+      <div class="proof-item"><div class="proof-num">5 Target</div><div class="proof-lbl" data-i18n="st_2">Framework output siap pakai</div></div>
+      <div class="proof-item"><div class="proof-num" data-i18n="st_n3">11 Aksi</div><div class="proof-lbl" data-i18n="st_3">Aksi interaksi dan assertion</div></div>
+      <div class="proof-item"><div class="proof-num">0 Token</div><div class="proof-lbl" data-i18n="st_4">Tanpa LLM maupun biaya AI</div></div>
+    </div>
+  </div>
+</section>
+
 <section class="features" id="fitur">
   <div class="wrap">
     <div class="fhead">
-      <span class="eye">Fitur</span>
-      <h2>Semua yang Anda butuhkan untuk otomasi test</h2>
+      <span class="eye" data-i18n="feat_eye">Alur &amp; Kapabilitas</span>
+      <h2 data-i18n="feat_title">Dari skenario bisnis ke bukti uji dalam enam pilar</h2>
+      <p data-i18n="feat_sub">Setiap langkah diproses dengan aturan yang dapat diaudit, tanpa tebakan LLM.</p>
     </div>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">1</div>
+        <div><h3 data-i18n="h1_t">Susun atau Rekam</h3><p data-i18n="h1_d">Isi langkah di Scenario Builder, import JSON/YAML/Playwright/Katalon, atau rekam langsung lewat proxy aman.</p></div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">2</div>
+        <div><h3 data-i18n="h2_t">Cocokkan &amp; Dry-Run</h3><p data-i18n="h2_d">Mesin 6-tier menemukan elemen tanpa AI dan menguji ulang headless dengan cadangan selector Rank-2.</p></div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">3</div>
+        <div><h3 data-i18n="h3_t">Jalankan &amp; Laporkan</h3><p data-i18n="h3_d">Eksekusi skrip di terminal, jalankan satu Suite berurutan, lalu unduh laporan HTML atau PDF beserta video.</p></div>
+      </div>
+    </div>
+
     <div class="fgrid" id="grid">
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div><h3>6-Tier Scoring deterministik</h3><p>Pencocokan elemen non-LLM: Test ID, Label, ARIA Role, Text, Placeholder, Fuzzy. Hasil selalu konsisten.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>Multi-framework</h3><p>Satu skenario jadi Playwright TS/JS, Cypress, Selenium Python, Selenium Java (TestNG), Robot Framework, atau Katalon (Groovy).</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><h3>10 tipe aksi</h3><p>fill, click, select, check, uncheck, upload, wait, dan tiga jenis assertion.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15"/></svg></div><h3>Dry-run dan self-healing</h3><p>Validasi headless, auto-healing ke kandidat berikutnya bila selector gagal.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div><h3>Scenario Builder</h3><p>Buat skenario visual atau import JSON, YAML, spec Playwright, dan file Katalon, edit kode inline lalu jalankan.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Interaction Recorder</h3><p>Rekam klik dan isian di situs target. Mendukung SSO, OutSystems, Next.js.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v2M7 21h10a2 2 0 002-2v-5a2 2 0 00-2-2H7a2 2 0 00-2 2v5a2 2 0 002 2z"/></svg></div><h3>Project & Suite Hierarchy</h3><p>Hierarki terstruktur: Project → Suite → Scenario. Kelompokkan, filter, dan kelola suite untuk eksekusi terpadu.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3M13 15h5"/></svg></div><h3>Terminal Runner dan video</h3><p>Jalankan script langsung, mode headless atau headed dengan perekaman video.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Keamanan enterprise</h3><p>Dual auth dan RBAC, API key ter-hash, code sanitizer, SSRF guard, storage privat, RLS.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 11l5 5 5-5M12 4v12"/></svg></div><h3>Konversi pekerjaan lama</h3><p>Import test yang sudah ada: proyek Katalon (.groovy dan .zip dengan Object Repository) serta spec Playwright. Pindah tanpa mulai dari nol.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg></div><h3>Run Suite berurutan</h3><p>Jalankan seluruh scenario dalam satu Suite secara berurutan, lihat status per scenario dan detail kegagalannya.</p></div>
-      <div class="fcard"><div class="ic"><svg class="svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/><path d="M15 12h3"/></svg></div><h3>Target baris spesifik</h3><p>Sasar elemen di dalam baris tabel yang memuat teks unik, mengunci ke identitas data bukan posisinya.</p></div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div>
+        <h3 data-i18n="p1_t">6-Tier Scoring &amp; Self-Healing</h3>
+        <p data-i18n="p1_d">Prioritas pencocokan tetap dari Test ID, Label, ARIA Role, Text, Placeholder, hingga Fuzzy match, plus validasi dry-run headless dan fallback Rank-2 otomatis.</p>
+      </div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div>
+        <h3 data-i18n="p2_t">5 Target Framework &amp; 11 Tipe Aksi</h3>
+        <p data-i18n="p2_d">Satu skenario menghasilkan Playwright TS/JS, Cypress, Selenium Python &amp; Java TestNG, Robot Framework, dan Katalon (Groovy) lengkap dengan upload, wait, dan 4 assertion.</p>
+      </div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <h3 data-i18n="p3_t">Scenario Builder &amp; Safe Recorder</h3>
+        <p data-i18n="p3_d">Rekam klik dan isian pada aplikasi target termasuk SSO, OutSystems, dan Next.js lewat proxy ber-pengaman SSRF, lalu edit kode inline saat dibutuhkan.</p>
+      </div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 11l5 5 5-5M12 4v12"/></svg></div>
+        <h3 data-i18n="p4_t">Import Proyek Lama &amp; Target Baris</h3>
+        <p data-i18n="p4_d">Konversi proyek Katalon (.groovy dan .zip beserta Object Repository) maupun spec Playwright tanpa menulis ulang, dan kunci aksi ke baris tabel yang memuat teks unik.</p>
+      </div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v2M7 21h10a2 2 0 002-2v-5a2 2 0 00-2-2H7a2 2 0 00-2 2v5a2 2 0 002 2z"/></svg></div>
+        <h3 data-i18n="p5_t">Hierarki Suite &amp; Laporan Eksekusi</h3>
+        <p data-i18n="p5_d">Susun test dalam struktur Project, Suite, dan Scenario. Jalankan seluruh Suite secara berurutan di terminal runner dengan bukti video, screenshot, dan ekspor HTML/PDF.</p>
+      </div>
+      <div class="fcard">
+        <div class="ic"><svg class="svg" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3 data-i18n="p6_t">Keamanan &amp; Kontrol Akses</h3>
+        <p data-i18n="p6_d">Autentikasi ganda JWT dan API Key SHA-256, kontrol peran Admin/User dengan persetujuan akun, sanitasi skrip eksekusi, proteksi SSRF, storage privat, dan PostgreSQL RLS.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -120,23 +355,402 @@
 <section class="cta">
   <div class="wrap">
     <div class="cta-box">
-      <h2>Pengujian lebih cepat, hasil yang bisa dibuktikan</h2>
-      <p>Buat test tanpa kode, jalankan langsung, simpan riwayatnya. Deterministik dan tanpa vendor lock-in.</p>
-      <a class="btn btn-white" href="/app">Masuk Aplikasi</a>
+      <h2 data-i18n="cta_title">Pengujian lebih cepat, hasil yang bisa dibuktikan</h2>
+      <p data-i18n="cta_sub">Buat skenario tanpa kode, jalankan langsung di browser, dan simpan bukti eksekusinya tanpa ketergantungan pada LLM.</p>
+      <div class="cta-actions">
+        <a class="btn btn-white" href="/app" data-i18n="cta_btn">Masuk Aplikasi</a>
+        <a class="btn btn-cta-outline" href="/portfolio.html" data-i18n="cta_portfolio">Lihat Portfolio Produk</a>
+      </div>
     </div>
   </div>
 </section>
+</main>
 
-<footer>Tester Lab</footer>
+<footer>
+  <div class="wrap footer-inner">
+    <div>&copy; 2026 Tester Lab &middot; Imam Fahrudin</div>
+    <div class="footer-links">
+      <a class="footer-link" href="/portfolio.html" data-i18n="foot_portfolio">Portfolio Produk</a>
+      <button type="button" class="footer-link" onclick="openLegalModal('privacy')" data-i18n="foot_privacy">Kebijakan Privasi</button>
+      <button type="button" class="footer-link" onclick="openLegalModal('terms')" data-i18n="foot_terms">Syarat &amp; Ketentuan</button>
+      <a class="footer-link" href="https://github.com/fahroediin/tester-lab" target="_blank" rel="noopener noreferrer" data-i18n="foot_support">Dukungan</a>
+    </div>
+  </div>
+</footer>
+
+<dialog class="legal-dialog" id="legalDialog" aria-labelledby="legalDialogTitle">
+  <div class="legal-head">
+    <h3 id="legalDialogTitle">Informasi</h3>
+    <button type="button" class="legal-close" onclick="document.getElementById('legalDialog').close()" aria-label="Tutup">&times;</button>
+  </div>
+  <div class="legal-body" id="legalDialogBody"></div>
+</dialog>
 
 <script>
-  var cards = document.querySelectorAll('#grid .fcard');
-  if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (var i = 0; i < cards.length; i++) {
-      cards[i].classList.add('rise');
-      cards[i].style.setProperty('--d', (380 + i * 70) + 'ms');
+  var LANDING_COPY = {
+    id: {
+      nav_preview: 'Preview',
+      nav_features: 'Fitur',
+      nav_portfolio: 'Portfolio',
+      nav_signin: 'Masuk Aplikasi',
+      hero_kicker: 'Non-LLM · Deterministik · Multi-Framework',
+      hero_title: 'Ubah skenario bisnis jadi <span class="hl">test otomatis</span>, tanpa menulis kode',
+      hero_sub: 'Susun langkah lewat form atau rekam interaksi browser. Hasil pencocokan selalu sama dan dapat diekspor ke lima framework standar.',
+      hero_cta: 'Ajukan Akses',
+      hero_preview: 'Lihat Preview',
+      pv_status: 'Dry-Run Verified · 4/4 Matched',
+      pv_left_lbl: '1. Langkah Skenario & Skor Elemen',
+      pv_s1: 'Email -> budi@contoh.id',
+      pv_s2: 'Kata Sandi -> ********',
+      pv_s3: 'Tombol "Masuk"',
+      pv_s4: 'Teks "Ringkasan Akun"',
+      pv_foot_l: 'Fallback Rank-2 siap',
+      pv_foot_r: 'Video & 4 screenshot tersimpan',
+      pv_right_lbl: '2. Pilih Target Framework',
+      st_1: 'Urutan prioritas pencocokan DOM',
+      st_2: 'Framework output siap pakai',
+      st_n3: '11 Aksi',
+      st_3: 'Aksi interaksi dan assertion',
+      st_4: 'Tanpa LLM maupun biaya AI',
+      feat_eye: 'Alur & Kapabilitas',
+      feat_title: 'Dari skenario bisnis ke bukti uji dalam enam pilar',
+      feat_sub: 'Setiap langkah diproses dengan aturan yang dapat diaudit, tanpa tebakan LLM.',
+      h1_t: 'Susun atau Rekam',
+      h1_d: 'Isi langkah di Scenario Builder, import JSON/YAML/Playwright/Katalon, atau rekam langsung lewat proxy aman.',
+      h2_t: 'Cocokkan & Dry-Run',
+      h2_d: 'Mesin 6-tier menemukan elemen tanpa AI dan menguji ulang headless dengan cadangan selector Rank-2.',
+      h3_t: 'Jalankan & Laporkan',
+      h3_d: 'Eksekusi skrip di terminal, jalankan satu Suite berurutan, lalu unduh laporan HTML atau PDF beserta video.',
+      p1_t: '6-Tier Scoring & Self-Healing',
+      p1_d: 'Prioritas pencocokan tetap dari Test ID, Label, ARIA Role, Text, Placeholder, hingga Fuzzy match, plus validasi dry-run headless dan fallback Rank-2 otomatis.',
+      p2_t: '5 Target Framework & 11 Tipe Aksi',
+      p2_d: 'Satu skenario menghasilkan Playwright TS/JS, Cypress, Selenium Python & Java TestNG, Robot Framework, dan Katalon (Groovy) lengkap dengan upload, wait, dan 4 assertion.',
+      p3_t: 'Scenario Builder & Safe Recorder',
+      p3_d: 'Rekam klik dan isian pada aplikasi target termasuk SSO, OutSystems, dan Next.js lewat proxy ber-pengaman SSRF, lalu edit kode inline saat dibutuhkan.',
+      p4_t: 'Import Proyek Lama & Target Baris',
+      p4_d: 'Konversi proyek Katalon (.groovy dan .zip beserta Object Repository) maupun spec Playwright tanpa menulis ulang, dan kunci aksi ke baris tabel yang memuat teks unik.',
+      p5_t: 'Hierarki Suite & Laporan Eksekusi',
+      p5_d: 'Susun test dalam struktur Project, Suite, dan Scenario. Jalankan seluruh Suite secara berurutan di terminal runner dengan bukti video, screenshot, dan ekspor HTML/PDF.',
+      p6_t: 'Keamanan & Kontrol Akses',
+      p6_d: 'Autentikasi ganda JWT dan API Key SHA-256, kontrol peran Admin/User dengan persetujuan akun, sanitasi skrip eksekusi, proteksi SSRF, storage privat, dan PostgreSQL RLS.',
+      cta_title: 'Pengujian lebih cepat, hasil yang bisa dibuktikan',
+      cta_sub: 'Buat skenario tanpa kode, jalankan langsung di browser, dan simpan bukti eksekusinya tanpa ketergantungan pada LLM.',
+      cta_btn: 'Masuk Aplikasi',
+      cta_portfolio: 'Lihat Portfolio Produk',
+      foot_portfolio: 'Portfolio Produk',
+      foot_privacy: 'Kebijakan Privasi',
+      foot_terms: 'Syarat & Ketentuan',
+      foot_support: 'Dukungan',
+      privacy_title: 'Kebijakan Privasi',
+      privacy_body: 'Tester Lab memproses skenario dan struktur DOM secara deterministik tanpa mengirim data ke layanan LLM pihak ketiga. Rekaman video, screenshot langkah, dan lampiran feedback disimpan pada bucket privat dengan tautan bertanda tangan berumur pendek dan isolasi akses berbasis akun.',
+      terms_title: 'Syarat & Ketentuan',
+      terms_body: 'Akses workspace Tester Lab memerlukan persetujuan Administrator. Pengguna bertanggung jawab memastikan URL target yang diuji atau direkam berada dalam izin pengujian yang sah. Perangkat lunak ini dirilis oleh Imam Fahrudin di bawah lisensi sumber terbuka GNU AGPL-3.0.'
+    },
+    en: {
+      nav_preview: 'Preview',
+      nav_features: 'Capabilities',
+      nav_portfolio: 'Portfolio',
+      nav_signin: 'Sign In',
+      hero_kicker: 'Non-LLM · Deterministic · Multi-Framework',
+      hero_title: 'Turn business flows into <span class="hl">automated tests</span> without writing code',
+      hero_sub: 'Compose steps in a form or record browser actions directly. Repeatable element matching exports cleanly to five standard test frameworks.',
+      hero_cta: 'Request Access',
+      hero_preview: 'See Preview',
+      pv_status: 'Dry-Run Verified · 4/4 Matched',
+      pv_left_lbl: '1. Scenario Steps & Match Score',
+      pv_s1: 'Email -> budi@contoh.id',
+      pv_s2: 'Password -> ********',
+      pv_s3: 'Button "Sign In"',
+      pv_s4: 'Text "Account Summary"',
+      pv_foot_l: 'Rank-2 fallback ready',
+      pv_foot_r: 'Video & 4 screenshots stored',
+      pv_right_lbl: '2. Choose Target Framework',
+      st_1: 'Deterministic DOM matching tiers',
+      st_2: 'Exportable test frameworks',
+      st_n3: '11 Actions',
+      st_3: 'Interactive actions & assertions',
+      st_4: 'Zero LLM calls or token bills',
+      feat_eye: 'Workflow & Pillars',
+      feat_title: 'From business scenarios to verifiable test proof in six pillars',
+      feat_sub: 'Every step runs through deterministic, auditable rules without AI guesswork.',
+      h1_t: 'Build or Record',
+      h1_d: 'Fill steps in Scenario Builder, import JSON/YAML/Playwright/Katalon, or record live through an SSRF-guarded proxy.',
+      h2_t: 'Match & Dry-Run',
+      h2_d: 'A 6-tier engine resolves elements without AI and verifies them headless with automatic Rank-2 fallback.',
+      h3_t: 'Run & Report',
+      h3_d: 'Run scripts in the browser terminal, execute entire Suites sequentially, and download HTML or PDF reports with video.',
+      p1_t: '6-Tier Scoring & Self-Healing',
+      p1_d: 'Predictable priority matching via Test ID, Label, ARIA Role, Text, Placeholder, and Fuzzy scoring, backed by headless dry-run checks and Rank-2 fallback.',
+      p2_t: '5 Target Frameworks & 11 Action Types',
+      p2_d: 'Compile one flow into Playwright TS/JS, Cypress, Selenium Python & Java TestNG, Robot Framework, or Katalon Groovy including uploads, waits, and 4 assertions.',
+      p3_t: 'Scenario Builder & Safe Recorder',
+      p3_d: 'Capture clicks and form fills across SSO, OutSystems, and Next.js sites through an SSRF-protected proxy, then refine generated code inline.',
+      p4_t: 'Legacy Test Migration & Row Scoping',
+      p4_d: 'Import existing Katalon projects (.groovy and .zip with Object Repository) or Playwright specs, and lock selectors to unique table row values.',
+      p5_t: 'Project & Suite Execution Reports',
+      p5_d: 'Organize tests across Projects, Suites, and Scenarios. Run full Suites sequentially with live streaming, recorded video, step screenshots, and HTML/PDF export.',
+      p6_t: 'Enterprise Security & Access Control',
+      p6_d: 'Dual JWT and SHA-256 API Key authentication, Admin approval RBAC, execution script sanitizer, SSRF guard, private artifact buckets, and PostgreSQL RLS.',
+      cta_title: 'Faster testing with verifiable proof',
+      cta_sub: 'Build tests without code, execute them directly in the workspace, and store evidence with zero vendor or LLM lock-in.',
+      cta_btn: 'Open Workspace',
+      cta_portfolio: 'View Product Portfolio',
+      foot_portfolio: 'Product Portfolio',
+      foot_privacy: 'Privacy Policy',
+      foot_terms: 'Terms of Use',
+      foot_support: 'Support',
+      privacy_title: 'Privacy Policy',
+      privacy_body: 'Tester Lab processes business flows and DOM metadata deterministically without sending data to third-party LLM APIs. Execution videos, step screenshots, and feedback attachments reside in private storage served via short-lived signed URLs.',
+      terms_title: 'Terms of Use',
+      terms_body: 'Workspace accounts require Administrator approval before access. Users must only target applications they are authorized to test. This software is published by Imam Fahrudin under the GNU Affero General Public License v3.0 (AGPL-3.0).'
     }
+  };
+
+  var LANDING_CODE_SAMPLES = {
+    playwright:
+'<span class="cm">// Playwright (TypeScript)</span>\n' +
+'<span class="kw">import</span> { test, expect } <span class="kw">from</span> <span class="st">\'@playwright/test\'</span>;\n\n' +
+'test(<span class="st">\'Login\'</span>, <span class="kw">async</span> ({ page }) => {\n' +
+'  <span class="kw">await</span> page.<span class="fn">goto</span>(<span class="st">\'https://portal.contoh.id/login\'</span>);\n' +
+'  <span class="kw">await</span> page.<span class="fn">getByLabel</span>(<span class="st">\'Email\'</span>).<span class="fn">fill</span>(<span class="st">\'budi@contoh.id\'</span>);\n' +
+'  <span class="kw">await</span> page.<span class="fn">getByRole</span>(<span class="st">\'button\'</span>, { name: <span class="st">\'Masuk\'</span> }).<span class="fn">click</span>();\n' +
+'  <span class="kw">await</span> <span class="fn">expect</span>(page.<span class="fn">getByText</span>(<span class="st">\'Ringkasan Akun\'</span>)).<span class="fn">toBeVisible</span>();\n' +
+'});',
+    cypress:
+'<span class="cm">// Cypress (JavaScript)</span>\n' +
+'<span class="fn">describe</span>(<span class="st">\'Login\'</span>, () => {\n' +
+'  <span class="fn">it</span>(<span class="st">\'verifies account login\'</span>, () => {\n' +
+'    cy.<span class="fn">visit</span>(<span class="st">\'https://portal.contoh.id/login\'</span>);\n' +
+'    cy.<span class="fn">get</span>(<span class="st">\'[aria-label="Email"]\'</span>).<span class="fn">type</span>(<span class="st">\'budi@contoh.id\'</span>);\n' +
+'    cy.<span class="fn">contains</span>(<span class="st">\'button\'</span>, <span class="st">\'Masuk\'</span>).<span class="fn">click</span>();\n' +
+'    cy.<span class="fn">contains</span>(<span class="st">\'Ringkasan Akun\'</span>).<span class="fn">should</span>(<span class="st">\'be.visible\'</span>);\n' +
+'  });\n' +
+'});',
+    selenium:
+'<span class="cm"># Selenium (Python)</span>\n' +
+'<span class="kw">from</span> selenium <span class="kw">import</span> webdriver\n' +
+'<span class="kw">from</span> selenium.webdriver.common.by <span class="kw">import</span> By\n\n' +
+'driver.<span class="fn">get</span>(<span class="st">"https://portal.contoh.id/login"</span>)\n' +
+'driver.<span class="fn">find_element</span>(By.CSS_SELECTOR, <span class="st">\'[aria-label="Email"]\'</span>).<span class="fn">send_keys</span>(<span class="st">"budi@contoh.id"</span>)\n' +
+'driver.<span class="fn">find_element</span>(By.XPATH, <span class="st">"//button[normalize-space()=\'Masuk\']"</span>).<span class="fn">click</span>()\n' +
+'<span class="kw">assert</span> <span class="st">"Ringkasan Akun"</span> <span class="kw">in</span> driver.<span class="fn">find_element</span>(By.TAG_NAME, <span class="st">"body"</span>).text',
+    robot:
+'<span class="cm">*** Test Cases ***</span>\n' +
+'Login Flow\n' +
+'    Open Browser    <span class="st">https://portal.contoh.id/login</span>    headlesschrome\n' +
+'    Input Text      <span class="st">css=[aria-label="Email"]</span>    <span class="st">budi@contoh.id</span>\n' +
+'    Click Button    <span class="st">Masuk</span>\n' +
+'    Page Should Contain    <span class="st">Ringkasan Akun</span>',
+    katalon:
+'<span class="cm">// Katalon (Groovy)</span>\n' +
+'WebUI.<span class="fn">openBrowser</span>(<span class="st">\'https://portal.contoh.id/login\'</span>)\n' +
+'WebUI.<span class="fn">setText</span>(findTestObject(<span class="st">\'Input Email\'</span>), <span class="st">\'budi@contoh.id\'</span>)\n' +
+'WebUI.<span class="fn">click</span>(findTestObject(<span class="st">\'Button Masuk\'</span>))\n' +
+'WebUI.<span class="fn">verifyTextPresent</span>(<span class="st">\'Ringkasan Akun\'</span>, false)'
+  };
+
+  function initLandingCodePreview() {
+    var pre = document.getElementById('landingCodeSample');
+    var chips = document.getElementById('landingFwChips');
+    if (!pre || !chips) return;
+    function render(fw) {
+      pre.innerHTML = LANDING_CODE_SAMPLES[fw] || LANDING_CODE_SAMPLES.playwright;
+    }
+    chips.addEventListener('click', function (e) {
+      var btn = e.target.closest('.fw-chip');
+      if (!btn) return;
+      chips.querySelectorAll('.fw-chip').forEach(function (c) {
+        c.classList.remove('on');
+        c.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('on');
+      btn.setAttribute('aria-pressed', 'true');
+      render(btn.getAttribute('data-fw'));
+    });
+    render('playwright');
   }
+
+  var currentLandingLang = 'id';
+  try {
+    var storedLang = localStorage.getItem('tester_lab_lang');
+    if (storedLang === 'en' || storedLang === 'id') currentLandingLang = storedLang;
+  } catch (e) {}
+
+  function setLandingLang(lang) {
+    currentLandingLang = (lang === 'en') ? 'en' : 'id';
+    try { localStorage.setItem('tester_lab_lang', currentLandingLang); } catch (e) {}
+    document.documentElement.lang = currentLandingLang;
+    var dict = LANDING_COPY[currentLandingLang];
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-html');
+      if (dict[k]) el.innerHTML = dict[k];
+    });
+    var btnId = document.getElementById('langBtnId');
+    var btnEn = document.getElementById('langBtnEn');
+    if (btnId) { btnId.classList.toggle('active', currentLandingLang === 'id'); btnId.setAttribute('aria-pressed', String(currentLandingLang === 'id')); }
+    if (btnEn) { btnEn.classList.toggle('active', currentLandingLang === 'en'); btnEn.setAttribute('aria-pressed', String(currentLandingLang === 'en')); }
+  }
+
+  function updateLandingThemeIcons(theme) {
+    var suns = document.querySelectorAll('.theme-icon-sun');
+    var moons = document.querySelectorAll('.theme-icon-moon');
+    suns.forEach(function (el) { el.style.display = theme === 'dark' ? 'block' : 'none'; });
+    moons.forEach(function (el) { el.style.display = theme === 'dark' ? 'none' : 'block'; });
+  }
+
+  function toggleLandingTheme() {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('tester_lab_theme', next); } catch (e) {}
+    updateLandingThemeIcons(next);
+  }
+
+  function openLegalModal(kind) {
+    var dlg = document.getElementById('legalDialog');
+    var titleEl = document.getElementById('legalDialogTitle');
+    var bodyEl = document.getElementById('legalDialogBody');
+    var dict = LANDING_COPY[currentLandingLang];
+    if (!dlg || !titleEl || !bodyEl) return;
+    titleEl.textContent = kind === 'privacy' ? dict.privacy_title : dict.terms_title;
+    bodyEl.textContent = kind === 'privacy' ? dict.privacy_body : dict.terms_body;
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+  }
+
+  // Calibrated mouse-wheel damping + sticky nav elevation without disturbing
+  // high-precision trackpads, touch scrolling, keyboard navigation, or reduced motion.
+  function initLandingScrollComfort() {
+    var nav = document.querySelector('.site-nav');
+    var syncNavShadow = function () {
+      if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 8);
+    };
+    window.addEventListener('scroll', syncNavShadow, { passive: true });
+    syncNavShadow();
+
+    var reducedMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    var rafId = 0;
+    var currentY = window.scrollY;
+    var targetY = window.scrollY;
+    var lastFrameTs = 0;
+    var anchorAnim = null;
+
+    var cancelSmoothScroll = function () {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      anchorAnim = null;
+      currentY = window.scrollY;
+      targetY = window.scrollY;
+    };
+
+    var maxScrollY = function () {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
+    var clampY = function (y) {
+      return Math.max(0, Math.min(maxScrollY(), y));
+    };
+
+    var tick = function (ts) {
+      if (anchorAnim) {
+        var elapsed = ts - anchorAnim.startTs;
+        var progress = Math.min(1, elapsed / anchorAnim.duration);
+        var eased = 1 - Math.pow(1 - progress, 3);
+        var nextY = anchorAnim.from + (anchorAnim.to - anchorAnim.from) * eased;
+        window.scrollTo(0, nextY);
+        currentY = nextY;
+        targetY = nextY;
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          anchorAnim = null;
+          rafId = 0;
+        }
+        return;
+      }
+
+      var dt = lastFrameTs ? Math.min(32, Math.max(4, ts - lastFrameTs)) : 16.67;
+      lastFrameTs = ts;
+      var alpha = 1 - Math.exp(-0.015 * dt);
+      currentY += (targetY - currentY) * alpha;
+      window.scrollTo(0, currentY);
+
+      if (Math.abs(targetY - currentY) >= 0.5) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        window.scrollTo(0, targetY);
+        currentY = targetY;
+        rafId = 0;
+        lastFrameTs = 0;
+      }
+    };
+
+    window.addEventListener('pointerdown', cancelSmoothScroll, { passive: true });
+    window.addEventListener('touchstart', cancelSmoothScroll, { passive: true });
+    window.addEventListener('keydown', function (e) {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].indexOf(e.key) !== -1) {
+        cancelSmoothScroll();
+      }
+    }, { passive: true });
+
+    window.addEventListener('wheel', function (e) {
+      if (reducedMotionQuery && reducedMotionQuery.matches) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target && typeof e.target.closest === 'function' && e.target.closest('dialog[open]')) return;
+
+      // Only damp stepped desktop mouse-wheel events; let trackpads stay native.
+      var isSteppedWheel = e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 40 && Math.abs(e.deltaX) === 0);
+      if (!isSteppedWheel) return;
+
+      var rawDelta = e.deltaY;
+      if (e.deltaMode === 1) rawDelta *= 32;
+      else if (e.deltaMode === 2) rawDelta *= window.innerHeight * 0.8;
+
+      e.preventDefault();
+      anchorAnim = null;
+      if (!rafId) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+        lastFrameTs = 0;
+      }
+      var dampedStep = Math.max(-130, Math.min(130, rawDelta * 0.62));
+      targetY = clampY(targetY + dampedStep);
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }, { passive: false });
+
+    document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        var href = link.getAttribute('href');
+        if (!href || href.length < 2) return;
+        var target = document.getElementById(href.slice(1));
+        if (!target) return;
+        e.preventDefault();
+        var navOffset = nav ? nav.getBoundingClientRect().height + 12 : 12;
+        var destY = clampY(target.getBoundingClientRect().top + window.scrollY - navOffset);
+        cancelSmoothScroll();
+        if (reducedMotionQuery && reducedMotionQuery.matches) {
+          window.scrollTo(0, destY);
+          return;
+        }
+        anchorAnim = {
+          from: window.scrollY,
+          to: destY,
+          startTs: performance.now(),
+          duration: 380
+        };
+        rafId = requestAnimationFrame(tick);
+      });
+    });
+  }
+
+  initLandingCodePreview();
+  setLandingLang(currentLandingLang);
+  updateLandingThemeIcons(document.documentElement.getAttribute('data-theme') || 'light');
+  initLandingScrollComfort();
 </script>
 </body>
 </html>

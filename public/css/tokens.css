@@ -1,0 +1,78 @@
+/* Tester Lab Shared Design System Tokens */
+:root {
+  --cohere-black: #000000;
+  --primary: #17171c;
+  --deep-green: #003c33;
+  --canvas: #ffffff;
+  --soft-stone: #eeece7;
+  --card-bg: #ffffff;
+  --hairline: #d9d9dd;
+  --border-light: #e5e7eb;
+  --ink: #212121;
+  --body-muted: #616161;
+  --slate: #75758a;
+  --coral: #ff7759;
+  --coral-soft: #fff4f1;
+  --pale-green: #edfce9;
+  --action-blue: #1863dc;
+  --action-blue-hover: #1350bd;
+  --blue: #1863dc;
+  --blue-hover: #1350bd;
+  --blue-soft: #eef4fe;
+  --blue-ink: #0f3f96;
+  --form-focus: #9b60aa;
+  --surface-2: #f8fafc;
+  --surface: #ffffff;
+  --danger: #b30000;
+  --danger-border: #dc2626;
+  --success: #097335;
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+}
+
+[data-theme="dark"] {
+  --canvas: #000000;
+  --card-bg: #111114;
+  --soft-stone: #18181b;
+  --surface-2: #141418;
+  --surface: #09090b;
+  --hairline: #27272a;
+  --border-light: #27272a;
+  --ink: #f8fafc;
+  --primary: #f8fafc;
+  --body-muted: #94a3b8;
+  --slate: #94a3b8;
+  --coral-soft: rgba(255, 119, 89, 0.15);
+  --pale-green: rgba(16, 185, 129, 0.15);
+  --deep-green: #34d399;
+  --action-blue: #60a5fa;
+  --action-blue-hover: #93c5fd;
+  --blue: #2563eb;
+  --blue-hover: #1d4ed8;
+  --blue-soft: rgba(59, 130, 246, 0.16);
+  --danger: #ef4444;
+  --danger-border: #f87171;
+  --success: #10b981;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action-blue, #1863dc);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
