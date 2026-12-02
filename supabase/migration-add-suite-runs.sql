@@ -12,9 +12,14 @@ CREATE TABLE IF NOT EXISTS suite_runs (
   job_status TEXT NOT NULL DEFAULT 'SKIPPED'
     CHECK (job_status IN ('PASSED', 'PARTIAL', 'FAILED', 'SKIPPED')),
   results JSONB NOT NULL DEFAULT '[]'::jsonb,
+  project_name TEXT,
+  story_groups JSONB,
   duration_ms INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE suite_runs ADD COLUMN IF NOT EXISTS project_name TEXT;
+ALTER TABLE suite_runs ADD COLUMN IF NOT EXISTS story_groups JSONB;
 
 CREATE INDEX IF NOT EXISTS idx_suite_runs_user_id ON suite_runs (user_id);
 CREATE INDEX IF NOT EXISTS idx_suite_runs_suite_id ON suite_runs (suite_id);
