@@ -184,5 +184,89 @@ function ok(name, cond) {
   );
   ok('PATCH /:id/traceability route registered on historyRoutes', hasTraceRoute);
 
+  console.log('\n[6] Task 4 Run Suite metadata & hierarchical report HTML/PDF');
+  const runSuite = require('../dist/server/services/run-suite-service.js');
+  const suiteReport = require('../dist/server/services/suite-report-service.js');
+
+  const metaStart = runSuite.makeStartEvent(
+    [{ id: 's-1', testSuite: 'Login Sukses' }],
+    {
+      projectName: 'Portal BPJS',
+      suiteName: 'Suite Auth',
+      storyGroups: [{ storyId: 'st-1', storyCode: 'US-01', storyTitle: 'Login', criteria: [] }],
+      scenarioMeta: { 's-1': { testCaseId: 'TC-001', acId: 'ac-1', acCode: 'AC-01.01' } }
+    }
+  );
+  ok('makeStartEvent preserves exact { id, name } on each scenarios[] item',
+    Object.keys(metaStart.scenarios[0]).sort().join(',') === 'id,name');
+  ok('makeStartEvent attaches projectName, suiteName, storyGroups, scenarioMeta when supplied',
+    metaStart.projectName === 'Portal BPJS' &&
+    metaStart.suiteName === 'Suite Auth' &&
+    Array.isArray(metaStart.storyGroups) &&
+    metaStart.scenarioMeta['s-1'].testCaseId === 'TC-001');
+
+  const hierReport = suiteReport.buildSuiteReport(
+    {
+      runBatchId: 'run-1',
+      jobStatus: 'PASSED',
+      projectName: 'Proj <XSS>',
+      storyGroups: [
+        {
+          storyId: 'st-1',
+          storyCode: 'US-01',
+          storyTitle: 'Auth <script>bad()</script>',
+          criteria: [
+            { acId: 'ac-1', acCode: 'AC-01.01', acDescription: 'Valid <img onerror=x>', scenarioName: 'Login OK' },
+            { acId: 'ac-2', acCode: 'AC-01.02', acDescription: 'Locked account', scenarioName: null }
+          ]
+        }
+      ],
+      results: [
+        {
+          id: 's-1',
+          name: 'Login OK',
+          status: 'SUCCESS',
+          testCaseId: 'TC-001<x>',
+          storyId: 'st-1',
+          storyCode: 'US-01',
+          storyTitle: 'Auth <script>bad()</script>',
+          acId: 'ac-1',
+          acCode: 'AC-01.01',
+          acDescription: 'Valid <img onerror=x>',
+          steps: [{ step: 1, description: 'Click login', status: 'OK' }]
+        },
+        {
+          id: 's-2',
+          name: 'Legacy Smoke',
+          status: 'SUCCESS',
+          steps: []
+        }
+      ]
+    },
+    { suiteName: 'Suite Auth', generatedAt: '2026-12-02T10:00:00Z' }
+  );
+
+  ok('buildSuiteReport carries projectName and storyGroups',
+    hierReport.projectName === 'Proj <XSS>' && Array.isArray(hierReport.storyGroups) && hierReport.storyGroups.length === 1);
+  ok('buildSuiteReport keeps testCaseId on scenario item', hierReport.scenarios[0].testCaseId === 'TC-001<x>');
+
+  const hierHtml = suiteReport.renderSuiteReportHtml(hierReport);
+  ok('renderSuiteReportHtml shows Project > Suite heading', hierHtml.includes('Proj &lt;XSS&gt;') && hierHtml.includes('Suite Auth'));
+  ok('renderSuiteReportHtml renders User Story, AC, and TC ID',
+    hierHtml.includes('US-01') && hierHtml.includes('AC-01.01') && hierHtml.includes('TC-001&lt;x&gt;'));
+  ok('renderSuiteReportHtml shows Belum ada scenario for unlinked AC', hierHtml.includes('Belum ada scenario'));
+  ok('renderSuiteReportHtml shows Tanpa AC section for unlinked scenario',
+    hierHtml.includes('Tanpa AC') && hierHtml.includes('Legacy Smoke'));
+  ok('renderSuiteReportHtml escapes untrusted HTML in story/AC/project',
+    !hierHtml.includes('<script>bad()') && !hierHtml.includes('<img onerror=x>'));
+
+  const legacyReport = suiteReport.buildSuiteReport(
+    { runBatchId: 'run-old', jobStatus: 'PASSED', results: [{ id: 's-old', name: 'Old Flow', status: 'SUCCESS', steps: [] }] },
+    { suiteName: 'Legacy Suite', generatedAt: '2026-12-01T00:00:00Z' }
+  );
+  const legacyHtml = suiteReport.renderSuiteReportHtml(legacyReport);
+  ok('legacy suite run without storyGroups renders flat without Tanpa AC header',
+    legacyHtml.includes('Old Flow') && !legacyHtml.includes('Tanpa AC'));
+
   console.log('\nTotal passed: ' + passed);
 })();

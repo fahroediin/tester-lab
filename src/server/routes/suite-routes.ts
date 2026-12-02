@@ -170,7 +170,7 @@ suiteRoutes.post('/:suiteId/run', authenticateJWT, requireApprovedUser, async (r
     // Run THROUGH the shared runner queue: capped at MAX_CONCURRENT_TESTS, FIFO,
     // so concurrent Run Suites queue instead of all launching browsers at once.
     const result = await globalTestRunnerQueue.enqueue(() =>
-      runSuiteForSuite(userId, suiteId, (ev) => write(ev))
+      runSuiteForSuite(userId, suiteId, (ev) => write(ev), { projectName: project.name, suiteName: suite.name })
     );
 
     // Persist the run so its suite-level report can be rebuilt later. A failure
@@ -181,10 +181,12 @@ suiteRoutes.post('/:suiteId/run', authenticateJWT, requireApprovedUser, async (r
       const saved = await addSuiteRun({
         userId,
         suiteId,
+        projectName: result.projectName || project.name,
         suiteName: suite.name,
         targetUrl: '',
         jobStatus: result.jobStatus,
-        results: result.results
+        results: result.results,
+        storyGroups: result.storyGroups
       });
       suiteRunId = saved.id;
     } catch (persistErr: unknown) {
@@ -262,8 +264,16 @@ suiteRoutes.get('/:suiteId/report:format(\\.html|\\.pdf)?', authenticateJWT, req
       res.status(400).json({ success: false, error: 'suiteId is required' });
       return;
     }
-    const suite = await requireOwnedSuite(req, res, suiteId);
-    if (!suite) return;
+    const suite = await getSuiteById(suiteId);
+    if (!suite) {
+      res.status(404).json({ success: false, error: 'Suite not found' });
+      return;
+    }
+    const project = await getProjectById(suite.projectId);
+    if (!project || (project.userId !== req.user!.id && req.user!.role !== 'admin')) {
+      res.status(403).json({ success: false, error: 'Unauthorized to view this suite' });
+      return;
+    }
 
     const runId = typeof req.query.runId === 'string' ? req.query.runId.trim() : '';
     const run = runId
@@ -276,8 +286,20 @@ suiteRoutes.get('/:suiteId/report:format(\\.html|\\.pdf)?', authenticateJWT, req
     }
 
     const report = buildSuiteReport(
-      { runBatchId: run.id, jobStatus: run.jobStatus, results: run.results },
-      { suiteName: run.suiteName || suite.name, targetUrl: run.targetUrl, generatedAt: run.createdAt }
+      {
+        runBatchId: run.id,
+        jobStatus: run.jobStatus,
+        results: run.results,
+        projectName: run.projectName || project.name,
+        storyGroups: run.storyGroups
+      },
+      {
+        projectName: run.projectName || project.name,
+        suiteName: run.suiteName || suite.name,
+        targetUrl: run.targetUrl,
+        generatedAt: run.createdAt,
+        storyGroups: run.storyGroups
+      }
     );
 
     const format = (req.params.format || '').replace('.', '');

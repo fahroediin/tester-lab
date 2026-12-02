@@ -10,7 +10,9 @@
 
 import { randomUUID } from 'crypto';
 import { getRunnableScenariosBySuite } from '../flow-history-store.js';
-import { getScenarioOrderMap } from '../suite-store.js';
+import { getScenarioOrderMap, getSuiteById } from '../suite-store.js';
+import { getProjectById } from '../folder-store.js';
+import { getStoryTreeBySuiteId, buildSuiteExecutionPlan, type StoryRunGroup } from '../story-store.js';
 import { executePlaywrightTest } from './test-runner-service.js';
 import { checkRunnerSupport } from '../../security/runner-guard.js';
 import { sanitizeCode } from '../../security/code-sanitizer.js';
@@ -51,6 +53,13 @@ export interface SuiteScenario {
   generatedCode: string;
   language?: string;
   framework?: string;
+  acId?: string | null;
+  testCaseId?: string | null;
+  storyId?: string;
+  storyCode?: string;
+  storyTitle?: string;
+  acCode?: string;
+  acDescription?: string;
 }
 
 /**
@@ -198,24 +207,62 @@ export function parseStepList(generatedCode: string | null | undefined, logs: st
   return steps;
 }
 
+export interface StartScenarioMeta {
+  testCaseId?: string | null;
+  acId?: string | null;
+  acCode?: string;
+  acDescription?: string;
+  storyId?: string;
+  storyCode?: string;
+  storyTitle?: string;
+}
+
+export interface StartEventOptions {
+  projectName?: string;
+  suiteName?: string;
+  storyGroups?: StoryRunGroup[];
+  scenarioMeta?: Record<string, StartScenarioMeta>;
+}
+
 /** A progress event streamed to the client while a suite runs (US-16). */
 export type ProgressEvent =
-  | { type: 'start'; total: number; scenarios: { id: string; name: string }[] }
+  | {
+    type: 'start';
+    total: number;
+    scenarios: { id: string; name: string }[];
+    projectName?: string;
+    suiteName?: string;
+    storyGroups?: StoryRunGroup[];
+    scenarioMeta?: Record<string, StartScenarioMeta>;
+  }
   | { type: 'scenario_start'; index: number; id: string; name: string }
   | { type: 'scenario_done'; index: number; result: ScenarioResult };
 
 /**
  * Build the "start" progress event from the ordered scenario list: how many
  * will run and their names in execution order, so the client can render the
- * whole checklist before anything executes (US-16, intent AC-16.01). Carries
- * only id + name. Never throws.
+ * whole checklist before anything executes (US-16, intent AC-16.01). Each item
+ * inside `scenarios[]` stays strictly `{ id, name }`; optional hierarchy metadata
+ * rides at top level when `meta` is passed. Never throws.
  */
 export function makeStartEvent(
-  scenarios: { id: string; testSuite: string }[] | null | undefined
-): { type: 'start'; total: number; scenarios: { id: string; name: string }[] } {
+  scenarios: { id: string; testSuite: string }[] | null | undefined,
+  meta?: StartEventOptions
+): Extract<ProgressEvent, { type: 'start' }> {
   const list = Array.isArray(scenarios) ? scenarios : [];
   const mapped = list.map((s) => ({ id: s.id, name: s.testSuite }));
-  return { type: 'start', total: mapped.length, scenarios: mapped };
+  const ev: Extract<ProgressEvent, { type: 'start' }> = {
+    type: 'start',
+    total: mapped.length,
+    scenarios: mapped
+  };
+  if (meta) {
+    if (meta.projectName !== undefined) ev.projectName = meta.projectName;
+    if (meta.suiteName !== undefined) ev.suiteName = meta.suiteName;
+    if (meta.storyGroups !== undefined) ev.storyGroups = meta.storyGroups;
+    if (meta.scenarioMeta !== undefined) ev.scenarioMeta = meta.scenarioMeta;
+  }
+  return ev;
 }
 
 /** One scenario's result within a suite run. */
@@ -223,6 +270,14 @@ export interface ScenarioResult {
   id: string;
   name: string;
   status: ScenarioRunStatus;
+  /** Optional BA traceability metadata attached when available. */
+  testCaseId?: string | null;
+  acId?: string | null;
+  acCode?: string;
+  acDescription?: string;
+  storyId?: string;
+  storyCode?: string;
+  storyTitle?: string;
   /** Why a scenario was SKIPPED (no script, unsupported runner). */
   reason?: string;
   /** Concise error snippet for a FAILED scenario, from the runner logs. */
@@ -245,6 +300,9 @@ export interface RunSuiteResult {
   runBatchId: string;
   jobStatus: JobStatus;
   results: ScenarioResult[];
+  projectName?: string;
+  suiteName?: string;
+  storyGroups?: StoryRunGroup[];
 }
 
 /** Minimal executor result shape needed to classify a scenario run. */
@@ -273,6 +331,17 @@ export type ScenarioExecutor = (scenario: SuiteScenario) => Promise<ScenarioExec
  * `onProgress` is optional: non-streaming callers get identical results without
  * providing one. Never throws for a single scenario failure — it is captured.
  */
+function attachTraceMeta(s: SuiteScenario, result: ScenarioResult): ScenarioResult {
+  if (s.testCaseId) result.testCaseId = s.testCaseId;
+  if (s.acId) result.acId = s.acId;
+  if (s.acCode !== undefined) result.acCode = s.acCode;
+  if (s.acDescription !== undefined) result.acDescription = s.acDescription;
+  if (s.storyId !== undefined) result.storyId = s.storyId;
+  if (s.storyCode !== undefined) result.storyCode = s.storyCode;
+  if (s.storyTitle !== undefined) result.storyTitle = s.storyTitle;
+  return result;
+}
+
 export async function runScenariosWithProgress(
   scenarios: SuiteScenario[],
   execute: ScenarioExecutor,
@@ -323,6 +392,7 @@ export async function runScenariosWithProgress(
       }
     }
 
+    attachTraceMeta(s, result);
     results.push(result);
     if (onProgress) onProgress({ type: 'scenario_done', index, result });
   }
@@ -349,18 +419,66 @@ export async function runScenariosWithProgress(
 export async function runSuiteForSuite(
   userId: string,
   suiteId: string,
-  onProgress?: (ev: ProgressEvent) => void
+  onProgress?: (ev: ProgressEvent) => void,
+  options?: { projectName?: string; suiteName?: string }
 ): Promise<RunSuiteResult> {
   const runBatchId = randomUUID();
-  const raw = await getRunnableScenariosBySuite(userId, suiteId);
-  // Honor the user-defined execution order (US-15); unordered scenarios trail.
-  const orderMap = await getScenarioOrderMap(suiteId);
-  const scenarios = orderScenariosByMap(dedupeLatestByName(raw), orderMap);
+  const [raw, orderMap, stories] = await Promise.all([
+    getRunnableScenariosBySuite(userId, suiteId),
+    getScenarioOrderMap(suiteId),
+    getStoryTreeBySuiteId(suiteId)
+  ]);
 
-  if (onProgress) onProgress(makeStartEvent(scenarios));
+  let suiteName = options?.suiteName;
+  let projectName = options?.projectName;
+  if (!suiteName || !projectName) {
+    const suite = await getSuiteById(suiteId);
+    if (suite) {
+      if (!suiteName) suiteName = suite.name;
+      if (!projectName) {
+        const proj = await getProjectById(suite.projectId);
+        if (proj) projectName = proj.name;
+      }
+    }
+  }
+
+  const deduped = dedupeLatestByName(raw);
+  const { orderedScenarios, storyGroups, scenarioMetaById } = buildSuiteExecutionPlan(deduped, stories, orderMap);
+
+  const enrichedScenarios: SuiteScenario[] = orderedScenarios.map((s) => {
+    const meta = scenarioMetaById.get(s.id);
+    if (!meta) return s;
+    return {
+      ...s,
+      storyId: meta.storyId,
+      storyCode: meta.storyCode,
+      storyTitle: meta.storyTitle,
+      acId: meta.acId,
+      acCode: meta.acCode,
+      acDescription: meta.acDescription
+    };
+  });
+
+  if (onProgress) {
+    const scenarioMeta: Record<string, StartScenarioMeta> = {};
+    for (const s of enrichedScenarios) {
+      if (s.testCaseId || s.acId || s.storyId) {
+        scenarioMeta[s.id] = {
+          ...(s.testCaseId ? { testCaseId: s.testCaseId } : {}),
+          ...(s.acId ? { acId: s.acId } : {}),
+          ...(s.acCode !== undefined ? { acCode: s.acCode } : {}),
+          ...(s.acDescription !== undefined ? { acDescription: s.acDescription } : {}),
+          ...(s.storyId !== undefined ? { storyId: s.storyId } : {}),
+          ...(s.storyCode !== undefined ? { storyCode: s.storyCode } : {}),
+          ...(s.storyTitle !== undefined ? { storyTitle: s.storyTitle } : {})
+        };
+      }
+    }
+    onProgress(makeStartEvent(enrichedScenarios, { projectName, suiteName, storyGroups, scenarioMeta }));
+  }
 
   const { jobStatus, results } = await runScenariosWithProgress(
-    scenarios,
+    enrichedScenarios,
     (s) => executePlaywrightTest({
       code: s.generatedCode,
       mode: 'headless',
@@ -374,5 +492,5 @@ export async function runSuiteForSuite(
     onProgress
   );
 
-  return { runBatchId, jobStatus, results };
+  return { runBatchId, jobStatus, results, projectName, suiteName, storyGroups };
 }
