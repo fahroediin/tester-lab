@@ -810,7 +810,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
 
   <!-- History Detail Modal -->
   <div class="modal-overlay" id="historyDetailModal" role="dialog" aria-modal="true" aria-labelledby="historyDetailModalTitle" style="display: none; z-index: 2000;">
-    <div class="modal-card" style="max-width: 900px; width: 95%; max-height: 90vh; overflow-y: auto;">
+    <div class="modal-card" style="max-width: 900px; width: 95%; max-height: 90vh; overflow-y: auto; overflow-x: hidden;">
       <div class="modal-header">
         <h3 id="historyDetailModalTitle" data-i18n="modal_hist_title">Flow History Details</h3>
         <button type="button" class="modal-close" onclick="closeHistoryModal()" aria-label="Close Flow History Details dialog">&times;</button>
@@ -819,25 +819,25 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 16px;">
         <!-- Video Section -->
         <div id="historyVideoSection" style="display: none;">
-          <div id="historyVideoLabel" data-i18n="modal_hist_video" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate);">Execution Recording</div>
+          <div id="historyVideoLabel" data-i18n="modal_hist_video" style="font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; color: var(--slate);">Execution Recording</div>
           <video id="historyVideoPlayer" aria-labelledby="historyVideoLabel" controls style="width: 100%; border-radius: 8px; border: 1px solid var(--hairline); background: #000; max-height: 400px; margin-top: 4px;"></video>
         </div>
 
         <!-- Details Grid -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--hairline);">
-          <div><span data-i18n="hist_lbl_suite" style="color: var(--slate); font-size: 12px;">Test Suite:</span> <b id="histSuite"></b></div>
-          <div><span data-i18n="hist_lbl_url" style="color: var(--slate); font-size: 12px;">Target URL:</span> <b id="histUrl"></b></div>
-          <div><span data-i18n="hist_lbl_date" style="color: var(--slate); font-size: 12px;">Date:</span> <b id="histDate"></b></div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div><span data-i18n="hist_lbl_status" style="color: var(--slate); font-size: 12px;">Status:</span> <b id="histStatus"></b></div>
-            <button class="btn-primary" data-i18n="btn_load_builder" onclick="loadHistoryToBuilder()" style="padding: 6px 12px; font-size: 12px; min-height: unset; height: auto;">Load to Builder</button>
+        <div class="hist-detail-grid">
+          <div><span data-i18n="hist_lbl_suite" style="color: var(--slate); font-size: 12px; display: block; margin-bottom: 2px;">Test Suite:</span> <b id="histSuite" class="hist-detail-value"></b></div>
+          <div><span data-i18n="hist_lbl_url" style="color: var(--slate); font-size: 12px; display: block; margin-bottom: 2px;">Target URL:</span> <b id="histUrl" class="hist-detail-value" style="font-family: var(--font-mono); font-size: 13px;"></b></div>
+          <div><span data-i18n="hist_lbl_date" style="color: var(--slate); font-size: 12px; display: block; margin-bottom: 2px;">Date:</span> <b id="histDate" class="hist-detail-value"></b></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div><span data-i18n="hist_lbl_status" style="color: var(--slate); font-size: 12px; display: block; margin-bottom: 4px;">Status:</span> <b id="histStatus"></b></div>
+            <button type="button" class="btn-primary" data-i18n="btn_load_builder" onclick="loadHistoryToBuilder()" style="padding: 6px 14px; font-size: 12.5px; min-height: 36px; height: auto;">Load to Builder</button>
           </div>
-          <div id="histTraceabilityRow" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px dashed var(--hairline); padding-top: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span data-i18n="hist_lbl_trace" style="color: var(--slate); font-size: 12px;">Traceability:</span>
-              <span id="histTraceBadges" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;"></span>
+          <div id="histTraceabilityRow" class="hist-trace-section">
+            <div class="hist-trace-head">
+              <span data-i18n="hist_lbl_trace" style="color: var(--slate); font-size: 12px; font-family: var(--font-mono); text-transform: uppercase;">Traceability:</span>
+              <button type="button" class="btn-pill-outline" data-i18n="btn_edit_trace" onclick="openCurrentHistoryTraceabilityModal()" style="padding: 4px 12px; font-size: 12px; min-height: 30px; height: auto;">Edit TC / AC</button>
             </div>
-            <button type="button" class="btn-pill-outline" data-i18n="btn_edit_trace" onclick="openCurrentHistoryTraceabilityModal()" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">Edit TC / AC</button>
+            <div id="histTraceBadges" class="hist-trace-list"></div>
           </div>
         </div>
 
@@ -850,19 +850,19 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
               <div class="console-dot dot-green"></div>
             </div>
             <div class="console-title" data-i18n="hist_gen_code">Generated Code</div>
-            <div style="margin-left: auto; display: flex; gap: 8px;">
-              <button id="histEditBtn" class="btn-pill-outline" data-i18n="btn_edit" onclick="startEditHistCode()" style="padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Edit</button>
-              <button id="histSaveBtn" class="btn-primary" data-i18n="btn_save" onclick="saveHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Save</button>
-              <button id="histCancelBtn" class="btn-pill-outline" data-i18n="btn_cancel" onclick="cancelEditHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Cancel</button>
+            <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
+              <button type="button" id="histEditBtn" class="btn-pill-outline" data-i18n="btn_edit" onclick="startEditHistCode()" style="padding: 4px 12px; font-size: 12px; min-height: 30px; height: auto;">Edit</button>
+              <button type="button" id="histSaveBtn" class="btn-primary" data-i18n="btn_save" onclick="saveHistCode()" style="display: none; padding: 4px 12px; font-size: 12px; min-height: 30px; height: auto;">Save</button>
+              <button type="button" id="histCancelBtn" class="btn-pill-outline" data-i18n="btn_cancel" onclick="cancelEditHistCode()" style="display: none; padding: 4px 12px; font-size: 12px; min-height: 30px; height: auto;">Cancel</button>
             </div>
           </div>
           <div class="code-preview" id="histCode" style="max-height: 300px; overflow-y: auto;"></div>
-          <div id="histEditHint" data-i18n="hist_edit_hint" style="display: none; padding: 6px 10px; font-size: 11px; color: var(--slate); font-family: var(--font-mono);">Editing script. Save overwrites this scenario and resets its status to GENERATED so Run Suite uses the new version.</div>
+          <div id="histEditHint" data-i18n="hist_edit_hint" style="display: none; padding: 8px 12px; font-size: 12px; color: var(--slate); font-family: var(--font-mono);">Editing script. Save overwrites this scenario and resets its status to GENERATED so Run Suite uses the new version.</div>
         </div>
 
         <!-- Steps Section -->
         <div>
-          <div id="histStepsLabel" data-i18n="hist_steps_lbl" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; display: block;">Resolved Steps & Matching Scores</div>
+          <div id="histStepsLabel" data-i18n="hist_steps_lbl" style="font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; display: block;">Resolved Steps & Matching Scores</div>
           <div id="histStepsContainer" style="overflow-x: auto; max-height: 300px; overflow-y: auto;">
             <table class="summary-table" style="width: 100%;">
               <thead>

@@ -5692,22 +5692,35 @@ window.handleBulkMove = async function (targetValue) {
 function renderViewedHistoryTraceability(h) {
   const box = document.getElementById('histTraceBadges');
   if (!box) return;
-  const pills = [];
+  const rows = [];
   if (h && h.testCaseId) {
-    pills.push('<span class="trace-pill tc">' + escapeHtml(h.testCaseId) + '</span>');
+    rows.push(
+      '<div class="hist-trace-item">' +
+        '<span class="trace-pill tc">' + escapeHtml(h.testCaseId) + '</span>' +
+        '<span class="hist-trace-text" style="color:var(--body-muted);">Test Case ID</span>' +
+      '</div>'
+    );
   }
   const critMap = getCriterionDisplayMap();
   const acMeta = (h && h.acId) ? critMap.get(h.acId) : null;
   if (acMeta) {
-    const storyPrefix = acMeta.storyCode ? acMeta.storyCode + ': ' : '';
-    pills.push('<span class="trace-pill story">' + escapeHtml(storyPrefix + acMeta.storyTitle) + '</span>');
-    const acPrefix = acMeta.acCode ? acMeta.acCode + ' - ' : '';
-    pills.push('<span class="trace-pill ac">' + escapeHtml(acPrefix + acMeta.acDescription) + '</span>');
+    rows.push(
+      '<div class="hist-trace-item">' +
+        '<span class="trace-pill story">' + escapeHtml(acMeta.storyCode || 'STORY') + '</span>' +
+        '<span class="hist-trace-text">' + escapeHtml(acMeta.storyTitle || '') + '</span>' +
+      '</div>'
+    );
+    rows.push(
+      '<div class="hist-trace-item">' +
+        '<span class="trace-pill ac">' + escapeHtml(acMeta.acCode || 'AC') + '</span>' +
+        '<span class="hist-trace-text">' + escapeHtml(acMeta.acDescription || '') + '</span>' +
+      '</div>'
+    );
   }
-  if (pills.length === 0) {
-    box.innerHTML = '<span style="font-size:12px; color:var(--slate); font-style:italic;">' + escapeHtml(t('hist_trace_none')) + '</span>';
+  if (rows.length === 0) {
+    box.innerHTML = '<span class="hist-trace-text" style="font-size:12.5px; color:var(--slate); font-style:italic;">' + escapeHtml(t('hist_trace_none')) + '</span>';
   } else {
-    box.innerHTML = pills.join('');
+    box.innerHTML = rows.join('');
   }
 }
 

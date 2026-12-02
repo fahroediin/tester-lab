@@ -436,5 +436,25 @@ function ok(name, cond) {
   }
   ok('public/js/app.js parses cleanly with zero syntax or redeclaration errors', appJsParses);
 
+  console.log('\n[11] Flow History Details Modal Polish & Button Visibility Checks');
+  const btnOutlineBlock = cssSrc.slice(cssSrc.indexOf('.btn-pill-outline,'), cssSrc.indexOf('.btn-pill-outline:hover'));
+  const btnPrimaryBlock = cssSrc.slice(cssSrc.indexOf('.btn-primary,\r\n.btn-pill-primary') !== -1 ? cssSrc.indexOf('.btn-primary,\r\n.btn-pill-primary') : cssSrc.indexOf('.btn-primary,\n.btn-pill-primary'), cssSrc.indexOf('.btn-primary:hover'));
+  ok('.btn-pill-outline and .btn-primary do not override inline display:none with !important',
+    !btnOutlineBlock.includes('display: inline-flex !important') &&
+    !btnPrimaryBlock.includes('display: inline-flex !important'));
+
+  const consoleHeaderBlock = cssSrc.slice(cssSrc.indexOf('.console-header {'), cssSrc.indexOf('.console-dots {'));
+  ok('.console-header includes gap so dots do not collide with title',
+    consoleHeaderBlock.includes('gap:'));
+
+  ok('index.html uses wrapped .hist-detail-grid and .hist-trace-section inside #historyDetailModal',
+    htmlSrc.includes('class="hist-detail-grid"') &&
+    htmlSrc.includes('class="hist-trace-section"') &&
+    htmlSrc.includes('class="hist-trace-list"'));
+
+  ok('app.js renderViewedHistoryTraceability separates badge codes from wrapping .hist-trace-text',
+    appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('hist-trace-item') &&
+    appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('hist-trace-text'));
+
   console.log('\nTotal passed: ' + passed);
 })();

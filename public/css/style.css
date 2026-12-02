@@ -452,7 +452,7 @@ input[type="file"].file-input-styled::file-selector-button:hover {
   font-size: 13px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
@@ -483,7 +483,7 @@ input[type="file"].file-input-styled::file-selector-button:hover {
   font-size: 13.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
@@ -716,6 +716,8 @@ input[type="file"].file-input-styled::file-selector-button:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -736,10 +738,11 @@ input[type="file"].file-input-styled::file-selector-button:hover {
 
 .console-title {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--slate);
   text-transform: uppercase;
   letter-spacing: 0.28px;
+  min-width: 0;
 }
 
 .code-preview {
@@ -2533,6 +2536,78 @@ footer {
   .explorer-detail-pane .tree-move-select {
     max-width: 100%;
     font-size: 13px;
+  }
+}
+
+/* Flow History Detail Modal (wrapped URL & traceability alignment) */
+.hist-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  background: var(--surface-2);
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+}
+
+.hist-detail-grid > * {
+  min-width: 0;
+}
+
+.hist-detail-value {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hist-trace-section {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px dashed var(--hairline);
+  padding-top: 12px;
+  min-width: 0;
+}
+
+.hist-trace-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hist-trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.hist-trace-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.hist-trace-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .hist-detail-grid {
+    grid-template-columns: 1fr;
   }
 }
 
