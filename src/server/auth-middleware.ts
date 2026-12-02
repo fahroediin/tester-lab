@@ -29,6 +29,9 @@ function isTokenRevokedByPasswordChange(user: User, decoded: JwtTokenClaims): bo
 }
 
 export const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('[FATAL] JWT_SECRET environment variable must be configured in production.');
+  }
   console.warn('[SECURITY WARNING] JWT_SECRET not set in environment. Using auto-generated secret (sessions will NOT persist across restarts).');
   return crypto.randomBytes(32).toString('hex');
 })();

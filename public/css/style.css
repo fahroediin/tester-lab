@@ -242,9 +242,16 @@ input[type="email"]:focus,
 input[type="file"]:focus-visible,
 select:focus,
 textarea:focus {
-  outline: none;
   border-color: var(--form-focus);
   box-shadow: 0 0 0 3px rgba(155, 96, 170, 0.15);
+}
+
+input[type="text"]:focus:not(:focus-visible),
+input[type="password"]:focus:not(:focus-visible),
+input[type="email"]:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible) {
+  outline: none;
 }
 
 input[type="file"].file-input-styled {

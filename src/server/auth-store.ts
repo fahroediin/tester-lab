@@ -45,7 +45,7 @@ function getAdminConfig(): { username: string; email: string; password: string }
   return {
     username: process.env.ADMIN_USERNAME || 'admin',
     email: process.env.ADMIN_EMAIL || 'admin@testerlab.com',
-    password: process.env.ADMIN_PASSWORD || 'AdminPassword123!'
+    password: process.env.ADMIN_PASSWORD?.trim() || ''
   };
 }
 
@@ -55,6 +55,10 @@ function getAdminConfig(): { username: string; email: string; password: string }
  */
 export async function ensureAdminUser(): Promise<void> {
   const { username, email, password } = getAdminConfig();
+  if (!password) {
+    console.warn('[Auth] ADMIN_PASSWORD is not configured; skipping default admin seeding.');
+    return;
+  }
 
   const { data: existingAdmin } = await supabase
     .from('users')

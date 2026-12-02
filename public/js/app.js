@@ -5,6 +5,92 @@ function escapeHtml(str) {
   });
 }
 
+const activeModalReturnFocus = new WeakMap();
+const MODAL_CLOSE_HANDLERS = {
+  feedbackModal: () => closeFeedbackModal(),
+  recorderModal: () => closeRecorderModal(),
+  createFolderModal: () => closeCreateFolderModal(),
+  createSuiteModal: () => closeCreateSuiteModal(),
+  historyDetailModal: () => closeHistoryModal()
+};
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+}
+
+function getTopOpenModal() {
+  const overlays = Array.from(document.querySelectorAll('.modal-overlay[role="dialog"]')).filter(
+    (el) => el.style.display && el.style.display !== 'none'
+  );
+  if (overlays.length === 0) return null;
+  overlays.sort((a, b) => (parseInt(a.style.zIndex || '0', 10) - parseInt(b.style.zIndex || '0', 10)));
+  return overlays[overlays.length - 1];
+}
+
+function openAccessibleModal(modal, initialFocusEl) {
+  if (!modal) return;
+  if (document.activeElement && document.activeElement !== document.body && !modal.contains(document.activeElement)) {
+    activeModalReturnFocus.set(modal, document.activeElement);
+  }
+  modal.style.display = 'flex';
+  setTimeout(() => {
+    const target = initialFocusEl || getFocusableElements(modal)[0];
+    if (target && typeof target.focus === 'function') target.focus();
+  }, 50);
+}
+
+function closeAccessibleModal(modal) {
+  if (!modal) return;
+  modal.style.display = 'none';
+  const prev = activeModalReturnFocus.get(modal);
+  activeModalReturnFocus.delete(modal);
+  if (prev && prev.isConnected && typeof prev.focus === 'function') {
+    prev.focus();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  const modal = getTopOpenModal();
+  if (!modal) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    const closer = MODAL_CLOSE_HANDLERS[modal.id];
+    if (closer) closer();
+    else closeAccessibleModal(modal);
+    return;
+  }
+  if (e.key === 'Tab') {
+    const focusables = getFocusableElements(modal);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+    tablist.addEventListener('keydown', (e) => {
+      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      e.preventDefault();
+      const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+      tabs[nextIdx].focus();
+      tabs[nextIdx].click();
+    });
+  });
+});
+
 function showSnackbar(opts, secondArg, thirdArg) {
   let message = '';
   let title = '';
@@ -184,15 +270,13 @@ function openCreateFolderModal() {
   const modal = document.getElementById('createFolderModal');
   document.getElementById('newFolderName').value = '';
   document.getElementById('newFolderDesc').value = '';
-  if (modal) modal.style.display = 'flex';
-  setTimeout(() => { const n = document.getElementById('newFolderName'); if (n) n.focus(); }, 50);
+  openAccessibleModal(modal, document.getElementById('newFolderName'));
 }
 window.openCreateFolderModal = openCreateFolderModal;
 window.openCreateProjectModal = openCreateFolderModal;
 
 function closeCreateFolderModal() {
-  const modal = document.getElementById('createFolderModal');
-  if (modal) modal.style.display = 'none';
+  closeAccessibleModal(document.getElementById('createFolderModal'));
 }
 window.closeCreateFolderModal = closeCreateFolderModal;
 window.closeCreateProjectModal = closeCreateFolderModal;
@@ -260,14 +344,12 @@ function openCreateSuiteModal(targetProjectId, event) {
   const modal = document.getElementById('createSuiteModal');
   document.getElementById('newSuiteName').value = '';
   document.getElementById('newSuiteDesc').value = '';
-  if (modal) modal.style.display = 'flex';
-  setTimeout(() => { const n = document.getElementById('newSuiteName'); if (n) n.focus(); }, 50);
+  openAccessibleModal(modal, document.getElementById('newSuiteName'));
 }
 window.openCreateSuiteModal = openCreateSuiteModal;
 
 function closeCreateSuiteModal() {
-  const modal = document.getElementById('createSuiteModal');
-  if (modal) modal.style.display = 'none';
+  closeAccessibleModal(document.getElementById('createSuiteModal'));
   modalTargetProjectId = null;
 }
 window.closeCreateSuiteModal = closeCreateSuiteModal;
@@ -412,14 +494,13 @@ function openFeedbackModal() {
     showSnackbar({ type: 'warning', title: 'Authentication Required', message: 'Please sign in before submitting feedback.' });
     return;
   }
-  document.getElementById('feedbackModal').style.display = 'flex';
   document.getElementById('feedbackDetails').value = '';
   document.getElementById('feedbackAttachment').value = '';
+  openAccessibleModal(document.getElementById('feedbackModal'), document.getElementById('feedbackType'));
 }
 
 function closeFeedbackModal() {
-  const modal = document.getElementById('feedbackModal');
-  if (modal) modal.style.display = 'none';
+  closeAccessibleModal(document.getElementById('feedbackModal'));
 }
 
 async function submitFeedback() {
@@ -1667,7 +1748,7 @@ function renderSteps(skipReset = false) {
           <div class="step-row-top">
             <div class="drag-handle" title="Klik & seret untuk memindahkan posisi step">⠿</div>
             <div class="step-num">${idx + 1}</div>
-            <select onchange="updateStep(${idx}, 'action', this.value); renderSteps();" style="width: 150px;">
+            <select aria-label="Step ${idx + 1} action" onchange="updateStep(${idx}, 'action', this.value); renderSteps();" style="width: 150px;">
               <option value="fill" ${step.action === 'fill' ? 'selected' : ''}>Fill Input</option>
               <option value="click" ${step.action === 'click' ? 'selected' : ''}>Click Element</option>
               <option value="select" ${step.action === 'select' ? 'selected' : ''}>Select Option</option>
@@ -1681,36 +1762,36 @@ function renderSteps(skipReset = false) {
               <option value="wait" ${step.action === 'wait' ? 'selected' : ''}>Wait Delay</option>
             </select>
             <div style="display: flex; gap: 4px; margin-left: auto;">
-              <button class="btn-pill-outline" onclick="moveStepUp(${idx})" ${idx === 0 ? 'disabled' : ''} title="Move Up" style="padding: 4px 8px;">↑</button>
-              <button class="btn-pill-outline" onclick="moveStepDown(${idx})" ${idx === steps.length - 1 ? 'disabled' : ''} title="Move Down" style="padding: 4px 8px;">↓</button>
-              <button class="btn-remove" onclick="removeStep(${idx})">Remove</button>
+              <button type="button" class="btn-pill-outline" onclick="moveStepUp(${idx})" ${idx === 0 ? 'disabled' : ''} title="Move Up" aria-label="Move step ${idx + 1} up" style="padding: 4px 8px;">↑</button>
+              <button type="button" class="btn-pill-outline" onclick="moveStepDown(${idx})" ${idx === steps.length - 1 ? 'disabled' : ''} title="Move Down" aria-label="Move step ${idx + 1} down" style="padding: 4px 8px;">↓</button>
+              <button type="button" class="btn-remove" onclick="removeStep(${idx})" aria-label="Remove step ${idx + 1}">Remove</button>
             </div>
           </div>
 
           <div class="grid-2">
             ${step.action !== 'assert_url' && step.action !== 'wait' ? `
             <div class="form-group">
-              <label>Target Element Label / ID</label>
-              <input type="text" value="${escapeHtml(step.targetLabel || '')}" placeholder="${step.action === 'upload' ? 'e.g. Upload KTP / Document' : 'e.g. Email / Username'}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
+              <label for="step-target-${idx}">Target Element Label / ID</label>
+              <input id="step-target-${idx}" type="text" value="${escapeHtml(step.targetLabel || '')}" placeholder="${step.action === 'upload' ? 'e.g. Upload KTP / Document' : 'e.g. Email / Username'}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
             </div>` : ''}
 
             ${step.action === 'fill' || step.action === 'select' || step.action === 'upload' || step.action === 'assert_url' || step.action === 'assert_text' || step.action === 'assert_value' || step.action === 'wait' ? `
             <div class="form-group">
-              <label>${step.action === 'assert_url' ? 'Expected URL Path' : step.action === 'assert_text' ? 'Expected Text' : step.action === 'assert_value' ? 'Expected Value (contains)' : step.action === 'wait' ? 'Delay (ms)' : step.action === 'upload' ? 'File Path to Attach' : 'Input Value'}</label>
-              <input type="text" value="${escapeHtml(step.value || '')}" placeholder="${step.action === 'assert_value' ? 'e.g. 800.000' : step.action === 'upload' ? 'e.g. fixtures/ktp.pdf' : 'e.g. user@example.com'}" onchange="updateStep(${idx}, 'value', this.value)">
+              <label for="step-value-${idx}">${step.action === 'assert_url' ? 'Expected URL Path' : step.action === 'assert_text' ? 'Expected Text' : step.action === 'assert_value' ? 'Expected Value (contains)' : step.action === 'wait' ? 'Delay (ms)' : step.action === 'upload' ? 'File Path to Attach' : 'Input Value'}</label>
+              <input id="step-value-${idx}" type="text" value="${escapeHtml(step.value || '')}" placeholder="${step.action === 'assert_value' ? 'e.g. 800.000' : step.action === 'upload' ? 'e.g. fixtures/ktp.pdf' : 'e.g. user@example.com'}" onchange="updateStep(${idx}, 'value', this.value)">
             </div>` : ''}
           </div>
 
           ${step.action === 'click' ? `
           <div class="form-group">
-            <label>Within Row (Optional)</label>
-            <input type="text" value="${escapeHtml((step.options && step.options.within) || '')}" placeholder="e.g. a unique cell text like an ID, to target the button inside that row" onchange="updateStepWithin(${idx}, this.value)">
+            <label for="step-within-${idx}">Within Row (Optional)</label>
+            <input id="step-within-${idx}" type="text" value="${escapeHtml((step.options && step.options.within) || '')}" placeholder="e.g. a unique cell text like an ID, to target the button inside that row" onchange="updateStepWithin(${idx}, this.value)">
             <p style="font-size: 11px; color: var(--slate); margin: 4px 0 0;">Scope this click to the row or card that contains this unique text. Leave empty to click anywhere on the page.</p>
           </div>` : ''}
 
           <div class="form-group">
-            <label>Description (Optional)</label>
-            <input type="text" value="${escapeHtml(step.description || '')}" placeholder="Description of step action..." onchange="updateStep(${idx}, 'description', this.value)">
+            <label for="step-desc-${idx}">Description (Optional)</label>
+            <input id="step-desc-${idx}" type="text" value="${escapeHtml(step.description || '')}" placeholder="Description of step action..." onchange="updateStep(${idx}, 'description', this.value)">
           </div>
         `;
     container.appendChild(item);
@@ -2555,26 +2636,7 @@ function renderLoggedInBar() {
   }
 }
 
-// Removed legacy openAuthModal functions as they are replaced by heroLoginSection inline flow
-
-function switchHeroAuthTab(tab) {
-  const heroTabLoginBtn = document.getElementById('heroTabLoginBtn');
-  const heroTabRegisterBtn = document.getElementById('heroTabRegisterBtn');
-  const heroLoginForm = document.getElementById('heroLoginForm');
-  const heroRegisterForm = document.getElementById('heroRegisterForm');
-
-  if (tab === 'login') {
-    heroTabLoginBtn.classList.add('active');
-    heroTabRegisterBtn.classList.remove('active');
-    heroLoginForm.style.display = 'flex';
-    heroRegisterForm.style.display = 'none';
-  } else {
-    heroTabRegisterBtn.classList.add('active');
-    heroTabLoginBtn.classList.remove('active');
-    heroRegisterForm.style.display = 'flex';
-    heroLoginForm.style.display = 'none';
-  }
-}
+// Removed legacy openAuthModal & switchHeroAuthTab functions as they are replaced by heroLoginSection inline flow
 
 // Forgot password (US-C): ask for the email, POST it, show the generic reply.
 async function promptForgotPassword(event) {
@@ -2741,180 +2803,6 @@ function handleLogout() {
   });
 }
 
-async function openAdminModal() {
-  const modal = document.getElementById('adminModal');
-  if (modal) modal.style.display = 'flex';
-  await loadAdminUsers();
-}
-
-function closeAdminModal() {
-  const modal = document.getElementById('adminModal');
-  if (modal) modal.style.display = 'none';
-}
-
-async function loadAdminUsers() {
-  const tbody = document.getElementById('adminUserTableBody');
-  if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading registration requests...</td></tr>';
-
-  try {
-    const response = await fetch('/api/v1/admin/users', {
-      headers: getAuthHeaders()
-    });
-    const data = await response.json();
-
-    if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${escapeHtml(data.error)}</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = '';
-    if (data.users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No registration requests found.</td></tr>';
-      return;
-    }
-
-    data.users.forEach((u) => {
-      const tr = document.createElement('tr');
-      const statusColor = u.status === 'approved' ? 'var(--deep-green)' : (u.status === 'rejected' ? 'var(--coral)' : '#d97706');
-      const safeId = escapeHtml(u.id);
-
-      let actionBtns = '';
-      if (u.status === 'pending') {
-        actionBtns = `
-              <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
-              <button class="btn-pill-outline" onclick="rejectUser('${safeId}')" style="border-color:#dc2626; color:#dc2626; padding:3px 8px; font-size:11px;">Reject</button>
-            `;
-      } else if (u.status === 'rejected') {
-        actionBtns = `
-              <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
-            `;
-      } else {
-        actionBtns = `<span style="font-size:11px; color:var(--body-muted);">Approved</span>`;
-      }
-
-      if (u.username !== 'admin') {
-        actionBtns += ` <button class="btn-pill-outline" onclick="deleteUserAccount('${safeId}')" style="padding:3px 8px; font-size:11px;">Delete</button>`;
-      }
-
-      tr.innerHTML = `
-            <td><strong>${escapeHtml(u.username)}</strong></td>
-            <td>${escapeHtml(u.email)}</td>
-            <td><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
-            <td><span style="font-weight:600; color:${statusColor}; text-transform:uppercase; font-size:11px;">${escapeHtml(u.status)}</span></td>
-            <td><span style="font-size:11px;">${escapeHtml(new Date(u.createdAt).toLocaleString())}</span></td>
-            <td>${actionBtns}</td>
-          `;
-      tbody.appendChild(tr);
-    });
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">Failed to load users: ${escapeHtml(err.message)}</td></tr>`;
-  }
-}
-
-async function approveUser(id) {
-  // Ask for a temporary password + whether to email the user (US-A).
-  const form = await Swal.fire({
-    title: 'Approve user',
-    html:
-      '<input id="swal-approve-pass" class="swal2-input" placeholder="Temporary password (min 6 characters)" value="TesterLab123">' +
-      '<label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; justify-content:center;">' +
-      '<input type="checkbox" id="swal-approve-email" checked> Send email notification</label>',
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: 'Approve',
-    confirmButtonColor: '#005bbf',
-    cancelButtonColor: '#66666e',
-    preConfirm: () => ({
-      password: (document.getElementById('swal-approve-pass') || {}).value || '',
-      sendEmail: !!(document.getElementById('swal-approve-email') || {}).checked
-    })
-  });
-  if (!form.isConfirmed) return;
-  try {
-    const response = await fetch(`/api/v1/admin/users/${id}/approve`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(form.value)
-    });
-    const data = await response.json();
-    if (data.success) {
-      showSnackbar({ type: 'success', title: 'User Approved', message: data.message });
-      await loadAdminUsers();
-    } else {
-      showSnackbar({ type: 'error', title: 'Action Failed', message: data.error });
-    }
-  } catch (err) {
-    showSnackbar({ type: 'error', title: 'Error', message: err.message });
-  }
-}
-
-async function rejectUser(id) {
-  // Ask for an optional reason + whether to email the user (US-A / AC-A.04).
-  const form = await Swal.fire({
-    title: 'Reject user',
-    html:
-      '<input id="swal-reject-notes" class="swal2-input" placeholder="Reason (optional)">' +
-      '<label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; justify-content:center;">' +
-      '<input type="checkbox" id="swal-reject-email" checked> Send email notification</label>',
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: 'Reject',
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#66666e',
-    preConfirm: () => ({
-      notes: (document.getElementById('swal-reject-notes') || {}).value || '',
-      sendEmail: !!(document.getElementById('swal-reject-email') || {}).checked
-    })
-  });
-  if (!form.isConfirmed) return;
-  try {
-    const response = await fetch(`/api/v1/admin/users/${id}/reject`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(form.value)
-    });
-    const data = await response.json();
-    if (data.success) {
-      showSnackbar({ type: 'info', title: 'User Rejected', message: data.message });
-      await loadAdminUsers();
-    } else {
-      showSnackbar({ type: 'error', title: 'Action Failed', message: data.error });
-    }
-  } catch (err) {
-    showSnackbar({ type: 'error', title: 'Error', message: err.message });
-  }
-}
-
-async function deleteUserAccount(id) {
-  const confirm = await Swal.fire({
-    title: 'Delete User Account?',
-    text: "Are you sure you want to delete this user account? This action cannot be undone.",
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#66666e',
-    confirmButtonText: 'Yes, delete it!'
-  });
-
-  if (!confirm.isConfirmed) return;
-  try {
-    const response = await fetch(`/api/v1/admin/users/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    const data = await response.json();
-    if (data.success) {
-      showSnackbar({ type: 'success', title: 'User Deleted', message: data.message });
-      await loadAdminUsers();
-    } else {
-      showSnackbar({ type: 'error', title: 'Action Failed', message: data.error });
-    }
-  } catch (err) {
-    showSnackbar({ type: 'error', title: 'Error', message: err.message });
-  }
-}
-
 // --- Flow Navigation & Tab Logic ---
 function switchTab(tabId) {
   const tabBuilder = document.getElementById('tabBuilder');
@@ -2933,6 +2821,7 @@ function switchTab(tabId) {
   [navBuilder, navHistory, navApiKeys].forEach(nav => {
     if (nav) {
       nav.classList.remove('active');
+      nav.setAttribute('aria-selected', 'false');
       nav.style.color = 'var(--slate)';
       nav.style.borderBottom = 'none';
     }
@@ -2942,6 +2831,7 @@ function switchTab(tabId) {
     if (tabHistory) tabHistory.style.display = 'block';
     if (navHistory) {
       navHistory.classList.add('active');
+      navHistory.setAttribute('aria-selected', 'true');
       navHistory.style.color = 'var(--primary)';
       navHistory.style.borderBottom = '2px solid var(--primary)';
     }
@@ -2950,6 +2840,7 @@ function switchTab(tabId) {
     if (tabApiKeys) tabApiKeys.style.display = 'flex';
     if (navApiKeys) {
       navApiKeys.classList.add('active');
+      navApiKeys.setAttribute('aria-selected', 'true');
       navApiKeys.style.color = 'var(--primary)';
       navApiKeys.style.borderBottom = '2px solid var(--primary)';
     }
@@ -2958,6 +2849,7 @@ function switchTab(tabId) {
     if (tabBuilder) tabBuilder.style.display = 'flex';
     if (navBuilder) {
       navBuilder.classList.add('active');
+      navBuilder.setAttribute('aria-selected', 'true');
       navBuilder.style.color = 'var(--primary)';
       navBuilder.style.borderBottom = '2px solid var(--primary)';
     }
@@ -4451,7 +4343,7 @@ async function viewHistory(id) {
       vidSec.style.display = 'none';
     }
 
-    document.getElementById('historyDetailModal').style.display = 'flex';
+    openAccessibleModal(document.getElementById('historyDetailModal'));
   } catch (err) {
     showSnackbar({ type: 'error', title: 'Error', message: 'Failed to load details' });
   }
@@ -4459,7 +4351,7 @@ async function viewHistory(id) {
 
 function closeHistoryModal() {
   cancelEditHistCode();
-  document.getElementById('historyDetailModal').style.display = 'none';
+  closeAccessibleModal(document.getElementById('historyDetailModal'));
   document.getElementById('historyVideoPlayer').pause();
 }
 
@@ -4961,16 +4853,11 @@ async function openRecorderModal() {
   }
 
   const modal = document.getElementById('recorderModal');
-  if (modal) {
-    modal.style.display = 'flex';
-  }
+  openAccessibleModal(modal);
 }
 
 function closeRecorderModal() {
-  const modal = document.getElementById('recorderModal');
-  if (modal) {
-    modal.style.display = 'none';
-  }
+  closeAccessibleModal(document.getElementById('recorderModal'));
   const iframe = document.getElementById('recorderIframe');
   if (iframe) {
     iframe.src = 'about:blank';

@@ -56,6 +56,18 @@
       outline-offset: 2px;
     }
 
+    input:focus:not(:focus-visible),
+    select:focus:not(:focus-visible),
+    textarea:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--action-blue);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -909,18 +921,18 @@
     </div>
   </header>
 
-  <div class="container">
+  <main class="container">
 
-    <div class="tabs">
-      <button class="tab-button active" onclick="switchTab('users')" id="tab-btn-users">User Management</button>
-      <button class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs">Activity Logs</button>
-      <button class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks">Feedbacks</button>
-      <button class="tab-button" onclick="switchTab('config')" id="tab-btn-config">System Configuration</button>
-      <button class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys">API Keys</button>
+    <div class="tabs" role="tablist" aria-label="Admin sections">
+      <button type="button" class="tab-button active" onclick="switchTab('users')" id="tab-btn-users" role="tab" aria-selected="true" aria-controls="tab-users">User Management</button>
+      <button type="button" class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs" role="tab" aria-selected="false" aria-controls="tab-logs">Activity Logs</button>
+      <button type="button" class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks" role="tab" aria-selected="false" aria-controls="tab-feedbacks">Feedbacks</button>
+      <button type="button" class="tab-button" onclick="switchTab('config')" id="tab-btn-config" role="tab" aria-selected="false" aria-controls="tab-config">System Configuration</button>
+      <button type="button" class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys" role="tab" aria-selected="false" aria-controls="tab-apikeys">API Keys</button>
     </div>
 
     <!-- USERS TAB -->
-    <div class="tab-content active" id="tab-users">
+    <div class="tab-content active" id="tab-users" role="tabpanel" aria-labelledby="tab-btn-users">
       <div class="card">
         <div class="card-header">
           <div>
@@ -954,7 +966,7 @@
     </div>
 
     <!-- LOGS TAB -->
-    <div class="tab-content" id="tab-logs">
+    <div class="tab-content" id="tab-logs" role="tabpanel" aria-labelledby="tab-btn-logs">
       <div class="card">
         <div class="card-header">
           <div>
@@ -965,15 +977,15 @@
         </div>
 
         <form id="logsFilterForm" onsubmit="applyLogFilters(event)" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
-          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
+          <label for="logsFilterAction" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
             Action
             <select id="logsFilterAction" aria-label="Filter by action" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
               <option value="">All actions</option>
             </select>
           </label>
-          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
+          <label for="logsFilterUsername" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
             Username
-            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none;">
+            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
           </label>
           <button type="submit" class="btn-pill-outline" id="btnApplyLogFilters">Apply Filter</button>
           <button type="button" class="btn-pill-outline" id="btnResetLogFilters" onclick="resetLogFilters()">Reset</button>
@@ -1001,7 +1013,7 @@
     </div>
 
     <!-- FEEDBACKS TAB -->
-    <div class="tab-content" id="tab-feedbacks">
+    <div class="tab-content" id="tab-feedbacks" role="tabpanel" aria-labelledby="tab-btn-feedbacks">
       <div class="card">
         <div class="card-header">
           <div>
@@ -1034,7 +1046,7 @@
     </div>
 
     <!-- SYSTEM CONFIGURATION TAB -->
-    <div class="tab-content" id="tab-config">
+    <div class="tab-content" id="tab-config" role="tabpanel" aria-labelledby="tab-btn-config">
       <div class="card">
         <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
           <div>
@@ -1043,13 +1055,13 @@
           </div>
         </div>
 
-        <div class="subtabs-bar" style="margin-top: 16px;">
-          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
-          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" onclick="switchConfigSubTab('email')">Email</button>
+        <div class="subtabs-bar" role="tablist" aria-label="Configuration sections" style="margin-top: 16px;">
+          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" role="tab" aria-selected="true" aria-controls="subtab-content-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
+          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" role="tab" aria-selected="false" aria-controls="subtab-content-email" onclick="switchConfigSubTab('email')">Email</button>
         </div>
 
         <!-- SUBTAB: SAMPLE FLOW -->
-        <div id="subtab-content-sample">
+        <div id="subtab-content-sample" role="tabpanel" aria-labelledby="subtab-btn-sample">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h4 style="font-family: var(--font-display); font-size: 15px; margin: 0;">Sample Flow Configuration</h4>
@@ -1057,18 +1069,18 @@
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
-            <input type="text" id="configTestSuite" placeholder="e.g. Standard Web Login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color 0.2s;">
+            <label for="configTestSuite" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
+            <input type="text" id="configTestSuite" placeholder="e.g. Standard Web Login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
-            <input type="text" id="configTargetUrl" placeholder="https://example.com/login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color 0.2s;">
+            <label for="configTargetUrl" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
+            <input type="text" id="configTargetUrl" placeholder="https://example.com/login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
-            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; outline: none; transition: border-color 0.2s; resize: vertical;" placeholder='[\n  {\n    "action": "fill",\n    "targetLabel": "Username",\n    "value": "admin",\n    "description": ""\n  }\n]'></textarea>
+            <label for="configStepsJson" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
+            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; transition: border-color 0.2s; resize: vertical;" placeholder='[\n  {\n    "action": "fill",\n    "targetLabel": "Username",\n    "value": "admin",\n    "description": ""\n  }\n]'></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Format must be a valid JSON array of step objects.</div>
           </div>
         </div>
@@ -1076,7 +1088,7 @@
         <!-- /SUBTAB: SAMPLE FLOW -->
 
         <!-- SUBTAB: EMAIL -->
-        <div id="subtab-content-email" style="display: none;">
+        <div id="subtab-content-email" role="tabpanel" aria-labelledby="subtab-btn-email" style="display: none;">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
             <div>
@@ -1094,57 +1106,57 @@
           <h4 style="font-family: var(--font-display); font-size: 15px; margin-bottom: 16px;">SMTP Server</h4>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 800px;">
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
-              <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpHost" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
+              <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
-              <input type="number" id="emailSmtpPort" placeholder="587" value="587" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpPort" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
+              <input type="number" id="emailSmtpPort" placeholder="587" value="587" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
-              <input type="text" id="emailSmtpUser" placeholder="notifications@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpUser" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
+              <input type="text" id="emailSmtpUser" placeholder="notifications@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
-              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailSmtpPass" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
+              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
-              <input type="text" id="emailFromName" placeholder="Tester Lab" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+              <label for="emailFromName" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
+              <input type="text" id="emailFromName" placeholder="Tester Lab" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Approval Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailApproveSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailApproveSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailApproveSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailApproveBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailApproveBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailApproveBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{password}}, {{url}}</div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Rejection Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailRejectSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailRejectSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailRejectSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailRejectBody" rows="7" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailRejectBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailRejectBody" rows="7" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{notes}}</div>
           </div>
 
           <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Password Reset Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
-            <input type="text" id="emailResetSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px; outline: none;">
+            <label for="emailResetSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <input type="text" id="emailResetSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
-            <textarea id="emailResetBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; outline: none; resize: vertical;"></textarea>
+            <label for="emailResetBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <textarea id="emailResetBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{url}}</div>
           </div>
         </div>
@@ -1154,18 +1166,18 @@
     </div>
 
     <!-- API KEYS TAB -->
-    <div class="tab-content" id="tab-apikeys">
-      <div class="subtabs-bar">
-        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" onclick="switchApiKeySubTab('keys')">
+    <div class="tab-content" id="tab-apikeys" role="tabpanel" aria-labelledby="tab-btn-apikeys">
+      <div class="subtabs-bar" role="tablist" aria-label="API keys sections">
+        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" role="tab" aria-selected="true" aria-controls="subtab-content-keys" onclick="switchApiKeySubTab('keys')">
           API Keys Management
         </button>
-        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" onclick="switchApiKeySubTab('hits')">
+        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" role="tab" aria-selected="false" aria-controls="subtab-content-hits" onclick="switchApiKeySubTab('hits')">
           Hit & Usage Activity Logs
         </button>
       </div>
 
       <!-- SUBTAB 1: KEYS MANAGEMENT -->
-      <div id="subtab-content-keys">
+      <div id="subtab-content-keys" role="tabpanel" aria-labelledby="subtab-btn-keys">
         <div class="card">
           <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
@@ -1288,7 +1300,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       </div>
 
       <!-- SUBTAB 2: HIT & ACTIVITY LOGS -->
-      <div id="subtab-content-hits" style="display: none;">
+      <div id="subtab-content-hits" role="tabpanel" aria-labelledby="subtab-btn-hits" style="display: none;">
         <!-- Aggregate Stat Cards -->
         <div class="stat-grid">
           <div class="stat-card">
@@ -1344,7 +1356,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       </div>
     </div>
 
-  </div>
+  </main>
 
 
 
@@ -1494,13 +1506,19 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const content = document.getElementById(`tab-${t}`);
-        if (btn) btn.classList.remove('active');
+        if (btn) {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-selected', 'false');
+        }
         if (content) content.classList.remove('active');
       });
 
       const activeBtn = document.getElementById(`tab-btn-${tabId}`);
       const activeContent = document.getElementById(`tab-${tabId}`);
-      if (activeBtn) activeBtn.classList.add('active');
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        activeBtn.setAttribute('aria-selected', 'true');
+      }
       if (activeContent) activeContent.classList.add('active');
 
       if (tabId === 'users' && allUsers.length === 0) {
@@ -2294,13 +2312,13 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       const contentHits = document.getElementById('subtab-content-hits');
 
       if (subTab === 'keys') {
-        if (btnKeys) btnKeys.classList.add('active');
-        if (btnHits) btnHits.classList.remove('active');
+        if (btnKeys) { btnKeys.classList.add('active'); btnKeys.setAttribute('aria-selected', 'true'); }
+        if (btnHits) { btnHits.classList.remove('active'); btnHits.setAttribute('aria-selected', 'false'); }
         if (contentKeys) contentKeys.style.display = 'block';
         if (contentHits) contentHits.style.display = 'none';
       } else {
-        if (btnKeys) btnKeys.classList.remove('active');
-        if (btnHits) btnHits.classList.add('active');
+        if (btnKeys) { btnKeys.classList.remove('active'); btnKeys.setAttribute('aria-selected', 'false'); }
+        if (btnHits) { btnHits.classList.add('active'); btnHits.setAttribute('aria-selected', 'true'); }
         if (contentKeys) contentKeys.style.display = 'none';
         if (contentHits) contentHits.style.display = 'block';
 
@@ -2317,18 +2335,32 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       const contentEmail = document.getElementById('subtab-content-email');
 
       if (subTab === 'sample') {
-        if (btnSample) btnSample.classList.add('active');
-        if (btnEmail) btnEmail.classList.remove('active');
+        if (btnSample) { btnSample.classList.add('active'); btnSample.setAttribute('aria-selected', 'true'); }
+        if (btnEmail) { btnEmail.classList.remove('active'); btnEmail.setAttribute('aria-selected', 'false'); }
         if (contentSample) contentSample.style.display = 'block';
         if (contentEmail) contentEmail.style.display = 'none';
       } else {
-        if (btnSample) btnSample.classList.remove('active');
-        if (btnEmail) btnEmail.classList.add('active');
+        if (btnSample) { btnSample.classList.remove('active'); btnSample.setAttribute('aria-selected', 'false'); }
+        if (btnEmail) { btnEmail.classList.add('active'); btnEmail.setAttribute('aria-selected', 'true'); }
         if (contentSample) contentSample.style.display = 'none';
         if (contentEmail) contentEmail.style.display = 'block';
         fetchEmailConfig();
       }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        tablist.addEventListener('keydown', (e) => {
+          const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+          const idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+          e.preventDefault();
+          const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+          tabs[nextIdx].focus();
+          tabs[nextIdx].click();
+        });
+      });
+    });
 
     async function fetchApiKeyStatsAdmin() {
       try {

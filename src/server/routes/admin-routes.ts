@@ -13,32 +13,17 @@ import { resolvePublicBaseUrl } from '../lib/public-url.js';
 
 export const adminRoutes = Router();
 
-/**
- * GET /api/v1/admin/users
- * List all registration requests (Admin only)
- */
 adminRoutes.get('/users', authenticateJWT, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const users = (await loadUsersAsync()).map((u) => ({
-    id: u.id,
-    username: u.username,
-    email: u.email,
-    role: u.role,
-    status: u.status,
-    createdAt: u.createdAt
+    id: u.id, username: u.username, email: u.email, role: u.role, status: u.status, createdAt: u.createdAt
   }));
-
   res.json({ success: true, users });
 });
 
-/**
- * GET /api/v1/admin/logs
- * List all activity logs (Admin only)
- */
 adminRoutes.get('/logs', authenticateJWT, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const limit = parseInt(req.query.limit as string, 10) || 200;
   const filters = normalizeLogFilters({ action: req.query.action, username: req.query.username });
-  const logs = await getLogs(limit, filters);
-  res.json({ success: true, logs, filters });
+  res.json({ success: true, logs: await getLogs(limit, filters), filters });
 });
 
 /**
@@ -241,6 +226,10 @@ adminRoutes.post('/users/:id/reject', authenticateJWT, requireAdmin, async (req:
  */
 adminRoutes.delete('/users/:id', authenticateJWT, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const id = req.params.id as string;
+  if (id === req.user?.id) {
+    res.status(400).json({ success: false, error: 'You cannot delete your own account.' });
+    return;
+  }
   const deleted = await deleteUser(id);
 
   if (!deleted) {

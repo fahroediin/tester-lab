@@ -80,7 +80,7 @@ const { DOMExtractor } = require(P('dist/crawler/dom-extractor.js'));
     ok('admin.html escapes log fields', adminHtml.includes('${escapeHtml(log.username)}') && adminHtml.includes('${escapeHtml(log.action)}') && adminHtml.includes('${escapeHtml(log.details)}'));
     ok('admin.html escapes feedback fields & safeHref', adminHtml.includes('${escapeHtml(f.type)}') && adminHtml.includes('${escapeHtml(f.details)}') && adminHtml.includes('safeHref(f.attachmentUrl)'));
     ok('app.js escapes renderSteps input attributes', appJs.includes('${escapeHtml(step.targetLabel') && appJs.includes('${escapeHtml(step.value') && appJs.includes('${escapeHtml(step.description'));
-    ok('app.js escapes loadAdminUsers & authUserBar', appJs.includes('${escapeHtml(currentUser.username)}') && appJs.includes('${escapeHtml(u.username)}'));
+    ok('app.js escapes authUserBar & removes dead loadAdminUsers', appJs.includes('${escapeHtml(currentUser.username)}') && !appJs.includes('function loadAdminUsers'));
     ok('app.js removes duplicate escapeHtml declaration', (appJs.match(/function escapeHtml\(/g) || []).length === 1);
   }
 
