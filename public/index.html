@@ -385,7 +385,7 @@
             style="font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2px; color: var(--primary); margin: 0;">Generated
             Code</div>
           <div class="code-actions" style="display: flex; gap: 8px; align-items: center;">
-            <select id="exportFormat" aria-label="Export format" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; font-family: var(--font-sans); background: var(--bg); cursor: pointer; color: var(--foreground);">
+            <select id="exportFormat" aria-label="Export format" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--hairline); font-size: 13px; font-family: var(--font-body); background: var(--canvas); cursor: pointer; color: var(--ink); width: auto; min-height: 36px;">
               <option value="code">Code</option>
               <option value="yaml">Flow (.yaml)</option>
               <option value="json">Flow (.json)</option>
@@ -423,7 +423,7 @@
             Built-in Terminal Console
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
-            <select id="runMode" aria-label="Test execution mode" style="padding: 6px 12px; font-size: 12px; height: 32px; width: auto;">
+            <select id="runMode" aria-label="Test execution mode" style="padding: 6px 12px; font-size: 12.5px; min-height: 36px; height: auto; width: auto;">
               <option value="headless" data-i18n="opt_headless">Headless Mode</option>
               <option value="headed" data-i18n="opt_headed">Headed Mode (Visual Browser)</option>
             </select>
@@ -509,7 +509,7 @@
           <!-- Bulk action toolbar: shown only when at least one row is selected -->
           <div id="historyBulkBar" style="display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2);">
             <span id="historyBulkCount" style="font-size: 13px; font-weight: 500;">0 selected</span>
-            <select id="historyBulkMoveSelect" aria-label="Move selected scenarios" onchange="handleBulkMove(this.value)" style="font-size: 12px; padding: 4px 8px;">
+            <select id="historyBulkMoveSelect" aria-label="Move selected scenarios" onchange="handleBulkMove(this.value)" style="width: auto; max-width: 240px; min-height: 34px; font-size: 12.5px; padding: 6px 10px;">
               <option value="">Move to...</option>
             </select>
             <button class="btn-pill-outline" id="btnBulkDelete" data-i18n="bulk_delete" onclick="handleBulkDelete()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete selected</button>
@@ -691,7 +691,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       <div style="margin-top: 16px;">
         <div class="form-group">
           <label for="feedbackType"><span data-i18n="modal_fb_type">Feedback Type</span> <span style="color:red">*</span></label>
-          <select id="feedbackType" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink);">
+          <select id="feedbackType" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); font-size: 13.5px;">
             <option value="Functional" data-i18n="fb_opt_functional">Functional (Bug / Logic Error)</option>
             <option value="Defect" data-i18n="fb_opt_defect">Defect (Crash / Error Page)</option>
             <option value="Cosmetic" data-i18n="fb_opt_cosmetic">Cosmetic (UI / Design Issue)</option>
@@ -960,10 +960,11 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         </div>
         <div class="form-group" style="margin-bottom: 20px;">
           <label for="editTraceAcSelect" data-i18n="lbl_ac_opt">Acceptance Criteria (optional)</label>
-          <select id="editTraceAcSelect">
+          <select id="editTraceAcSelect" onchange="updateEditTraceAcPreview()">
             <option value="" data-i18n="opt_no_ac">None (No Acceptance Criteria)</option>
           </select>
-          <p id="editTraceAcHint" style="font-size: 11.5px; color: var(--slate); margin: 6px 0 0;"></p>
+          <div id="editTraceAcPreview" class="trace-select-preview" style="display: none;"></div>
+          <p id="editTraceAcHint" style="font-size: 12px; color: var(--slate); margin: 6px 0 0;"></p>
         </div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
           <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeEditTraceabilityModal()">Cancel</button>

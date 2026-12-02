@@ -1,5 +1,6 @@
 /* Cohere 2026 Web System Tokens */
 :root {
+  color-scheme: light;
   --cohere-black: #000000;
   --primary: #17171c;
   --deep-green: #003c33;
@@ -25,6 +26,7 @@
 
 /* Dark Mode Tokens */
 [data-theme="dark"] {
+  color-scheme: dark;
   --cohere-black: #000000;
   --primary: #f3f4f6;
   --deep-green: #059669;
@@ -235,6 +237,36 @@ textarea {
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s;
   width: 100%;
+}
+
+select {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+select option,
+select optgroup {
+  background-color: var(--card-bg);
+  color: var(--ink);
+}
+
+select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.trace-select-preview {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 input[type="text"]:focus,

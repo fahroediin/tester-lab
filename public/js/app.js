@@ -187,6 +187,20 @@ let projectSuitesCache = new Map();
 let suiteStoriesCache = new Map(); // suiteId -> SuiteStoryNode[]
 let expandedStories = {}; // storyId -> bool
 
+function truncateSelectLabel(text, maxLen) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  const limit = maxLen || 48;
+  if (s.length <= limit) return s;
+  return s.slice(0, Math.max(4, limit - 3)).trimEnd() + '...';
+}
+
+function syncSelectTitle(selectEl) {
+  if (!selectEl) return;
+  const opt = selectEl.options && selectEl.selectedIndex >= 0 ? selectEl.options[selectEl.selectedIndex] : null;
+  const full = opt ? (opt.getAttribute('data-full-label') || opt.getAttribute('title') || opt.textContent || '') : '';
+  selectEl.title = full;
+}
+
 /**
  * Load the current user's projects and populate the builder's project selector.
  * Keeps the current selection if it still exists.
@@ -202,12 +216,15 @@ async function loadFolders() {
     userFolders = data.projects || data.folders || [];
     userProjects = userFolders;
     select.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>' +
-      userFolders.map(f =>
-        '<option value="' + f.id + '">' + escapeHtml(f.name) + ' (' + (f.scenarioCount || 0) + ')</option>'
-      ).join('');
+      userFolders.map(f => {
+        const fullLabel = f.name + ' (' + (f.scenarioCount || 0) + ')';
+        const shortLabel = truncateSelectLabel(f.name, 38) + ' (' + (f.scenarioCount || 0) + ')';
+        return '<option value="' + f.id + '" title="' + escapeHtml(fullLabel) + '" data-full-label="' + escapeHtml(fullLabel) + '">' + escapeHtml(shortLabel) + '</option>';
+      }).join('');
     if (previous && userFolders.some(f => f.id === previous)) {
       select.value = previous;
     }
+    syncSelectTitle(select);
     await onProjectChange();
   } catch (err) {
     // Non-fatal: leave the selector as-is.
@@ -220,6 +237,7 @@ async function onProjectChange() {
   const suiteSelect = document.getElementById('suiteSelect');
   const btnNewSuite = document.getElementById('btnNewSuite');
   if (!folderSelect || !suiteSelect) return;
+  syncSelectTitle(folderSelect);
   const projectId = folderSelect.value;
   if (!projectId) {
     suiteSelect.disabled = true;
@@ -307,12 +325,14 @@ function populateStorySelect(selectEl, suiteId, currentStoryId) {
     selectEl.innerHTML = '<option value="">' + escapeHtml(t('opt_select_suite_first')) + '</option>';
     selectEl.value = '';
     selectEl.disabled = true;
+    syncSelectTitle(selectEl);
     return;
   }
   if (stories.length === 0) {
     selectEl.innerHTML = '<option value="">' + escapeHtml(t('opt_no_story_in_suite')) + '</option>';
     selectEl.value = '';
     selectEl.disabled = true;
+    syncSelectTitle(selectEl);
     return;
   }
 
@@ -320,7 +340,8 @@ function populateStorySelect(selectEl, suiteId, currentStoryId) {
   let html = '<option value="">' + escapeHtml(t('opt_all_stories')) + '</option>';
   stories.forEach(st => {
     const storyLabel = (st.code ? st.code + ': ' : '') + (st.title || '');
-    html += '<option value="' + escapeHtml(st.id) + '">' + escapeHtml(storyLabel) + '</option>';
+    const shortLabel = truncateSelectLabel(storyLabel, 44);
+    html += '<option value="' + escapeHtml(st.id) + '" title="' + escapeHtml(storyLabel) + '" data-full-label="' + escapeHtml(storyLabel) + '">' + escapeHtml(shortLabel) + '</option>';
   });
   selectEl.innerHTML = html;
   if (currentStoryId && stories.some(st => st.id === currentStoryId)) {
@@ -328,6 +349,7 @@ function populateStorySelect(selectEl, suiteId, currentStoryId) {
   } else {
     selectEl.value = '';
   }
+  syncSelectTitle(selectEl);
 }
 
 function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName, filterStoryId) {
@@ -345,19 +367,23 @@ function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName, f
     selectEl.innerHTML = '<option value="">' + escapeHtml(emptyText) + '</option>';
     selectEl.value = '';
     selectEl.disabled = true;
+    syncSelectTitle(selectEl);
     return;
   }
 
   selectEl.disabled = false;
   const activeByAc = getActiveScenarioByAcMap(suiteId);
   const currentNorm = (currentScenarioName || '').trim().toLowerCase();
+  const isModalSelect = selectEl.id === 'editTraceAcSelect';
+  const groupMax = isModalSelect ? 48 : 40;
+  const optionMax = isModalSelect ? 52 : 44;
   let html = '<option value="">' + escapeHtml(t('opt_no_ac')) + '</option>';
 
   stories.forEach(st => {
     const criteria = st.criteria || [];
     if (criteria.length === 0) return;
     const storyLabel = (st.code ? st.code + ': ' : '') + (st.title || '');
-    html += '<optgroup label="' + escapeHtml(storyLabel) + '">';
+    html += '<optgroup label="' + escapeHtml(truncateSelectLabel(storyLabel, groupMax)) + '" title="' + escapeHtml(storyLabel) + '">';
     criteria.forEach(ac => {
       const claimed = activeByAc.get(ac.id);
       const claimedByOther = claimed &&
@@ -365,8 +391,10 @@ function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName, f
         (!currentNorm || (claimed.testSuite || '').trim().toLowerCase() !== currentNorm);
       const acPrefix = ac.code ? ac.code + ' - ' : '';
       const suffix = claimedByOther ? ' [' + t('ac_claimed_by', { name: claimed.testSuite }) + ']' : '';
-      html += '<option value="' + escapeHtml(ac.id) + '"' + (claimedByOther ? ' disabled' : '') + '>' +
-        escapeHtml(acPrefix + ac.description + suffix) +
+      const fullLabel = acPrefix + ac.description + suffix;
+      const shortLabel = truncateSelectLabel(fullLabel, optionMax);
+      html += '<option value="' + escapeHtml(ac.id) + '" title="' + escapeHtml(fullLabel) + '" data-full-label="' + escapeHtml(fullLabel) + '"' + (claimedByOther ? ' disabled' : '') + '>' +
+        escapeHtml(shortLabel) +
         '</option>';
     });
     html += '</optgroup>';
@@ -378,6 +406,7 @@ function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName, f
   } else {
     selectEl.value = '';
   }
+  syncSelectTitle(selectEl);
 }
 
 function refreshBuilderTraceabilityControls(suiteId, preselectedStoryId, preselectedAcId) {
@@ -401,6 +430,7 @@ function onStoryChange() {
   const suiteSelect = document.getElementById('suiteSelect');
   const storySelect = document.getElementById('storySelect');
   const acSelect = document.getElementById('acSelect');
+  syncSelectTitle(storySelect);
   const suiteId = suiteSelect ? suiteSelect.value : '';
   const storyId = storySelect ? storySelect.value : '';
   const currentAcId = acSelect ? acSelect.value : '';
@@ -414,12 +444,14 @@ function onAcChange() {
   const suiteSelect = document.getElementById('suiteSelect');
   const storySelect = document.getElementById('storySelect');
   const acSelect = document.getElementById('acSelect');
+  syncSelectTitle(acSelect);
   const suiteId = suiteSelect ? suiteSelect.value : '';
   const acId = acSelect ? acSelect.value : '';
   if (!suiteId || !acId || !storySelect) return;
   const parentStoryId = findStoryIdForAc(suiteId, acId);
   if (parentStoryId && storySelect.value !== parentStoryId) {
     storySelect.value = parentStoryId;
+    syncSelectTitle(storySelect);
     const nameEl = document.getElementById('testSuite');
     populateAcSelect(acSelect, suiteId, acId, nameEl ? nameEl.value : '', parentStoryId);
   }
@@ -478,6 +510,7 @@ window.openBuilderCreateCriterionModal = openBuilderCreateCriterionModal;
 async function onSuiteChange(preselectedAcId, preselectedStoryId) {
   const suiteSelect = document.getElementById('suiteSelect');
   if (!suiteSelect) return;
+  syncSelectTitle(suiteSelect);
   const suiteId = suiteSelect.value;
   if (!suiteId) {
     refreshBuilderTraceabilityControls('', null, null);
@@ -555,18 +588,22 @@ async function loadSuites(projectId, preselectedSuiteId, preselectedAcId) {
       suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_no_suites')) + '</option>';
     } else {
       suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_suite')) + '</option>' +
-        currentProjectSuites.map(s =>
-          '<option value="' + s.id + '">' + escapeHtml(s.name) + ' (' + (s.scenarioCount || 0) + ')</option>'
-        ).join('');
+        currentProjectSuites.map(s => {
+          const fullLabel = s.name + ' (' + (s.scenarioCount || 0) + ')';
+          const shortLabel = truncateSelectLabel(s.name, 38) + ' (' + (s.scenarioCount || 0) + ')';
+          return '<option value="' + s.id + '" title="' + escapeHtml(fullLabel) + '" data-full-label="' + escapeHtml(fullLabel) + '">' + escapeHtml(shortLabel) + '</option>';
+        }).join('');
       if (previous && currentProjectSuites.some(s => s.id === previous)) {
         suiteSelect.value = previous;
       } else if (currentProjectSuites.length === 1) {
         suiteSelect.value = currentProjectSuites[0].id;
       }
     }
+    syncSelectTitle(suiteSelect);
     await onSuiteChange(preselectedAcId);
   } catch (err) {
     suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
+    syncSelectTitle(suiteSelect);
     refreshBuilderTraceabilityControls('', null, null);
   }
 }
@@ -3635,12 +3672,15 @@ function buildMoveOptionsHtml(h) {
   let moveOptions = '<option value="">' + escapeHtml(t('tree_move_to')) + '</option>';
   userFolders.forEach(p => {
     const suites = projectSuitesCache.get(p.id) || [];
-    moveOptions += '<optgroup label="' + escapeHtml(p.name) + '">';
+    const projName = String(p.name || '');
+    moveOptions += '<optgroup label="' + escapeHtml(truncateSelectLabel(projName, 34)) + '" title="' + escapeHtml(projName) + '">';
     suites.forEach(s => {
       const isCurrent = h.suiteId === s.id;
-      moveOptions += '<option value="suite:' + s.id + '"' + (isCurrent ? ' disabled' : '') + '>' + escapeHtml(s.name) + '</option>';
+      const suiteName = String(s.name || '');
+      moveOptions += '<option value="suite:' + s.id + '" title="' + escapeHtml(suiteName) + '" data-full-label="' + escapeHtml(suiteName) + '"' + (isCurrent ? ' disabled' : '') + '>' + escapeHtml(truncateSelectLabel(suiteName, 34)) + '</option>';
     });
-    moveOptions += '<option value="project:' + p.id + '"' + (h.folderId === p.id && !h.suiteId ? ' disabled' : '') + '>' + escapeHtml(t('tree_unassigned_in', { name: p.name })) + '</option>';
+    const unassignedLabel = t('tree_unassigned_in', { name: projName });
+    moveOptions += '<option value="project:' + p.id + '" title="' + escapeHtml(unassignedLabel) + '" data-full-label="' + escapeHtml(unassignedLabel) + '"' + (h.folderId === p.id && !h.suiteId ? ' disabled' : '') + '>' + escapeHtml(truncateSelectLabel(unassignedLabel, 36)) + '</option>';
     moveOptions += '</optgroup>';
   });
   if (h.folderId) {
@@ -4681,6 +4721,32 @@ window.deleteCriterionPrompt = async function (criterionId, suiteId, event) {
   }
 };
 
+function updateEditTraceAcPreview() {
+  const acSel = document.getElementById('editTraceAcSelect');
+  const preview = document.getElementById('editTraceAcPreview');
+  if (!acSel) return;
+  syncSelectTitle(acSel);
+  if (!preview) return;
+  const acId = acSel.value;
+  const acMeta = acId ? getCriterionDisplayMap().get(acId) : null;
+  if (!acMeta) {
+    preview.innerHTML = '';
+    preview.style.display = 'none';
+    return;
+  }
+  preview.innerHTML =
+    '<div class="hist-trace-item">' +
+      '<span class="trace-pill story">' + escapeHtml(acMeta.storyCode || 'STORY') + '</span>' +
+      '<span class="hist-trace-text">' + escapeHtml(acMeta.storyTitle || '') + '</span>' +
+    '</div>' +
+    '<div class="hist-trace-item">' +
+      '<span class="trace-pill ac">' + escapeHtml(acMeta.acCode || 'AC') + '</span>' +
+      '<span class="hist-trace-text">' + escapeHtml(acMeta.acDescription || '') + '</span>' +
+    '</div>';
+  preview.style.display = 'flex';
+}
+window.updateEditTraceAcPreview = updateEditTraceAcPreview;
+
 window.openEditTraceabilityModal = async function (historyId, event) {
   if (event) event.stopPropagation();
   const record = allHistoryData.find(h => h.id === historyId) ||
@@ -4701,6 +4767,7 @@ window.openEditTraceabilityModal = async function (historyId, event) {
     populateAcSelect(acSel, '', null, record.testSuite);
     if (hintEl) hintEl.textContent = t('hint_trace_need_suite');
   }
+  updateEditTraceAcPreview();
   openAccessibleModal(document.getElementById('editTraceabilityModal'), document.getElementById('editTraceTcIdInput'));
 };
 
@@ -4712,6 +4779,11 @@ window.openCurrentHistoryTraceabilityModal = function () {
 window.closeEditTraceabilityModal = function () {
   closeAccessibleModal(document.getElementById('editTraceabilityModal'));
   editTraceHistoryId = null;
+  const preview = document.getElementById('editTraceAcPreview');
+  if (preview) {
+    preview.innerHTML = '';
+    preview.style.display = 'none';
+  }
 };
 
 window.submitEditTraceability = async function (event) {
@@ -5596,13 +5668,16 @@ function updateHistoryBulkBar(pageRows) {
     for (const p of userFolders) {
       const suites = projectSuitesCache.get(p.id) || [];
       for (const s of suites) {
-        opts += '<option value="suite:' + s.id + '">' + escapeHtml(p.name) + ' › ' + escapeHtml(s.name) + '</option>';
+        const fullTarget = String(p.name || '') + ' › ' + String(s.name || '');
+        opts += '<option value="suite:' + s.id + '" title="' + escapeHtml(fullTarget) + '" data-full-label="' + escapeHtml(fullTarget) + '">' + escapeHtml(truncateSelectLabel(fullTarget, 38)) + '</option>';
       }
-      opts += '<option value="project:' + p.id + '">' + escapeHtml(t('tree_unassigned_in', { name: p.name })) + '</option>';
+      const unassignedLabel = t('tree_unassigned_in', { name: p.name });
+      opts += '<option value="project:' + p.id + '" title="' + escapeHtml(unassignedLabel) + '" data-full-label="' + escapeHtml(unassignedLabel) + '">' + escapeHtml(truncateSelectLabel(unassignedLabel, 38)) + '</option>';
     }
     opts += '<option value="none">' + escapeHtml(t('tree_uncategorized')) + '</option>';
     moveSel.innerHTML = opts;
     moveSel.value = '';
+    syncSelectTitle(moveSel);
   }
 }
 

@@ -456,5 +456,30 @@ function ok(name, cond) {
     appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('hist-trace-item') &&
     appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('hist-trace-text'));
 
+  console.log('\n[12] Dropdown Width Containment, Option Truncation & Preview Checks');
+  ok('app.js defines truncateSelectLabel & syncSelectTitle helpers and uses them across dynamic selects',
+    appSrc.includes('function truncateSelectLabel(') &&
+    appSrc.includes('function syncSelectTitle(') &&
+    appSrc.includes('function updateEditTraceAcPreview(') &&
+    appSrc.slice(appSrc.indexOf('async function loadFolders'), appSrc.indexOf('async function onProjectChange')).includes('truncateSelectLabel(') &&
+    appSrc.slice(appSrc.indexOf('function populateStorySelect'), appSrc.indexOf('function populateAcSelect')).includes('truncateSelectLabel(') &&
+    appSrc.slice(appSrc.indexOf('function populateAcSelect'), appSrc.indexOf('function refreshBuilderTraceabilityControls')).includes('truncateSelectLabel(') &&
+    appSrc.slice(appSrc.indexOf('async function loadSuites'), appSrc.indexOf('function refreshProjectAndSuitePlaceholders')).includes('truncateSelectLabel(') &&
+    appSrc.slice(appSrc.indexOf('function buildMoveOptionsHtml'), appSrc.indexOf('function scenarioRowHtml')).includes('truncateSelectLabel(') &&
+    appSrc.slice(appSrc.indexOf('function updateHistoryBulkBar'), appSrc.indexOf('window.handleBulkDelete')).includes('truncateSelectLabel('));
+
+  ok('index.html fixes #exportFormat CSS vars, #historyBulkMoveSelect width, and adds #editTraceAcPreview',
+    !htmlSrc.includes('var(--foreground)') &&
+    !htmlSrc.includes('var(--border)') &&
+    htmlSrc.includes('id="historyBulkMoveSelect"') &&
+    htmlSrc.includes('id="editTraceAcPreview"') &&
+    htmlSrc.includes('updateEditTraceAcPreview()'));
+
+  ok('style.css adds color-scheme for select menus and text-overflow ellipsis on select',
+    cssSrc.includes('color-scheme: light;') &&
+    cssSrc.includes('color-scheme: dark;') &&
+    cssSrc.includes('text-overflow: ellipsis;') &&
+    cssSrc.includes('.trace-select-preview'));
+
   console.log('\nTotal passed: ' + passed);
 })();

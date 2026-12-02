@@ -1,5 +1,6 @@
 /* Tester Lab Shared Design System Tokens */
 :root {
+  color-scheme: light;
   --cohere-black: #000000;
   --primary: #17171c;
   --deep-green: #003c33;
@@ -39,6 +40,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --canvas: #000000;
   --card-bg: #111114;
   --soft-stone: #18181b;
