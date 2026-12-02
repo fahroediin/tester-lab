@@ -1383,6 +1383,7 @@ function handleImportFile(event) {
         latestGeneratedCode = content;
         const generatedCodeCard = document.getElementById('generatedCodeCard');
         if (generatedCodeCard) generatedCodeCard.style.display = 'flex';
+        setOutputEmptyStateVisible(false);
         const codeOutput = document.getElementById('codeOutput');
         if (codeOutput) codeOutput.textContent = content;
         setCodeEditable(true);
@@ -1496,6 +1497,7 @@ function applyKatalonImport(content, displayName, rsResolver) {
   latestGeneratedCode = content;
   const generatedCodeCard = document.getElementById('generatedCodeCard');
   if (generatedCodeCard) generatedCodeCard.style.display = 'flex';
+  setOutputEmptyStateVisible(false);
   const codeOutput = document.getElementById('codeOutput');
   if (codeOutput) codeOutput.textContent = content;
   setCodeEditable(true);
@@ -1595,6 +1597,11 @@ async function handleKatalonZipImport(file) {
   applyKatalonImport(groovy, chosen.name, rsResolver);
 }
 
+function setOutputEmptyStateVisible(visible) {
+  const emptyEl = document.getElementById('outputEmptyState');
+  if (emptyEl) emptyEl.style.display = visible ? 'flex' : 'none';
+}
+
 function resetGeneratedState() {
   latestGeneratedCode = ''; // Ensure memory is cleared
   const generatedCodeCard = document.getElementById('generatedCodeCard');
@@ -1607,6 +1614,7 @@ function resetGeneratedState() {
   setCodeEditable(false);
   if (summarySection) summarySection.style.display = 'none';
   if (statusBadgeContainer) statusBadgeContainer.innerHTML = '';
+  setOutputEmptyStateVisible(true);
 
   const btnCopyCode = document.getElementById('btnCopyCode');
   const btnDownloadCode = document.getElementById('btnDownloadCode');
@@ -2082,6 +2090,7 @@ async function generateScript() {
 
   const generatedCodeCard = document.getElementById('generatedCodeCard');
   if (generatedCodeCard) generatedCodeCard.style.display = 'flex';
+  setOutputEmptyStateVisible(false);
 
   codeOutput.textContent =
     `[1/4] INITIALIZING GENERATION PIPELINE...
@@ -2537,7 +2546,7 @@ function setAuthenticatedLayout(isAuthenticated) {
   if (appNav) appNav.style.display = isAuthenticated ? 'block' : 'none';
   if (unauthView) unauthView.style.display = isAuthenticated ? 'none' : 'flex';
   if (mainApp) mainApp.style.display = isAuthenticated ? 'flex' : 'none';
-  if (feedbackBtn) feedbackBtn.style.display = isAuthenticated ? 'flex' : 'none';
+  if (feedbackBtn) feedbackBtn.style.display = isAuthenticated ? 'inline-flex' : 'none';
 
   if (!isAuthenticated) {
     closeFeedbackModal();
@@ -4489,12 +4498,12 @@ async function loadHistoryToBuilder() {
   isHistoryReplay = true; // running this replay creates a new history record
   replaySourceResolvedSteps = Array.isArray(h.resolvedSteps) ? h.resolvedSteps : [];
 
+  const generatedCodeCard = document.getElementById('generatedCodeCard');
+  if (generatedCodeCard) generatedCodeCard.style.display = 'flex';
+  setOutputEmptyStateVisible(false);
   const codeOutput = document.getElementById('codeOutput');
   if (codeOutput) codeOutput.textContent = h.generatedCode || '// No code available';
   setCodeEditable(!!h.generatedCode);
-
-  const generatedCodeCard = document.getElementById('generatedCodeCard');
-  if (generatedCodeCard) generatedCodeCard.style.display = 'flex';
 
   const statusBadgeContainer = document.getElementById('statusBadgeContainer');
   if (statusBadgeContainer) {

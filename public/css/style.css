@@ -91,11 +91,12 @@ body {
 header {
   background-color: var(--canvas);
   border-bottom: 1px solid var(--hairline);
-  padding: 0 40px;
-  height: 72px;
+  padding: 12px 40px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .brand {
@@ -992,33 +993,17 @@ footer {
   transform: scale(1.06);
 }
 
-/* Floating Feedback Button */
-.floating-feedback-btn {
-  position: fixed;
-  bottom: 80px; /* Raised so it never obstructs footer */
-  right: 28px;
-  background-color: var(--primary);
-  color: var(--canvas);
-  border: 1px solid var(--hairline);
-  border-radius: 9999px;
-  padding: 12px 20px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-  z-index: 999;
-  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+/* Header Utility Buttons & Moved Feedback Trigger */
+.btn-header-utility {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
 }
 
-.floating-feedback-btn:hover {
-  transform: translateY(-2px);
-  background-color: var(--action-blue);
-  color: #ffffff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+.header-feedback-btn {
+  padding: 6px 14px !important;
+  font-size: 12.5px !important;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Dark Mode Overrides */
@@ -1062,6 +1047,71 @@ footer {
 [data-theme="dark"] .btn-remove:hover {
   background: rgba(248, 113, 113, 0.14);
   color: #fca5a5;
+}
+
+/* Output Spec Empty State & Record Accent */
+.output-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 2px;
+}
+
+.output-empty-lead {
+  font-size: 13.5px;
+  color: var(--body-muted);
+  line-height: 1.5;
+}
+
+.output-guide-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.output-guide-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.output-guide-steps .guide-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: rgba(24, 99, 220, 0.12);
+  color: var(--action-blue);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.btn-record-accent {
+  border-color: var(--action-blue) !important;
+  color: var(--action-blue) !important;
+}
+
+[data-theme="dark"] .btn-record-accent {
+  border-color: #3b82f6 !important;
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .btn-record-accent:hover {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  color: #93c5fd !important;
 }
 
 [data-theme="dark"] .lang-btn.active {
@@ -1123,18 +1173,6 @@ footer {
   border-bottom-color: #1e293b;
 }
 
-[data-theme="dark"] .floating-feedback-btn {
-  background-color: #1e293b;
-  color: #f8fafc;
-  border-color: #334155;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-[data-theme="dark"] .floating-feedback-btn:hover {
-  background-color: var(--action-blue);
-  color: #ffffff;
-}
-
 [data-theme="dark"] .card {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
@@ -1158,7 +1196,7 @@ footer {
 }
 
 .has-auth-token #floatingFeedbackBtn {
-  display: flex !important;
+  display: inline-flex !important;
 }
 
 /* Responsive Media Queries */
@@ -1169,7 +1207,7 @@ footer {
     gap: 24px;
   }
   header {
-    padding: 0 24px;
+    padding: 12px 24px;
   }
   footer {
     padding: 20px 24px;

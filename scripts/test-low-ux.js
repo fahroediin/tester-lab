@@ -252,6 +252,18 @@ Module._load = realLoad;
       !adminHtml.includes('class="status-chip"') &&
       !/placeholder='[^']*\\n/.test(adminHtml)
     );
+
+    ok(
+      'Tahap 1 revamp: outputEmptyState, single Record Steps, header Feedback trigger, Admin Users filter',
+      indexHtml.includes('id="outputEmptyState"') &&
+      !indexHtml.includes('id="btnRecordStepsBottom"') &&
+      indexHtml.includes('class="btn-pill-outline header-feedback-btn"') &&
+      appJs.includes('setOutputEmptyStateVisible') &&
+      adminHtml.includes('id="usersFilterForm"') &&
+      adminHtml.includes('id="usersFilterStatus"') &&
+      adminHtml.includes('id="usersFilterQuery"') &&
+      adminHtml.includes('function getFilteredUsers')
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);

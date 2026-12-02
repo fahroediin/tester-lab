@@ -964,6 +964,23 @@
           <button type="button" class="btn-pill-outline" onclick="fetchUsers()">Refresh Data</button>
         </div>
 
+        <form id="usersFilterForm" onsubmit="event.preventDefault(); applyUserFilters();" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
+          <label for="usersFilterStatus" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 170px; flex: 1 1 170px;">
+            Status
+            <select id="usersFilterStatus" aria-label="Filter by status" onchange="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label for="usersFilterQuery" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 220px; flex: 2 1 220px;">
+            Username or Email
+            <input type="text" id="usersFilterQuery" aria-label="Filter by username or email" placeholder="Search username or email..." maxlength="100" autocomplete="off" oninput="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
+          </label>
+          <button type="button" class="btn-pill-outline" id="btnResetUserFilters" onclick="resetUserFilters()">Reset</button>
+        </form>
+
         <div style="overflow-x: auto;">
           <table class="summary-table">
             <thead>
@@ -1615,18 +1632,50 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       }
     }
 
+    function getFilteredUsers() {
+      const statusEl = document.getElementById('usersFilterStatus');
+      const queryEl = document.getElementById('usersFilterQuery');
+      const status = statusEl ? statusEl.value : '';
+      const query = queryEl ? queryEl.value.trim().toLowerCase() : '';
+      return allUsers.filter((u) => {
+        if (status && u.status !== status) return false;
+        if (query) {
+          const name = String(u.username || '').toLowerCase();
+          const mail = String(u.email || '').toLowerCase();
+          if (!name.includes(query) && !mail.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyUserFilters() {
+      currentUsersPage = 1;
+      renderUsersTable();
+    }
+
+    function resetUserFilters() {
+      const statusEl = document.getElementById('usersFilterStatus');
+      const queryEl = document.getElementById('usersFilterQuery');
+      if (statusEl) statusEl.value = '';
+      if (queryEl) queryEl.value = '';
+      currentUsersPage = 1;
+      renderUsersTable();
+    }
+
     function renderUsersTable() {
       const tbody = document.getElementById('userTableBody');
       if (!tbody) return;
 
-      if (allUsers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px;">No user accounts found.</td></tr>';
+      const filteredUsers = getFilteredUsers();
+      if (filteredUsers.length === 0) {
+        const emptyText = allUsers.length === 0 ? 'No user accounts found.' : 'No user accounts match the current filters.';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px;">${emptyText}</td></tr>`;
         document.getElementById('usersPagination').innerHTML = '';
         return;
       }
 
       const startIdx = (currentUsersPage - 1) * ITEMS_PER_PAGE;
-      const pageUsers = allUsers.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+      const pageUsers = filteredUsers.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
       tbody.innerHTML = '';
       pageUsers.forEach((u) => {
@@ -1667,7 +1716,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         tbody.appendChild(tr);
       });
 
-      renderPagination('usersPagination', currentUsersPage, allUsers.length, 'users');
+      renderPagination('usersPagination', currentUsersPage, filteredUsers.length, 'users');
     }
 
     async function approveUser(id) {
