@@ -13,8 +13,10 @@ import { HeuristicMatcher } from '../matcher/heuristic-matcher.js';
 import { extractCandidatesFromPage } from './dom-candidate-extractor.js';
 import { isCheckboxStateError } from './checkbox-fallback.js';
 import { scopeFor } from '../server/services/scope-helper.js';
+import { assertSafeRunnerUrl, resolveAndAssertSafeUrl } from '../security/url-guard.js';
+import { isRunnerPrivateNetworkAllowed, RUNNER_CHROMIUM_ARGS } from '../security/runner-sandbox-config.js';
 
-export const CHROMIUM_LAUNCH_ARGS: readonly string[] = ['--disable-dev-shm-usage'];
+export const CHROMIUM_LAUNCH_ARGS: readonly string[] = [...RUNNER_CHROMIUM_ARGS];
 
 export interface ChromiumLaunchOptions {
   headless: boolean;
@@ -62,6 +64,17 @@ export class DOMExtractor {
     let context: BrowserContext | null = null;
     try {
       context = await browser.newContext({ viewport });
+      const allowPrivate = isRunnerPrivateNetworkAllowed();
+      if (typeof (context as unknown as { route?: unknown }).route === 'function') {
+        await context.route('**/*', (route) => {
+          const reqUrl = route.request().url();
+          if (reqUrl === 'about:blank' || (!route.request().isNavigationRequest() && (reqUrl.startsWith('data:') || reqUrl.startsWith('blob:')))) {
+            return route.continue();
+          }
+          const check = assertSafeRunnerUrl(reqUrl, allowPrivate);
+          return check.ok ? route.continue() : route.abort('blockedbyclient');
+        });
+      }
       const page = await context.newPage();
       return await fn(page);
     } finally {
@@ -98,6 +111,10 @@ export class DOMExtractor {
     url: string,
     options: ExtractorOptions = {}
   ): Promise<DOMElementCandidate[]> {
+    const safety = await resolveAndAssertSafeUrl(url, { allowPrivateNetwork: isRunnerPrivateNetworkAllowed() });
+    if (!safety.ok) {
+      throw new Error(`Target URL rejected: ${safety.reason}`);
+    }
     return this.withIsolatedPage(options, undefined, async (page) => {
       await this.navigateAndWarmUp(page, url, '[Crawler] Wait for selector timed out:');
       return await this.safeExtractCandidates(page);
@@ -112,6 +129,10 @@ export class DOMExtractor {
     matcher: HeuristicMatcher,
     options: ExtractorOptions = {}
   ): Promise<StepExtractionResult[]> {
+    const safety = await resolveAndAssertSafeUrl(config.targetUrl, { allowPrivateNetwork: isRunnerPrivateNetworkAllowed() });
+    if (!safety.ok) {
+      throw new Error(`Target URL rejected: ${safety.reason}`);
+    }
     return this.withIsolatedPage(options, config.viewport, async (page) => {
       const results: StepExtractionResult[] = [];
       await this.navigateAndWarmUp(page, config.targetUrl, '[Crawler] Wait for selector timed out during step execution:');

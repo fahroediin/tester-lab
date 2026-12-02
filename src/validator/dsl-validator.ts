@@ -8,6 +8,8 @@
  */
 import { z } from 'zod';
 import { DSLConfig } from '../types/index.js';
+import { assertSafeRunnerUrl } from '../security/url-guard.js';
+import { isRunnerPrivateNetworkAllowed } from '../security/runner-sandbox-config.js';
 
 export const DSLActionSchema = z.enum([
   'fill',
@@ -65,14 +67,10 @@ export const DSLConfigSchema = z.object({
   targetUrl: z
     .string()
     .min(1, "targetUrl must not be empty")
-    .refine((v) => {
-      try {
-        const u = new URL(v);
-        return u.protocol === 'http:' || u.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    }, "targetUrl must be a valid http(s) URL"),
+    .refine(
+      (v) => assertSafeRunnerUrl(v, isRunnerPrivateNetworkAllowed()).ok,
+      "targetUrl must be a valid public http(s) URL (internal/metadata hosts blocked unless RUNNER_ALLOW_PRIVATE_NETWORK=true)"
+    ),
   framework: z.enum(['playwright', 'cypress', 'selenium', 'robotframework', 'katalon']).default('playwright').optional(),
   language: z.enum(['typescript', 'javascript', 'python', 'robot', 'java', 'groovy']).default('typescript').optional(),
   viewport: z.object({

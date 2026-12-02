@@ -1691,26 +1691,26 @@ function renderSteps(skipReset = false) {
             ${step.action !== 'assert_url' && step.action !== 'wait' ? `
             <div class="form-group">
               <label>Target Element Label / ID</label>
-              <input type="text" value="${step.targetLabel || ''}" placeholder="${step.action === 'upload' ? 'e.g. Upload KTP / Document' : 'e.g. Email / Username'}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
+              <input type="text" value="${escapeHtml(step.targetLabel || '')}" placeholder="${step.action === 'upload' ? 'e.g. Upload KTP / Document' : 'e.g. Email / Username'}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
             </div>` : ''}
 
             ${step.action === 'fill' || step.action === 'select' || step.action === 'upload' || step.action === 'assert_url' || step.action === 'assert_text' || step.action === 'assert_value' || step.action === 'wait' ? `
             <div class="form-group">
               <label>${step.action === 'assert_url' ? 'Expected URL Path' : step.action === 'assert_text' ? 'Expected Text' : step.action === 'assert_value' ? 'Expected Value (contains)' : step.action === 'wait' ? 'Delay (ms)' : step.action === 'upload' ? 'File Path to Attach' : 'Input Value'}</label>
-              <input type="text" value="${step.value || ''}" placeholder="${step.action === 'assert_value' ? 'e.g. 800.000' : step.action === 'upload' ? 'e.g. fixtures/ktp.pdf' : 'e.g. user@example.com'}" onchange="updateStep(${idx}, 'value', this.value)">
+              <input type="text" value="${escapeHtml(step.value || '')}" placeholder="${step.action === 'assert_value' ? 'e.g. 800.000' : step.action === 'upload' ? 'e.g. fixtures/ktp.pdf' : 'e.g. user@example.com'}" onchange="updateStep(${idx}, 'value', this.value)">
             </div>` : ''}
           </div>
 
           ${step.action === 'click' ? `
           <div class="form-group">
             <label>Within Row (Optional)</label>
-            <input type="text" value="${(step.options && step.options.within) || ''}" placeholder="e.g. a unique cell text like an ID, to target the button inside that row" onchange="updateStepWithin(${idx}, this.value)">
+            <input type="text" value="${escapeHtml((step.options && step.options.within) || '')}" placeholder="e.g. a unique cell text like an ID, to target the button inside that row" onchange="updateStepWithin(${idx}, this.value)">
             <p style="font-size: 11px; color: var(--slate); margin: 4px 0 0;">Scope this click to the row or card that contains this unique text. Leave empty to click anywhere on the page.</p>
           </div>` : ''}
 
           <div class="form-group">
             <label>Description (Optional)</label>
-            <input type="text" value="${step.description || ''}" placeholder="Description of step action..." onchange="updateStep(${idx}, 'description', this.value)">
+            <input type="text" value="${escapeHtml(step.description || '')}" placeholder="Description of step action..." onchange="updateStep(${idx}, 'description', this.value)">
           </div>
         `;
     container.appendChild(item);
@@ -2542,7 +2542,7 @@ function renderLoggedInBar() {
 
   authUserBar.innerHTML = `
         <span style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); background: var(--soft-stone); padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--hairline);">
-          ${currentUser.username}
+          ${escapeHtml(currentUser.username)}
         </span>
         ${adminBtn}
         <button type="button" class="btn-pill-outline" onclick="handleLogout()">Sign Out</button>
@@ -2764,7 +2764,7 @@ async function loadAdminUsers() {
     const data = await response.json();
 
     if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${data.error}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${escapeHtml(data.error)}</td></tr>`;
       return;
     }
 
@@ -2777,37 +2777,38 @@ async function loadAdminUsers() {
     data.users.forEach((u) => {
       const tr = document.createElement('tr');
       const statusColor = u.status === 'approved' ? 'var(--deep-green)' : (u.status === 'rejected' ? 'var(--coral)' : '#d97706');
+      const safeId = escapeHtml(u.id);
 
       let actionBtns = '';
       if (u.status === 'pending') {
         actionBtns = `
-              <button class="btn-pill-outline" onclick="approveUser('${u.id}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
-              <button class="btn-pill-outline" onclick="rejectUser('${u.id}')" style="border-color:#dc2626; color:#dc2626; padding:3px 8px; font-size:11px;">Reject</button>
+              <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
+              <button class="btn-pill-outline" onclick="rejectUser('${safeId}')" style="border-color:#dc2626; color:#dc2626; padding:3px 8px; font-size:11px;">Reject</button>
             `;
       } else if (u.status === 'rejected') {
         actionBtns = `
-              <button class="btn-pill-outline" onclick="approveUser('${u.id}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
+              <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:3px 8px; font-size:11px;">Approve</button>
             `;
       } else {
         actionBtns = `<span style="font-size:11px; color:var(--body-muted);">Approved</span>`;
       }
 
       if (u.username !== 'admin') {
-        actionBtns += ` <button class="btn-pill-outline" onclick="deleteUserAccount('${u.id}')" style="padding:3px 8px; font-size:11px;">Delete</button>`;
+        actionBtns += ` <button class="btn-pill-outline" onclick="deleteUserAccount('${safeId}')" style="padding:3px 8px; font-size:11px;">Delete</button>`;
       }
 
       tr.innerHTML = `
-            <td><strong>${u.username}</strong></td>
-            <td>${u.email}</td>
-            <td><span style="font-family:var(--font-mono); font-size:11px;">${u.role}</span></td>
-            <td><span style="font-weight:600; color:${statusColor}; text-transform:uppercase; font-size:11px;">${u.status}</span></td>
-            <td><span style="font-size:11px;">${new Date(u.createdAt).toLocaleString()}</span></td>
+            <td><strong>${escapeHtml(u.username)}</strong></td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
+            <td><span style="font-weight:600; color:${statusColor}; text-transform:uppercase; font-size:11px;">${escapeHtml(u.status)}</span></td>
+            <td><span style="font-size:11px;">${escapeHtml(new Date(u.createdAt).toLocaleString())}</span></td>
             <td>${actionBtns}</td>
           `;
       tbody.appendChild(tr);
     });
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">Failed to load users: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">Failed to load users: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -3016,7 +3017,7 @@ async function loadHistory() {
     ]);
 
     if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--coral);">${data.error}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--coral);">${escapeHtml(data.error)}</td></tr>`;
       return;
     }
 
@@ -4675,7 +4676,7 @@ async function loadUserApiKeys() {
     const res = await fetch('/api/v1/api-keys', { headers: getAuthHeaders() });
     const data = await res.json();
     if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center;">${data.error}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center;">${escapeHtml(data.error)}</td></tr>`;
       return;
     }
 
@@ -4739,7 +4740,7 @@ async function loadUserApiKeys() {
       tbody.appendChild(tr);
     });
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">Failed to load API keys: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">Failed to load API keys: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -4891,13 +4892,6 @@ async function handleDeleteApiKey(id) {
   } catch (err) {
     showSnackbar({ type: 'error', title: 'Error', message: err.message });
   }
-}
-
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str).replace(/[&<>"']/g, function (m) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
-  });
 }
 
 // --- INTERACTIVE STEP RECORDER LOGIC ---

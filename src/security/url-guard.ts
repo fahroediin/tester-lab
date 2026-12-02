@@ -14,6 +14,8 @@
  * resources or cloud metadata endpoints.
  */
 
+import dns from 'node:dns/promises';
+
 export function isValidHttpUrl(target: string): boolean {
   try {
     const parsed = new URL(target);
@@ -190,6 +192,67 @@ export function assertSafeRunnerUrl(target: string, allowPrivateNetwork = false)
 
   if (!allowPrivateNetwork) {
     return checkInternalHostname(host);
+  }
+
+  return { ok: true };
+}
+
+export interface DnsLookupEntry {
+  address: string;
+  family: number;
+}
+
+export type DnsLookupFn = (hostname: string, options: { all: true }) => Promise<DnsLookupEntry[]>;
+
+export interface ResolveSafetyOptions {
+  allowPrivateNetwork?: boolean;
+  lookup?: DnsLookupFn;
+}
+
+function isRestrictedIpAddress(address: string, allowPrivateNetwork: boolean): boolean {
+  if (isCloudMetadataHost(address)) return true;
+  if (allowPrivateNetwork) return false;
+
+  const ipv4 = parseIpv4(address);
+  if (ipv4) return isPrivateIpv4(ipv4);
+  if (address.includes(':')) return isPrivateIpv6(address);
+  return false;
+}
+
+/**
+ * Validate a URL syntactically and verify resolved DNS records do not point to
+ * cloud metadata or (when allowPrivateNetwork is false) private/loopback IPs.
+ */
+export async function resolveAndAssertSafeUrl(
+  target: string,
+  options: ResolveSafetyOptions = {}
+): Promise<UrlSafetyResult> {
+  const allowPrivateNetwork = options.allowPrivateNetwork ?? false;
+  const syntaxCheck = assertSafeRunnerUrl(target, allowPrivateNetwork);
+  if (!syntaxCheck.ok) return syntaxCheck;
+
+  let host: string;
+  try {
+    host = new URL(target).hostname.toLowerCase();
+  } catch {
+    return { ok: false, reason: 'Invalid URL' };
+  }
+
+  const normalized = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (parseIpv4(normalized) !== null || normalized.includes(':')) {
+    return { ok: true };
+  }
+
+  const lookupFn: DnsLookupFn = options.lookup || ((h, opts) => dns.lookup(h, opts));
+  try {
+    const records = await lookupFn(normalized, { all: true });
+    for (const rec of records) {
+      if (isRestrictedIpAddress(rec.address, allowPrivateNetwork)) {
+        return { ok: false, reason: 'Target hostname resolved to a restricted or private IP address' };
+      }
+    }
+  } catch {
+    // Allow unresolvable hosts (e.g., offline unit tests with mocked fetch) to fail at transport layer
   }
 
   return { ok: true };
