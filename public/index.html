@@ -236,7 +236,7 @@
       <div class="grid-2">
         <div class="form-group">
           <label for="testSuite">Scenario Name <span style="color: var(--coral);">*</span></label>
-          <input type="text" id="testSuite" placeholder="e.g. Login with Valid Credentials" oninput="resetGeneratedState()">
+          <input type="text" id="testSuite" placeholder="e.g. User Login Flow" oninput="resetGeneratedState()">
         </div>
         <div class="form-group">
           <label for="framework">Target Framework</label>
@@ -414,9 +414,9 @@
     <!-- TAB: FLOW HISTORY -->
     <div id="tabHistory" role="tabpanel" aria-labelledby="navHistory" style="display: none; width: 100%;">
       <div class="card" style="width: 100%;">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
           <div class="card-title" style="white-space: nowrap;">My Flow History</div>
-          <div style="display: flex; gap: 12px; flex: 1; justify-content: flex-end;">
+          <div class="history-toolbar-actions" style="display: flex; gap: 12px; flex: 1; justify-content: flex-end; flex-wrap: wrap;">
             <input type="text" id="historySearchInput" placeholder="Search history..." style="max-width: 250px; font-size: 13px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2); color: var(--text-main);" oninput="handleHistorySearch(event)" />
             <button class="btn-pill-outline" onclick="loadHistory()">Refresh</button>
           </div>

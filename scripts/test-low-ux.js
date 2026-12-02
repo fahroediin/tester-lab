@@ -238,6 +238,20 @@ Module._load = realLoad;
       'app.js removes dead legacy adminModal and switchHeroAuthTab functions',
       !appJs.includes('function openAdminModal') && !appJs.includes('function switchHeroAuthTab')
     );
+
+    ok(
+      'visual polish: dark mode btn-remove/subtab contrast, responsive SMTP/folder tree, badge class, multiline placeholder',
+      styleCss.includes('[data-theme="dark"] .btn-remove') &&
+      styleCss.includes('#folderTree .folder-row') &&
+      styleCss.includes('#historySearchInput') &&
+      appJs.includes('tree-row-name') &&
+      appJs.includes('tree-row-actions') &&
+      adminHtml.includes('.smtp-grid { grid-template-columns: 1fr; }') &&
+      adminHtml.includes('[data-theme="dark"] .btn-pill-outline.subtab-btn.active') &&
+      adminHtml.includes('class="status-badge"') &&
+      !adminHtml.includes('class="status-chip"') &&
+      !/placeholder='[^']*\\n/.test(adminHtml)
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);

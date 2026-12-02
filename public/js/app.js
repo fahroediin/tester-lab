@@ -3046,16 +3046,18 @@ function renderFolderTree() {
 
     const caret = '<span onclick="toggleProjectExpand(\'' + p.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isPExpanded ? '&#9662;' : '&#9656;') + '</span>';
     const actions =
+      '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
       '<button class="btn-pill-outline" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto; color:var(--accent); border-color:var(--accent);" title="Create new suite in this project">+ Suite</button>' +
       '<button class="btn-pill-outline" onclick="renameProjectPrompt(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto;">Rename</button>' +
-      '<button class="btn-pill-outline" onclick="deleteProjectPrompt(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>';
+      '<button class="btn-pill-outline" onclick="deleteProjectPrompt(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>' +
+      '</span>';
 
     html += '<div class="folder-row" onclick="selectHistoryProject(\'' + p.id + '\')" ' +
       'style="display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
       (isPActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
       caret +
-      '<span style="flex:1; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(p.name) + '</span>' +
-      '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 8px; border-radius:20px;">' + pCount + ' scenarios</span>' +
+      '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(p.name) + '</span>' +
+      '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 8px; border-radius:20px; flex-shrink:0;">' + pCount + ' scenarios</span>' +
       actions +
       '</div>';
 
@@ -3073,17 +3075,19 @@ function renderFolderTree() {
           const sCaret = '<span onclick="toggleSuiteExpand(\'' + s.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isSExpanded ? '&#9662;' : '&#9656;') + '</span>';
           const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
           const sActions =
+            '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
             '<button class="btn-suite-run" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)" style="padding:2px 8px; font-size:9.5px; min-height:unset; height:auto;"><span class="run-label">Run</span></button>' +
             '<button class="btn-pill-outline" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto;">Run History</button>' +
             '<button class="btn-pill-outline" onclick="renameSuitePrompt(\'' + s.id + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto;">Rename</button>' +
-            '<button class="btn-pill-outline" onclick="deleteSuitePrompt(\'' + s.id + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>';
+            '<button class="btn-pill-outline" onclick="deleteSuitePrompt(\'' + s.id + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>' +
+            '</span>';
 
           html += '<div class="suite-row" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)" ' +
             'style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px 34px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
             (isSActive ? 'background: var(--accent-soft, rgba(37,99,168,.12));' : 'background: rgba(0,0,0,0.015);') + '">' +
             sCaret +
-            '<span style="flex:1; font-size:13px; font-weight:500; color: var(--ink);">' + escapeHtml(s.name) + '</span>' +
-            '<span style="font-size:10.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 6px; border-radius:12px;">' + sCount + '</span>' +
+            '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13px; font-weight:500; color: var(--ink);">' + escapeHtml(s.name) + '</span>' +
+            '<span style="font-size:10.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 6px; border-radius:12px; flex-shrink:0;">' + sCount + '</span>' +
             sActions +
             '</div>';
 
@@ -3181,12 +3185,14 @@ function scenarioRowHtml(h, indentLevel, reorder) {
       ' ondrop="handleScenarioDrop(event, \'' + reorder.suiteId + '\', ' + reorder.index + ')"';
   }
 
-  return '<div' + dragAttrs + ' style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px ' + padLeft + '; border-bottom:1px solid var(--hairline); background: var(--surface-2);">' +
+  return '<div' + dragAttrs + ' class="scenario-tree-row" style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px ' + padLeft + '; border-bottom:1px solid var(--hairline); background: var(--surface-2);">' +
     reorderCtrl +
-    '<span style="flex:1; font-size:12.5px; color: var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
+    '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; color: var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
+    '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-shrink:0;">' +
     '<span style="font-size:10px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
-    '<select onchange="handleScenarioMove(\'' + h.id + '\', this.value)" style="font-size:11px; padding:2px 6px; max-width:140px;">' + moveOptions + '</select>' +
+    '<select aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)" style="font-size:11px; padding:2px 6px; max-width:140px;">' + moveOptions + '</select>' +
     '<button class="btn-pill-outline" onclick="viewHistory(\'' + h.id + '\')" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto;">View</button>' +
+    '</span>' +
     '</div>';
 }
 

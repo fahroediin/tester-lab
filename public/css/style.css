@@ -1055,6 +1055,15 @@ footer {
   color: #ffffff !important;
 }
 
+[data-theme="dark"] .btn-remove {
+  color: #f87171;
+}
+
+[data-theme="dark"] .btn-remove:hover {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
 [data-theme="dark"] .lang-btn.active {
   background-color: #2563eb;
 }
@@ -1237,6 +1246,40 @@ footer {
     text-align: center;
     background: rgba(179, 0, 0, 0.05);
     padding: 8px;
+  }
+
+  [data-theme="dark"] .btn-remove {
+    background: rgba(248, 113, 113, 0.12);
+    color: #fca5a5;
+  }
+
+  .history-toolbar-actions {
+    width: 100%;
+  }
+
+  #historySearchInput {
+    max-width: none !important;
+    width: 100%;
+  }
+
+  #folderTree .folder-row,
+  #folderTree .suite-row,
+  #folderTree .scenario-tree-row {
+    flex-wrap: wrap;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  #folderTree .tree-row-name {
+    min-width: 0;
+    flex: 1 1 calc(100% - 130px) !important;
+    word-break: break-word;
+  }
+
+  #folderTree .tree-row-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 4px;
   }
 
   .action-footer {

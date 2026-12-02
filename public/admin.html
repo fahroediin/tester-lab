@@ -87,9 +87,9 @@
     }
 
     [data-theme="dark"] .btn-pill-outline {
-      background-color: #1e293b;
-      border-color: #334155;
-      color: #f8fafc;
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
     }
 
     [data-theme="dark"] .btn-primary {
@@ -98,9 +98,10 @@
       color: #ffffff !important;
     }
 
-    [data-theme="dark"] .btn-pill-outline:hover {
-      background-color: #334155;
-      color: #60a5fa;
+    [data-theme="dark"] .btn-pill-outline:hover:not(:disabled) {
+      background-color: #334155 !important;
+      border-color: #475569 !important;
+      color: #60a5fa !important;
     }
 
     [data-theme="dark"] .tab-button {
@@ -763,10 +764,31 @@
       transition: all 0.2s ease !important;
     }
 
-    .subtab-btn.active {
-      background: var(--action-blue) !important;
+    .subtab-btn.active,
+    .btn-pill-outline.subtab-btn.active,
+    .btn-pill-outline.subtab-btn.active:hover:not(:disabled) {
+      background-color: var(--action-blue) !important;
       color: #ffffff !important;
       border-color: var(--action-blue) !important;
+    }
+
+    [data-theme="dark"] .subtab-btn.active,
+    [data-theme="dark"] .btn-pill-outline.subtab-btn.active,
+    [data-theme="dark"] .btn-pill-outline.subtab-btn.active:hover:not(:disabled) {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+
+    .smtp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 800px;
+    }
+
+    @media (max-width: 768px) {
+      .smtp-grid { grid-template-columns: 1fr; }
     }
 
     .stat-grid {
@@ -1080,7 +1102,7 @@
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 800px;">
             <label for="configStepsJson" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
-            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; transition: border-color 0.2s; resize: vertical;" placeholder='[\n  {\n    "action": "fill",\n    "targetLabel": "Username",\n    "value": "admin",\n    "description": ""\n  }\n]'></textarea>
+            <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; transition: border-color 0.2s; resize: vertical;" placeholder='[&#10;  {&#10;    "action": "fill",&#10;    "targetLabel": "Username",&#10;    "value": "admin",&#10;    "description": ""&#10;  }&#10;]'></textarea>
             <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Format must be a valid JSON array of step objects.</div>
           </div>
         </div>
@@ -1090,12 +1112,12 @@
         <!-- SUBTAB: EMAIL -->
         <div id="subtab-content-email" role="tabpanel" aria-labelledby="subtab-btn-email" style="display: none;">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
             <div>
               <div class="card-title">Email Notifications</div>
               <div class="card-subtitle">SMTP server and email templates for access approval, rejection, and password reset</div>
             </div>
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn-pill-outline" onclick="testEmailConnection()">Test Connection</button>
               <button type="button" class="btn-pill-outline" onclick="saveEmailConfiguration()">Save</button>
             </div>
@@ -1104,7 +1126,7 @@
 
         <div style="padding-top: 16px;">
           <h4 style="font-family: var(--font-display); font-size: 15px; margin-bottom: 16px;">SMTP Server</h4>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 800px;">
+          <div class="smtp-grid">
             <div class="form-group">
               <label for="emailSmtpHost" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
               <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
@@ -1884,7 +1906,7 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
 
         tr.innerHTML = `
           <td>${escapeHtml(ts)}</td>
-          <td><span class="status-chip" style="background:#e2e8f0; color:#334155; border:none;">${escapeHtml(f.type)}</span></td>
+          <td><span class="status-badge" style="background: var(--soft-stone); color: var(--ink); border: 1px solid var(--hairline);">${escapeHtml(f.type)}</span></td>
           <td style="max-width:400px; white-space:normal; word-wrap:break-word; color:var(--body-muted);">
             ${escapeHtml(f.details)}
           </td>
@@ -1961,7 +1983,13 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
           appConfig = data.data;
           document.getElementById('configTestSuite').value = appConfig.sampleTestSuite || '';
           document.getElementById('configTargetUrl').value = appConfig.sampleTargetUrl || '';
-          document.getElementById('configStepsJson').value = JSON.stringify(appConfig.sampleSteps || [], null, 2);
+          const rawSteps = appConfig.sampleSteps;
+          const parsedSteps = typeof rawSteps === 'string'
+            ? (() => { try { return JSON.parse(rawSteps); } catch { return rawSteps; } })()
+            : (rawSteps || []);
+          document.getElementById('configStepsJson').value = typeof parsedSteps === 'string'
+            ? parsedSteps
+            : JSON.stringify(parsedSteps, null, 2);
         } else {
           showSnackbar({ type: 'error', title: 'Error', message: data.error });
         }
