@@ -457,6 +457,43 @@
       transform: scale(1.05);
     }
 
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--slate);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0 10px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--action-blue);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .lang-btn.active {
+      background-color: #2563eb;
+    }
+
+    @media (max-width: 768px) {
+      .lang-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -1011,8 +1048,8 @@
 
   <!-- Top Announcement Bar -->
   <div class="announcement-bar">
-    <span class="tag">ADMIN CONSOLE</span>
-    <span>TESTER LAB USER ACCESS MANAGEMENT</span>
+    <span class="tag" data-i18n="adm_banner_tag">ADMIN CONSOLE</span>
+    <span data-i18n="adm_banner_text">TESTER LAB USER ACCESS MANAGEMENT</span>
   </div>
 
   <header>
@@ -1020,11 +1057,15 @@
       <img src="/favicon.svg" alt="Tester Lab" class="brand-logo" style="object-fit: contain;">
       <div>
         <div class="brand-title">Tester Lab Admin</div>
-        <div class="brand-subtitle">Management Console</div>
+        <div class="brand-subtitle" data-i18n="adm_subtitle">Management Console</div>
       </div>
     </a>
 
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" id="adminLangId" data-lang="id" onclick="setAdminLang('id')">ID</button>
+        <button type="button" class="lang-btn active" id="adminLangEn" data-lang="en" onclick="setAdminLang('en')">EN</button>
+      </div>
       <button onclick="toggleTheme()" class="btn-theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
         <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
           <circle cx="12" cy="12" r="5"></circle>
@@ -1041,22 +1082,22 @@
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
-      <a href="/" class="btn-pill-outline">Back to Workspace</a>
+      <a href="/" class="btn-pill-outline" data-i18n="btn_back_workspace">Back to Workspace</a>
       <span id="adminUserBadge" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); background: var(--soft-stone); padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--hairline);">
         admin (admin)
       </span>
-      <button type="button" class="btn-pill-outline" onclick="handleLogout()">Sign Out</button>
+      <button type="button" class="btn-pill-outline" data-i18n="btn_signout" onclick="handleLogout()">Sign Out</button>
     </div>
   </header>
 
   <main class="container">
 
     <div class="tabs" role="tablist" aria-label="Admin sections">
-      <button type="button" class="tab-button active" onclick="switchTab('users')" id="tab-btn-users" role="tab" aria-selected="true" aria-controls="tab-users">User Management</button>
-      <button type="button" class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs" role="tab" aria-selected="false" aria-controls="tab-logs">Activity Logs</button>
-      <button type="button" class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks" role="tab" aria-selected="false" aria-controls="tab-feedbacks">Feedbacks</button>
-      <button type="button" class="tab-button" onclick="switchTab('config')" id="tab-btn-config" role="tab" aria-selected="false" aria-controls="tab-config">System Configuration</button>
-      <button type="button" class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys" role="tab" aria-selected="false" aria-controls="tab-apikeys">API Keys</button>
+      <button type="button" class="tab-button active" onclick="switchTab('users')" id="tab-btn-users" data-i18n="tab_users" role="tab" aria-selected="true" aria-controls="tab-users">User Management</button>
+      <button type="button" class="tab-button" onclick="switchTab('logs')" id="tab-btn-logs" data-i18n="tab_logs" role="tab" aria-selected="false" aria-controls="tab-logs">Activity Logs</button>
+      <button type="button" class="tab-button" onclick="switchTab('feedbacks')" id="tab-btn-feedbacks" data-i18n="tab_feedbacks" role="tab" aria-selected="false" aria-controls="tab-feedbacks">Feedbacks</button>
+      <button type="button" class="tab-button" onclick="switchTab('config')" id="tab-btn-config" data-i18n="tab_config" role="tab" aria-selected="false" aria-controls="tab-config">System Configuration</button>
+      <button type="button" class="tab-button" onclick="switchTab('apikeys')" id="tab-btn-apikeys" data-i18n="tab_apikeys" role="tab" aria-selected="false" aria-controls="tab-apikeys">API Keys</button>
     </div>
 
     <!-- USERS TAB -->
@@ -1064,44 +1105,44 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">User Registration Requests</div>
-            <div class="card-subtitle">Review, approve, or reject pending account requests for Tester Lab</div>
+            <div class="card-title" data-i18n="users_title">User Registration Requests</div>
+            <div class="card-subtitle" data-i18n="users_subtitle">Review, approve, or reject pending account requests for Tester Lab</div>
           </div>
-          <button type="button" class="btn-pill-outline" onclick="fetchUsers()">Refresh Data</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_refresh_data" onclick="fetchUsers()">Refresh Data</button>
         </div>
 
         <form id="usersFilterForm" onsubmit="event.preventDefault(); applyUserFilters();" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
           <label for="usersFilterStatus" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 170px; flex: 1 1 170px;">
-            Status
+            <span data-i18n="lbl_status">Status</span>
             <select id="usersFilterStatus" aria-label="Filter by status" onchange="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
+              <option value="" data-i18n="opt_all_statuses">All statuses</option>
+              <option value="pending" data-i18n="opt_pending">Pending</option>
+              <option value="approved" data-i18n="opt_approved">Approved</option>
+              <option value="rejected" data-i18n="opt_rejected">Rejected</option>
             </select>
           </label>
           <label for="usersFilterQuery" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 220px; flex: 2 1 220px;">
-            Username or Email
-            <input type="text" id="usersFilterQuery" aria-label="Filter by username or email" placeholder="Search username or email..." maxlength="100" autocomplete="off" oninput="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
+            <span data-i18n="lbl_user_or_email">Username or Email</span>
+            <input type="text" id="usersFilterQuery" aria-label="Filter by username or email" placeholder="Search username or email..." data-i18n-placeholder="ph_search_user" maxlength="100" autocomplete="off" oninput="applyUserFilters()" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
           </label>
-          <button type="button" class="btn-pill-outline" id="btnResetUserFilters" onclick="resetUserFilters()">Reset</button>
+          <button type="button" class="btn-pill-outline" id="btnResetUserFilters" data-i18n="btn_reset" onclick="resetUserFilters()">Reset</button>
         </form>
 
         <div style="overflow-x: auto;">
           <table class="summary-table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Registered At</th>
-                <th>Actions</th>
+                <th data-i18n="lbl_username">Username</th>
+                <th data-i18n="lbl_email">Email</th>
+                <th data-i18n="lbl_role">Role</th>
+                <th data-i18n="lbl_status">Status</th>
+                <th data-i18n="th_registered_at">Registered At</th>
+                <th data-i18n="th_actions">Actions</th>
               </tr>
             </thead>
             <tbody id="userTableBody">
               <tr>
-                <td colspan="6" style="text-align: center; padding: 24px;">Loading user accounts...</td>
+                <td colspan="6" style="text-align: center; padding: 24px;" data-i18n="loading_users">Loading user accounts...</td>
               </tr>
             </tbody>
           </table>
@@ -1115,40 +1156,40 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Activity Logs</div>
-            <div class="card-subtitle">Recent user activities and system events</div>
+            <div class="card-title" data-i18n="logs_title">Activity Logs</div>
+            <div class="card-subtitle" data-i18n="logs_subtitle">Recent user activities and system events</div>
           </div>
-          <button type="button" class="btn-pill-outline" onclick="fetchLogs()">Refresh Logs</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_refresh_logs" onclick="fetchLogs()">Refresh Logs</button>
         </div>
 
         <form id="logsFilterForm" onsubmit="applyLogFilters(event)" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
           <label for="logsFilterAction" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
-            Action
+            <span data-i18n="th_action">Action</span>
             <select id="logsFilterAction" aria-label="Filter by action" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; background: var(--card-bg); color: inherit;">
-              <option value="">All actions</option>
+              <option value="" data-i18n="opt_all_actions">All actions</option>
             </select>
           </label>
           <label for="logsFilterUsername" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; min-width: 180px; flex: 1 1 180px;">
-            Username
-            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
+            <span data-i18n="lbl_username">Username</span>
+            <input type="text" id="logsFilterUsername" aria-label="Filter by username" placeholder="e.g. qa_budi" data-i18n-placeholder="ph_filter_username" maxlength="100" autocomplete="off" style="padding: 9px 12px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px;">
           </label>
-          <button type="submit" class="btn-pill-outline" id="btnApplyLogFilters">Apply Filter</button>
-          <button type="button" class="btn-pill-outline" id="btnResetLogFilters" onclick="resetLogFilters()">Reset</button>
+          <button type="submit" class="btn-pill-outline" id="btnApplyLogFilters" data-i18n="btn_apply_filter">Apply Filter</button>
+          <button type="button" class="btn-pill-outline" id="btnResetLogFilters" data-i18n="btn_reset" onclick="resetLogFilters()">Reset</button>
         </form>
 
         <div style="overflow-x: auto;">
           <table class="summary-table">
             <thead>
               <tr>
-                <th>Timestamp</th>
-                <th>Username</th>
-                <th>Action</th>
-                <th>Details</th>
+                <th data-i18n="th_timestamp">Timestamp</th>
+                <th data-i18n="lbl_username">Username</th>
+                <th data-i18n="th_action">Action</th>
+                <th data-i18n="th_details">Details</th>
               </tr>
             </thead>
             <tbody id="logsTableBody">
               <tr>
-                <td colspan="4" style="text-align: center; padding: 24px;">Loading activity logs...</td>
+                <td colspan="4" style="text-align: center; padding: 24px;" data-i18n="loading_logs">Loading activity logs...</td>
               </tr>
             </tbody>
           </table>
@@ -1162,26 +1203,26 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">User Feedbacks</div>
-            <div class="card-subtitle">Review feedback and bug reports from users</div>
+            <div class="card-title" data-i18n="fb_title">User Feedbacks</div>
+            <div class="card-subtitle" data-i18n="fb_subtitle">Review feedback and bug reports from users</div>
           </div>
-          <button type="button" class="btn-pill-outline" onclick="fetchFeedbacks(1)">Refresh Feedbacks</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_refresh_fb" onclick="fetchFeedbacks(1)">Refresh Feedbacks</button>
         </div>
 
         <div style="overflow-x: auto;">
           <table class="summary-table">
             <thead>
               <tr>
-                <th>Timestamp</th>
-                <th>Type</th>
-                <th>Details</th>
-                <th>Attached File</th>
-                <th>Actions</th>
+                <th data-i18n="th_timestamp">Timestamp</th>
+                <th data-i18n="th_type">Type</th>
+                <th data-i18n="th_details">Details</th>
+                <th data-i18n="th_attached_file">Attached File</th>
+                <th data-i18n="th_actions">Actions</th>
               </tr>
             </thead>
             <tbody id="feedbacksTableBody">
               <tr>
-                <td colspan="5" style="text-align: center; padding: 24px;">Loading feedbacks...</td>
+                <td colspan="5" style="text-align: center; padding: 24px;" data-i18n="loading_fb">Loading feedbacks...</td>
               </tr>
             </tbody>
           </table>
@@ -1195,38 +1236,38 @@
       <div class="card">
         <div class="card-header" style="border-bottom: none; padding-bottom: 0;">
           <div>
-            <div class="card-title">System Configuration</div>
-            <div class="card-subtitle">Manage global application settings and defaults</div>
+            <div class="card-title" data-i18n="cfg_title">System Configuration</div>
+            <div class="card-subtitle" data-i18n="cfg_subtitle">Manage global application settings and defaults</div>
           </div>
         </div>
 
         <div class="subtabs-bar" role="tablist" aria-label="Configuration sections" style="margin-top: 16px;">
-          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" role="tab" aria-selected="true" aria-controls="subtab-content-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
-          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" role="tab" aria-selected="false" aria-controls="subtab-content-email" onclick="switchConfigSubTab('email')">Email</button>
+          <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-sample" data-i18n="sub_sample_flow" role="tab" aria-selected="true" aria-controls="subtab-content-sample" onclick="switchConfigSubTab('sample')">Sample Flow</button>
+          <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-email" data-i18n="sub_email" role="tab" aria-selected="false" aria-controls="subtab-content-email" onclick="switchConfigSubTab('email')">Email</button>
         </div>
 
         <!-- SUBTAB: SAMPLE FLOW -->
         <div id="subtab-content-sample" role="tabpanel" aria-labelledby="subtab-btn-sample">
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h4 style="font-family: var(--font-display); font-size: 15px; margin: 0;">Sample Flow Configuration</h4>
-            <button type="button" class="btn-pill-outline" onclick="saveConfiguration()">Save</button>
+            <h4 style="font-family: var(--font-display); font-size: 15px; margin: 0;" data-i18n="cfg_sample_heading">Sample Flow Configuration</h4>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_save" onclick="saveConfiguration()">Save</button>
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label for="configTestSuite" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
+            <label for="configTestSuite" data-i18n="cfg_suite_name" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Test Suite Name</label>
             <input type="text" id="configTestSuite" placeholder="e.g. Standard Web Login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 600px;">
-            <label for="configTargetUrl" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
+            <label for="configTargetUrl" data-i18n="cfg_target_url" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Target URL</label>
             <input type="text" id="configTargetUrl" placeholder="https://example.com/login" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-body); font-size: 13px; transition: border-color 0.2s;">
           </div>
 
           <div class="form-group" style="margin-bottom: 16px; max-width: 800px;">
-            <label for="configStepsJson" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
+            <label for="configStepsJson" data-i18n="cfg_steps_json" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Execution Steps (JSON Array)</label>
             <textarea id="configStepsJson" rows="12" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; transition: border-color 0.2s; resize: vertical;" placeholder='[&#10;  {&#10;    "action": "fill",&#10;    "targetLabel": "Username",&#10;    "value": "admin",&#10;    "description": ""&#10;  }&#10;]'></textarea>
-            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Format must be a valid JSON array of step objects.</div>
+            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;" data-i18n="cfg_steps_help">Format must be a valid JSON array of step objects.</div>
           </div>
         </div>
         </div>
@@ -1237,72 +1278,72 @@
         <div style="padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
             <div>
-              <div class="card-title">Email Notifications</div>
-              <div class="card-subtitle">SMTP server and email templates for access approval, rejection, and password reset</div>
+              <div class="card-title" data-i18n="cfg_email_title">Email Notifications</div>
+              <div class="card-subtitle" data-i18n="cfg_email_subtitle">SMTP server and email templates for access approval, rejection, and password reset</div>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn-pill-outline" onclick="testEmailConnection()">Test Connection</button>
-              <button type="button" class="btn-pill-outline" onclick="saveEmailConfiguration()">Save</button>
+              <button type="button" class="btn-pill-outline" data-i18n="btn_test_conn" onclick="testEmailConnection()">Test Connection</button>
+              <button type="button" class="btn-pill-outline" data-i18n="btn_save" onclick="saveEmailConfiguration()">Save</button>
             </div>
           </div>
         </div>
 
         <div style="padding-top: 16px;">
-          <h4 style="font-family: var(--font-display); font-size: 15px; margin-bottom: 16px;">SMTP Server</h4>
+          <h4 style="font-family: var(--font-display); font-size: 15px; margin-bottom: 16px;" data-i18n="cfg_smtp_heading">SMTP Server</h4>
           <div class="smtp-grid">
             <div class="form-group">
-              <label for="emailSmtpHost" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
+              <label for="emailSmtpHost" data-i18n="cfg_smtp_host" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Host</label>
               <input type="text" id="emailSmtpHost" placeholder="mail.example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label for="emailSmtpPort" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
+              <label for="emailSmtpPort" data-i18n="cfg_smtp_port" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Port</label>
               <input type="number" id="emailSmtpPort" placeholder="587" value="587" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label for="emailSmtpUser" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
+              <label for="emailSmtpUser" data-i18n="cfg_smtp_user" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP User</label>
               <input type="text" id="emailSmtpUser" placeholder="notifications@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label for="emailSmtpPass" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
-              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
+              <label for="emailSmtpPass" data-i18n="cfg_smtp_pass" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">SMTP Password</label>
+              <input type="password" id="emailSmtpPass" placeholder="Leave blank to keep current password" data-i18n-placeholder="ph_smtp_pass" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
             <div class="form-group">
-              <label for="emailFromName" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
+              <label for="emailFromName" data-i18n="cfg_from_name" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">From Name</label>
               <input type="text" id="emailFromName" placeholder="Tester Lab" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
             </div>
           </div>
 
-          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Approval Email Template</h4>
+          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;" data-i18n="cfg_tpl_approve">Approval Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label for="emailApproveSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <label for="emailApproveSubject" data-i18n="cfg_subject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
             <input type="text" id="emailApproveSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label for="emailApproveBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <label for="emailApproveBody" data-i18n="cfg_body" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
             <textarea id="emailApproveBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
-            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{password}}, {{url}}</div>
+            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;" data-i18n="cfg_vars_approve">Variables: {{name}}, {{email}}, {{password}}, {{url}}</div>
           </div>
 
-          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Rejection Email Template</h4>
+          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;" data-i18n="cfg_tpl_reject">Rejection Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label for="emailRejectSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <label for="emailRejectSubject" data-i18n="cfg_subject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
             <input type="text" id="emailRejectSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label for="emailRejectBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <label for="emailRejectBody" data-i18n="cfg_body" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
             <textarea id="emailRejectBody" rows="7" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
-            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{notes}}</div>
+            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;" data-i18n="cfg_vars_reject">Variables: {{name}}, {{email}}, {{notes}}</div>
           </div>
 
-          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;">Password Reset Email Template</h4>
+          <h4 style="font-family: var(--font-display); font-size: 15px; margin: 24px 0 16px;" data-i18n="cfg_tpl_reset">Password Reset Email Template</h4>
           <div class="form-group" style="margin-bottom: 12px; max-width: 800px;">
-            <label for="emailResetSubject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
+            <label for="emailResetSubject" data-i18n="cfg_subject" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Subject</label>
             <input type="text" id="emailResetSubject" style="width: 100%; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-size: 13px;">
           </div>
           <div class="form-group" style="margin-bottom: 8px; max-width: 800px;">
-            <label for="emailResetBody" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
+            <label for="emailResetBody" data-i18n="cfg_body" style="font-weight: 500; font-size: 12px; color: var(--body-muted); display: block; margin-bottom: 6px;">Body</label>
             <textarea id="emailResetBody" rows="8" style="width: 100%; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
-            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;">Variables: {{name}}, {{email}}, {{url}}</div>
+            <div style="font-size: 11px; color: var(--body-muted); margin-top: 6px;" data-i18n="cfg_vars_reset">Variables: {{name}}, {{email}}, {{url}}</div>
           </div>
         </div>
         </div>
@@ -1313,10 +1354,10 @@
     <!-- API KEYS TAB -->
     <div class="tab-content" id="tab-apikeys" role="tabpanel" aria-labelledby="tab-btn-apikeys">
       <div class="subtabs-bar" role="tablist" aria-label="API keys sections">
-        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" role="tab" aria-selected="true" aria-controls="subtab-content-keys" onclick="switchApiKeySubTab('keys')">
+        <button type="button" class="btn-pill-outline subtab-btn active" id="subtab-btn-keys" data-i18n="sub_ak_mgmt" role="tab" aria-selected="true" aria-controls="subtab-content-keys" onclick="switchApiKeySubTab('keys')">
           API Keys Management
         </button>
-        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" role="tab" aria-selected="false" aria-controls="subtab-content-hits" onclick="switchApiKeySubTab('hits')">
+        <button type="button" class="btn-pill-outline subtab-btn" id="subtab-btn-hits" data-i18n="sub_ak_hits" role="tab" aria-selected="false" aria-controls="subtab-content-hits" onclick="switchApiKeySubTab('hits')">
           Hit & Usage Activity Logs
         </button>
       </div>
@@ -1326,18 +1367,18 @@
         <div class="card">
           <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
-              <div class="card-title">Admin Developer API Keys</div>
-              <div class="card-subtitle">Manage programmatic API keys for automated integrations and test execution</div>
+              <div class="card-title" data-i18n="ak_title">Admin Developer API Keys</div>
+              <div class="card-subtitle" data-i18n="ak_subtitle">Manage programmatic API keys for automated integrations and test execution</div>
             </div>
-            <button type="button" class="btn-pill-outline" onclick="promptCreateApiKeyAdmin()">+ Generate New Key</button>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_gen_key" onclick="promptCreateApiKeyAdmin()">+ Generate New Key</button>
           </div>
 
           <!-- Newly Generated Key Alert Box -->
           <div id="newKeyBannerAdmin" style="display: none; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--deep-green); padding: 16px; border-radius: 8px; margin: 16px 0;">
-            <div style="font-weight: 600; color: var(--deep-green); font-size: 13px; margin-bottom: 6px;">
+            <div style="font-weight: 600; color: var(--deep-green); font-size: 13px; margin-bottom: 6px;" data-i18n="ak_new_title">
               New API Key Generated
             </div>
-            <div style="font-size: 12px; color: var(--ink); margin-bottom: 8px;">
+            <div style="font-size: 12px; color: var(--ink); margin-bottom: 8px;" data-i18n="ak_new_desc">
               Please copy this key now. For your security, you will not be able to view it again.
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
@@ -1355,17 +1396,17 @@
             <table class="summary-table">
               <thead>
                 <tr>
-                  <th>Key Name</th>
-                  <th>API Key Token</th>
-                  <th>Usage (Monthly)</th>
-                  <th>Created</th>
-                  <th>Last Used</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <th data-i18n="th_key_name">Key Name</th>
+                  <th data-i18n="th_key_token">API Key Token</th>
+                  <th data-i18n="th_usage_monthly">Usage (Monthly)</th>
+                  <th data-i18n="th_created">Created</th>
+                  <th data-i18n="th_last_used">Last Used</th>
+                  <th data-i18n="lbl_status">Status</th>
+                  <th data-i18n="th_action">Action</th>
                 </tr>
               </thead>
               <tbody id="apiKeyTableBodyAdmin">
-                <tr><td colspan="7" style="text-align: center; color: var(--body-muted);">Loading API keys...</td></tr>
+                <tr><td colspan="7" style="text-align: center; color: var(--body-muted);" data-i18n="loading_api_keys">Loading API keys...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1374,14 +1415,14 @@
         <!-- Quick Integration Guide Card -->
         <div class="card" style="margin-top: 24px;">
           <div class="card-header">
-            <div class="card-title">Quick Integration Guide</div>
-            <div class="card-subtitle">Pass your API key in the <code>X-API-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code> header.</div>
+            <div class="card-title" data-i18n="guide_title">Quick Integration Guide</div>
+            <div class="card-subtitle" data-i18n-html="guide_subtitle">Pass your API key in the <code>X-API-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code> header.</div>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
             <div style="background: var(--surface-2); border-radius: 8px; padding: 14px; border: 1px solid var(--hairline);">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px;">
-                <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);">Generate Playwright Test Script (POST /api/v1/generate-script)</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);" data-i18n="guide_snip_gen">Generate Playwright Test Script (POST /api/v1/generate-script)</div>
                 <button type="button" class="btn-icon" onclick="copySnippetCode('snippetGenerateScriptAdmin')" title="Copy Code Snippet" aria-label="Copy Code Snippet">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -1423,7 +1464,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
             <div style="background: var(--surface-2); border-radius: 8px; padding: 14px; border: 1px solid var(--hairline);">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px;">
-                <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);">Execute Test Script on Server (POST /api/v1/run-test)</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);" data-i18n="guide_snip_run">Execute Test Script on Server (POST /api/v1/run-test)</div>
                 <button type="button" class="btn-icon" onclick="copySnippetCode('snippetRunTestAdmin')" title="Copy Code Snippet" aria-label="Copy Code Snippet">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -1449,50 +1490,50 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         <!-- Aggregate Stat Cards -->
         <div class="stat-grid">
           <div class="stat-card">
-            <div class="stat-card-title">Total Hits (Monthly)</div>
+            <div class="stat-card-title" data-i18n="stat_total_hits">Total Hits (Monthly)</div>
             <div class="stat-card-value" id="statTotalHits">0</div>
-            <div class="stat-card-subtext" id="statPeriodNotice">30-day reset window</div>
+            <div class="stat-card-subtext" id="statPeriodNotice" data-i18n="stat_period_default">30-day reset window</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-title" style="color: #3b82f6;">Code Generated</div>
+            <div class="stat-card-title" style="color: #3b82f6;" data-i18n="stat_code_gen">Code Generated</div>
             <div class="stat-card-value" id="statGeneratedHits" style="color: #3b82f6;">0</div>
             <div class="stat-card-subtext">/api/v1/generate-script</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-title" style="color: #10b981;">Successful Runs</div>
+            <div class="stat-card-title" style="color: #10b981;" data-i18n="stat_succ_runs">Successful Runs</div>
             <div class="stat-card-value" id="statSuccessHits" style="color: #10b981;">0</div>
-            <div class="stat-card-subtext">Passed test executions</div>
+            <div class="stat-card-subtext" data-i18n="stat_passed_sub">Passed test executions</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-title" style="color: #ef4444;">Failed Hits</div>
+            <div class="stat-card-title" style="color: #ef4444;" data-i18n="stat_failed_hits">Failed Hits</div>
             <div class="stat-card-value" id="statFailedHits" style="color: #ef4444;">0</div>
-            <div class="stat-card-subtext">Errors & test failures</div>
+            <div class="stat-card-subtext" data-i18n="stat_failed_sub">Errors & test failures</div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
-              <div class="card-title">API Key Hit & Usage Activity Logs</div>
-              <div class="card-subtitle">Real-time log of programmatic API key calls, endpoints, status, and execution details</div>
+              <div class="card-title" data-i18n="ak_logs_title">API Key Hit & Usage Activity Logs</div>
+              <div class="card-subtitle" data-i18n="ak_logs_subtitle">Real-time log of programmatic API key calls, endpoints, status, and execution details</div>
             </div>
-            <button type="button" class="btn-pill-outline" onclick="fetchApiKeyLogsAdmin()">Refresh Logs</button>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_refresh_logs" onclick="fetchApiKeyLogsAdmin()">Refresh Logs</button>
           </div>
 
           <div style="overflow-x: auto;">
             <table class="summary-table">
               <thead>
                 <tr>
-                  <th>Timestamp</th>
-                  <th>API Key Name</th>
-                  <th>User</th>
-                  <th>Endpoint</th>
-                  <th>Status</th>
-                  <th>Details</th>
+                  <th data-i18n="th_timestamp">Timestamp</th>
+                  <th data-i18n="th_ak_name">API Key Name</th>
+                  <th data-i18n="th_user">User</th>
+                  <th data-i18n="th_endpoint">Endpoint</th>
+                  <th data-i18n="lbl_status">Status</th>
+                  <th data-i18n="th_details">Details</th>
                 </tr>
               </thead>
               <tbody id="apiKeyLogsTableBodyAdmin">
-                <tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;">Loading API key logs...</td></tr>
+                <tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;" data-i18n="loading_ak_logs">Loading API key logs...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1506,8 +1547,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
 
   <footer>
-    <div>&copy; 2026 TESTER LAB &bull; ADMIN PORTAL</div>
-    <div>Crafted by: Fahrudin</div>
+    <div>&copy; 2026 TESTER LAB &bull; <span data-i18n="adm_portal_tag">ADMIN PORTAL</span></div>
+    <div><span data-i18n="foot_crafted_by">Crafted by:</span> Fahrudin</div>
   </footer>
 
   <script>
@@ -1692,9 +1733,9 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       const nextDisabled = currentPage === totalPages ? 'disabled' : '';
 
       container.innerHTML = `
-        <button class="btn-pill-outline" ${prevDisabled} onclick="changePage('${type}', -1)">Previous</button>
-        <span>Page ${currentPage} of ${totalPages}</span>
-        <button class="btn-pill-outline" ${nextDisabled} onclick="changePage('${type}', 1)">Next</button>
+        <button class="btn-pill-outline" ${prevDisabled} onclick="changePage('${type}', -1)">${escapeHtml(t('btn_previous'))}</button>
+        <span>${escapeHtml(t('page_of', { page: currentPage, total: totalPages }))}</span>
+        <button class="btn-pill-outline" ${nextDisabled} onclick="changePage('${type}', 1)">${escapeHtml(t('btn_next'))}</button>
       `;
     }
 
@@ -1714,10 +1755,12 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       }
     }
 
+    let usersLoaded = false;
+
     async function fetchUsers() {
       const tbody = document.getElementById('userTableBody');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px;">Loading user accounts...</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px;" data-i18n="loading_users">${escapeHtml(t('loading_users'))}</td></tr>`;
 
       try {
         const response = await fetch('/api/v1/admin/users', {
@@ -1731,10 +1774,11 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         }
 
         allUsers = data.users || [];
+        usersLoaded = true;
         currentUsersPage = 1;
         renderUsersTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load accounts: ${escapeHtml(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(t('err_load_users', { err: err.message }))}</td></tr>`;
       }
     }
 
@@ -1774,8 +1818,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
       const filteredUsers = getFilteredUsers();
       if (filteredUsers.length === 0) {
-        const emptyText = allUsers.length === 0 ? 'No user accounts found.' : 'No user accounts match the current filters.';
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px;">${emptyText}</td></tr>`;
+        const emptyText = allUsers.length === 0 ? t('empty_users') : t('empty_users_filtered');
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px;">${escapeHtml(emptyText)}</td></tr>`;
         document.getElementById('usersPagination').innerHTML = '';
         return;
       }
@@ -1787,23 +1831,24 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       pageUsers.forEach((u) => {
         const tr = document.createElement('tr');
         const statusClass = u.status === 'approved' ? 'status-approved' : (u.status === 'rejected' ? 'status-rejected' : 'status-pending');
+        const statusLabel = u.status === 'approved' ? t('opt_approved') : (u.status === 'rejected' ? t('opt_rejected') : t('opt_pending'));
         const safeId = escapeHtml(u.id);
 
         let statusBtns = '';
         if (u.status === 'pending') {
           statusBtns = `
-            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
-            <button class="btn-pill-outline" onclick="rejectUser('${safeId}')" style="border-color:#dc2626; color:#dc2626; padding:4px 10px; font-size:12px;">Reject</button>
+            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">${escapeHtml(t('btn_approve'))}</button>
+            <button class="btn-pill-outline" onclick="rejectUser('${safeId}')" style="border-color:#dc2626; color:#dc2626; padding:4px 10px; font-size:12px;">${escapeHtml(t('btn_reject'))}</button>
           `;
         } else if (u.status === 'rejected') {
           statusBtns = `
-            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">Approve</button>
+            <button class="btn-pill-outline" onclick="approveUser('${safeId}')" style="border-color:#16a34a; color:#16a34a; padding:4px 10px; font-size:12px;">${escapeHtml(t('btn_approve'))}</button>
           `;
         }
 
         let actionBtns = '';
         if (u.username !== 'admin') {
-          actionBtns = `<button class="btn-pill-outline" onclick="deleteUserAccount('${safeId}')" style="padding:4px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">Delete</button>`;
+          actionBtns = `<button class="btn-pill-outline" onclick="deleteUserAccount('${safeId}')" style="padding:4px 10px; font-size:12px; color:#dc2626; border-color:#dc2626;">${escapeHtml(t('btn_delete'))}</button>`;
         }
 
         tr.innerHTML = `
@@ -1812,7 +1857,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           <td data-label="Role"><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
           <td data-label="Status">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="status-badge ${statusClass}">${escapeHtml(u.status)}</span>
+              <span class="status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>
               ${statusBtns}
             </div>
           </td>
@@ -1833,14 +1878,14 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         });
         const data = await response.json();
         if (data.success) {
-          showSnackbar({ type: 'success', title: 'Account Approved', message: data.message });
+          showSnackbar({ type: 'success', title: t('snack_approved'), message: data.message });
           await fetchUsers();
           await fetchLogs();
         } else {
-          showSnackbar({ type: 'error', title: 'Action Failed', message: data.error });
+          showSnackbar({ type: 'error', title: t('snack_failed'), message: data.error });
         }
       } catch (err) {
-        showSnackbar({ type: 'error', title: 'Error', message: err.message });
+        showSnackbar({ type: 'error', title: t('snack_error'), message: err.message });
       }
     }
 
@@ -1852,26 +1897,27 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         });
         const data = await response.json();
         if (data.success) {
-          showSnackbar({ type: 'info', title: 'Account Rejected', message: data.message });
+          showSnackbar({ type: 'info', title: t('snack_rejected'), message: data.message });
           await fetchUsers();
           await fetchLogs();
         } else {
-          showSnackbar({ type: 'error', title: 'Action Failed', message: data.error });
+          showSnackbar({ type: 'error', title: t('snack_failed'), message: data.error });
         }
       } catch (err) {
-        showSnackbar({ type: 'error', title: 'Error', message: err.message });
+        showSnackbar({ type: 'error', title: t('snack_error'), message: err.message });
       }
     }
 
     async function deleteUserAccount(id) {
       const confirmResult = await Swal.fire({
-        title: 'Delete User Account?',
-        text: 'Are you sure you want to permanently delete this user account?',
+        title: t('swal_del_user_title'),
+        text: t('swal_del_user_text'),
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc2626',
         cancelButtonColor: '#64748b',
-        confirmButtonText: 'Yes, Delete'
+        confirmButtonText: t('swal_yes_delete'),
+        cancelButtonText: t('btn_cancel')
       });
 
       if (!confirmResult.isConfirmed) return;
@@ -1932,11 +1978,13 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       fetchLogs();
     }
 
+    let logsLoaded = false;
+
     async function fetchLogs() {
       const tbody = document.getElementById('logsTableBody');
       if (!tbody) return;
       populateLogActionOptions();
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 24px;">Loading activity logs...</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 24px;" data-i18n="loading_logs">${escapeHtml(t('loading_logs'))}</td></tr>`;
 
       const params = new URLSearchParams();
       if (activeLogFilters.action) params.set('action', activeLogFilters.action);
@@ -1955,10 +2003,11 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         }
 
         allLogs = data.logs || [];
+        logsLoaded = true;
         currentLogsPage = 1;
         renderLogsTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(t('err_load_logs', { err: err.message }))}</td></tr>`;
       }
     }
 
@@ -1968,8 +2017,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
       if (allLogs.length === 0) {
         const filtered = activeLogFilters.action || activeLogFilters.username;
-        const emptyMsg = filtered ? 'No activity logs match the selected filters.' : 'No activity logs found.';
-        tbody.innerHTML = `<tr><td colspan="4" id="logsEmptyState" style="text-align:center; padding: 24px; color: var(--body-muted);">${emptyMsg}</td></tr>`;
+        const emptyMsg = filtered ? t('empty_logs_filtered') : t('empty_logs');
+        tbody.innerHTML = `<tr><td colspan="4" id="logsEmptyState" style="text-align:center; padding: 24px; color: var(--body-muted);">${escapeHtml(emptyMsg)}</td></tr>`;
         document.getElementById('logsPagination').innerHTML = '';
         return;
       }
@@ -2006,10 +2055,12 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       window.location.href = '/';
     }
 
+    let feedbacksLoaded = false;
+
     async function fetchFeedbacks() {
       const tbody = document.getElementById('feedbacksTableBody');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px;">Loading feedbacks...</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 24px;" data-i18n="loading_fb">${escapeHtml(t('loading_fb'))}</td></tr>`;
 
       try {
         const response = await fetch('/api/v1/admin/feedbacks?limit=1000', {
@@ -2023,10 +2074,11 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         }
 
         allFeedbacks = data.feedbacks || [];
+        feedbacksLoaded = true;
         currentFeedbacksPage = 1;
         renderFeedbacksTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">Failed to load feedbacks: ${escapeHtml(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral); text-align:center; padding: 24px;">${escapeHtml(t('err_load_fb', { err: err.message }))}</td></tr>`;
       }
     }
 
@@ -2035,7 +2087,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       if (!tbody) return;
 
       if (allFeedbacks.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px;">No user feedbacks found.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 24px;" data-i18n="empty_fb">${escapeHtml(t('empty_fb'))}</td></tr>`;
         document.getElementById('feedbacksPagination').innerHTML = '';
         return;
       }
@@ -2049,14 +2101,14 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const tr = document.createElement('tr');
         const ts = new Date(f.timestamp).toLocaleString();
 
-        let fileCol = '<span style="color:var(--slate); font-style:italic;">No File</span>';
+        let fileCol = `<span style="color:var(--slate); font-style:italic;">${escapeHtml(t('fb_no_file'))}</span>`;
         if (f.attachmentUrl) {
           const safeFileUrl = safeHref(f.attachmentUrl);
           if (safeFileUrl) {
-            fileCol = `<a href="${escapeHtml(safeFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">View File ↗</a>`;
+            fileCol = `<a href="${escapeHtml(safeFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">${escapeHtml(t('fb_view_file'))}</a>`;
           }
         } else if (f.attachment) {
-          fileCol = `<button type="button" class="btn-pill-outline" data-attachment="${escapeHtml(f.attachment)}" onclick="openFeedbackAttachment(this.dataset.attachment)" style="padding:3px 10px; font-size:11px; color:var(--action-blue); border-color:var(--action-blue);">View File ↗</button>`;
+          fileCol = `<button type="button" class="btn-pill-outline" data-attachment="${escapeHtml(f.attachment)}" onclick="openFeedbackAttachment(this.dataset.attachment)" style="padding:3px 10px; font-size:11px; color:var(--action-blue); border-color:var(--action-blue);">${escapeHtml(t('fb_view_file'))}</button>`;
         }
 
         tr.innerHTML = `
@@ -2071,7 +2123,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
             </div>
           </td>
           <td data-label="Actions">
-            <button class="btn-pill-outline" onclick="deleteFeedback('${escapeHtml(f.id)}')" style="padding:4px 10px; font-size:11px; color:#dc2626; border-color:#dc2626;">Delete</button>
+            <button class="btn-pill-outline" onclick="deleteFeedback('${escapeHtml(f.id)}')" style="padding:4px 10px; font-size:11px; color:#dc2626; border-color:#dc2626;">${escapeHtml(t('btn_delete'))}</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -2086,24 +2138,25 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         const res = await fetch('/api/v1/auth/media-token', { method: 'POST', headers: getAuthHeaders() });
         const data = await res.json();
         if (!data.success || !data.token) {
-          Swal.fire({ icon: 'error', title: 'Error', text: 'Unable to authorize attachment view.' });
+          Swal.fire({ icon: 'error', title: t('snack_error'), text: t('err_auth_attach') });
           return;
         }
         window.open(`/feedbacks/attachments/${encodeURIComponent(filename)}?token=${encodeURIComponent(data.token)}`, '_blank', 'noopener,noreferrer');
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'Error', text: err.message || 'Failed to open attachment.' });
+        Swal.fire({ icon: 'error', title: t('snack_error'), text: err.message || t('err_open_attach') });
       }
     }
 
     async function deleteFeedback(id) {
       const confirm = await Swal.fire({
-        title: 'Delete Feedback?',
-        text: "This action cannot be undone.",
+        title: t('swal_del_fb_title'),
+        text: t('swal_del_fb_text'),
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc2626',
         cancelButtonColor: '#66666e',
-        confirmButtonText: 'Yes, delete it!'
+        confirmButtonText: t('swal_yes_delete_it'),
+        cancelButtonText: t('btn_cancel')
       });
 
       if (!confirm.isConfirmed) return;
@@ -2261,57 +2314,70 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
     // --- ADMIN API KEYS LOGIC ---
     let allApiKeysAdmin = [];
+    let apiKeysAdminLoaded = false;
 
     async function fetchApiKeysAdmin() {
       const tbody = document.getElementById('apiKeyTableBodyAdmin');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--body-muted);">Loading API keys...</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--body-muted);" data-i18n="loading_api_keys">${escapeHtml(t('loading_api_keys'))}</td></tr>`;
 
       try {
         const response = await fetch('/api/v1/api-keys', { headers: getAuthHeaders() });
         const data = await response.json();
         if (!data.success) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--coral); text-align:center;">${escapeHtml(data.error)}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" style="color:var(--coral); text-align:center;">${escapeHtml(data.error)}</td></tr>`;
           return;
         }
 
         allApiKeysAdmin = data.data || [];
-        if (allApiKeysAdmin.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--body-muted);">No API keys generated yet. Click "+ Generate New Key" above.</td></tr>';
-          return;
-        }
+        apiKeysAdminLoaded = true;
+        renderApiKeysAdminTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--coral); text-align:center;">${escapeHtml(t('err_load_ak', { err: err.message }))}</td></tr>`;
+      }
+    }
 
-        tbody.innerHTML = '';
-        allApiKeysAdmin.forEach((k) => {
-          const tr = document.createElement('tr');
-          const isRevoked = k.status === 'revoked';
-          const statusClass = isRevoked ? 'status-rejected' : 'status-approved';
+    function renderApiKeysAdminTable() {
+      const tbody = document.getElementById('apiKeyTableBodyAdmin');
+      if (!tbody) return;
 
-          const safeKeyId = escapeHtml(k.id);
-          const actionBtn = isRevoked
-            ? `<button class="btn-pill-outline" onclick="handleDeleteApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Delete</button>`
-            : `<button class="btn-pill-outline" onclick="handleRevokeApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">Revoke</button>`;
+      if (allApiKeysAdmin.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--body-muted);" data-i18n="empty_api_keys">${escapeHtml(t('empty_api_keys'))}</td></tr>`;
+        return;
+      }
 
-          const rawKey = k.keyPrefix || '';
-          const displayKey = (rawKey.length > 22 && !rawKey.includes('...'))
-            ? `${rawKey.substring(0, 15)}...${rawKey.substring(rawKey.length - 4)}`
-            : rawKey;
+      tbody.innerHTML = '';
+      allApiKeysAdmin.forEach((k) => {
+        const tr = document.createElement('tr');
+        const isRevoked = k.status === 'revoked';
+        const statusClass = isRevoked ? 'status-rejected' : 'status-approved';
+        const statusText = isRevoked ? t('ak_status_revoked') : t('ak_status_active');
 
-          const u = k.usage || { total: 0, generated: 0, success: 0, failed: 0 };
-          const usageHtml = `
+        const safeKeyId = escapeHtml(k.id);
+        const actionBtn = isRevoked
+          ? `<button class="btn-pill-outline" onclick="handleDeleteApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">${escapeHtml(t('btn_delete'))}</button>`
+          : `<button class="btn-pill-outline" onclick="handleRevokeApiKeyAdmin('${safeKeyId}')" style="padding: 4px 10px; font-size: 11px; color: #dc2626; border-color: #dc2626;">${escapeHtml(t('btn_revoke'))}</button>`;
+
+        const rawKey = k.keyPrefix || '';
+        const displayKey = (rawKey.length > 22 && !rawKey.includes('...'))
+          ? `${rawKey.substring(0, 15)}...${rawKey.substring(rawKey.length - 4)}`
+          : rawKey;
+
+        const u = k.usage || { total: 0, generated: 0, success: 0, failed: 0 };
+        const usageHtml = `
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <div style="font-weight: 600; font-size: 12px; color: var(--ink);">
-                ${u.total} <span style="font-size: 10px; font-weight: 400; color: var(--body-muted);">total</span>
+                ${u.total} <span style="font-size: 10px; font-weight: 400; color: var(--body-muted);">${escapeHtml(t('ak_total'))}</span>
               </div>
               <div style="display: flex; gap: 6px; font-size: 10px; font-family: var(--font-mono); line-height: 1;">
-                <span style="color: #3b82f6;" title="Generated Scripts">${u.generated} gen</span>
-                <span style="color: #10b981;" title="Passed Tests">${u.success} pass</span>
-                <span style="color: #ef4444;" title="Failed">${u.failed} fail</span>
+                <span style="color: #3b82f6;" title="Generated Scripts">${u.generated} ${escapeHtml(t('ak_gen'))}</span>
+                <span style="color: #10b981;" title="Passed Tests">${u.success} ${escapeHtml(t('ak_pass'))}</span>
+                <span style="color: #ef4444;" title="Failed">${u.failed} ${escapeHtml(t('ak_fail'))}</span>
               </div>
             </div>
           `;
 
-          tr.innerHTML = `
+        tr.innerHTML = `
             <td data-label="Key Name"><strong>${escapeHtml(k.name)}</strong></td>
             <td data-label="API Key Token">
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -2326,15 +2392,12 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
             </td>
             <td data-label="Usage (Monthly)">${usageHtml}</td>
             <td data-label="Created"><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
-            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
-            <td data-label="Status"><span class="status-badge ${statusClass}">${escapeHtml(k.status.toUpperCase())}</span></td>
+            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : escapeHtml(t('ak_never'))}</span></td>
+            <td data-label="Status"><span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span></td>
             <td data-label="Action">${actionBtn}</td>
           `;
-          tbody.appendChild(tr);
-        });
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--coral); text-align:center;">Failed to load API keys: ${escapeHtml(err.message)}</td></tr>`;
-      }
+        tbody.appendChild(tr);
+      });
     }
 
     function copyTableKeyAdmin(rawKey) {
@@ -2369,21 +2432,22 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
     async function promptCreateApiKeyAdmin() {
       const { value: keyName } = await Swal.fire({
-        title: 'Generate New API Key',
+        title: t('swal_gen_key_title'),
         input: 'text',
-        inputLabel: 'API Key Name / Description',
+        inputLabel: t('swal_gen_key_lbl'),
         inputValue: '',
-        inputPlaceholder: 'e.g. CI/CD Pipeline, Staging Automation',
+        inputPlaceholder: t('swal_gen_key_ph'),
         showCancelButton: true,
-        confirmButtonText: 'Generate Key',
+        confirmButtonText: t('swal_gen_key_btn'),
+        cancelButtonText: t('btn_cancel'),
         confirmButtonColor: '#005bbf',
         inputValidator: (value) => {
           if (!value || !value.trim()) {
-            return 'Please enter a name for this API key';
+            return t('swal_gen_key_empty');
           }
           const isDuplicate = (allApiKeysAdmin || []).some(k => k.name.trim().toLowerCase() === value.trim().toLowerCase());
           if (isDuplicate) {
-            return `An API key named "${value.trim()}" already exists. Please choose a unique name.`;
+            return t('swal_gen_key_dup', { name: value.trim() });
           }
         }
       });
@@ -2409,12 +2473,12 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
             banner.style.display = 'block';
           }
           await fetchApiKeysAdmin();
-          showSnackbar({ type: 'success', title: 'API Key Created', message: 'New API key generated successfully.' });
+          showSnackbar({ type: 'success', title: t('snack_key_created'), message: t('snack_key_created_msg') });
         } else {
-          showSnackbar({ type: 'error', title: 'Generation Failed', message: data.error });
+          showSnackbar({ type: 'error', title: t('snack_gen_failed'), message: data.error });
         }
       } catch (err) {
-        showSnackbar({ type: 'error', title: 'Error', message: err.message });
+        showSnackbar({ type: 'error', title: t('snack_error'), message: err.message });
       }
     }
 
@@ -2424,19 +2488,20 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       navigator.clipboard.writeText(input.value);
       showSnackbar({
         type: 'success',
-        title: 'Copied to Clipboard!',
-        message: 'API key copied successfully.'
+        title: t('snack_copied'),
+        message: t('snack_key_copied')
       });
     }
 
     async function handleRevokeApiKeyAdmin(id) {
       const result = await Swal.fire({
-        title: 'Revoke API Key?',
-        text: 'Any automation script using this key will immediately stop working.',
+        title: t('swal_revoke_title'),
+        text: t('swal_revoke_text'),
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc2626',
-        confirmButtonText: 'Yes, Revoke Key'
+        confirmButtonText: t('swal_revoke_btn'),
+        cancelButtonText: t('btn_cancel')
       });
 
       if (!result.isConfirmed) return;
@@ -2448,24 +2513,25 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         });
         const data = await res.json();
         if (data.success) {
-          showSnackbar({ type: 'success', title: 'Revoked', message: 'API Key has been revoked.' });
+          showSnackbar({ type: 'success', title: t('snack_revoked'), message: t('snack_revoked_msg') });
           await fetchApiKeysAdmin();
         } else {
-          showSnackbar({ type: 'error', title: 'Failed', message: data.error });
+          showSnackbar({ type: 'error', title: t('snack_failed_short'), message: data.error });
         }
       } catch (err) {
-        showSnackbar({ type: 'error', title: 'Error', message: err.message });
+        showSnackbar({ type: 'error', title: t('snack_error'), message: err.message });
       }
     }
 
     async function handleDeleteApiKeyAdmin(id) {
       const result = await Swal.fire({
-        title: 'Delete Record?',
-        text: 'Permanently remove this revoked key record?',
+        title: t('swal_del_key_title'),
+        text: t('swal_del_key_text'),
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#dc2626',
-        confirmButtonText: 'Delete'
+        confirmButtonText: t('btn_delete'),
+        cancelButtonText: t('btn_cancel')
       });
 
       if (!result.isConfirmed) return;
@@ -2477,13 +2543,13 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
         });
         const data = await res.json();
         if (data.success) {
-          showSnackbar({ type: 'success', title: 'Deleted', message: 'API Key record deleted.' });
+          showSnackbar({ type: 'success', title: t('snack_deleted'), message: t('snack_deleted_key_msg') });
           await fetchApiKeysAdmin();
         } else {
-          showSnackbar({ type: 'error', title: 'Failed', message: data.error });
+          showSnackbar({ type: 'error', title: t('snack_failed_short'), message: data.error });
         }
       } catch (err) {
-        showSnackbar({ type: 'error', title: 'Error', message: err.message });
+        showSnackbar({ type: 'error', title: t('snack_error'), message: err.message });
       }
     }
 
@@ -2545,12 +2611,16 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       });
     });
 
+    let lastStatsPeriodDays = 30;
+    let apiKeyLogsAdminData = { logs: [], total: 0, loaded: false };
+
     async function fetchApiKeyStatsAdmin() {
       try {
         const res = await fetch('/api/v1/admin/api-keys/stats', { headers: getAuthHeaders() });
         const data = await res.json();
         if (data.success && data.data) {
           const s = data.data;
+          lastStatsPeriodDays = s.periodDays || 30;
           const elTotal = document.getElementById('statTotalHits');
           const elGen = document.getElementById('statGeneratedHits');
           const elSuccess = document.getElementById('statSuccessHits');
@@ -2561,7 +2631,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           if (elGen) elGen.textContent = s.totalGenerated.toLocaleString();
           if (elSuccess) elSuccess.textContent = s.totalSuccess.toLocaleString();
           if (elFailed) elFailed.textContent = s.totalFailed.toLocaleString();
-          if (elNotice) elNotice.textContent = `${s.periodDays}-day reset window`;
+          if (elNotice) elNotice.textContent = t('stat_period_window', { days: lastStatsPeriodDays });
         }
       } catch (err) {
         console.warn('Failed to fetch API key stats:', err);
@@ -2574,7 +2644,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
       const tbody = document.getElementById('apiKeyLogsTableBodyAdmin');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;">Loading API key hit logs...</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;" data-i18n="loading_ak_logs">${escapeHtml(t('loading_ak_logs'))}</td></tr>`;
 
       try {
         const res = await fetch(`/api/v1/admin/api-keys/logs?page=${currentApiKeyLogsPage}&limit=15`, { headers: getAuthHeaders() });
@@ -2584,31 +2654,46 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           return;
         }
 
-        const logs = data.logs || [];
-        const total = data.total || 0;
+        apiKeyLogsAdminData = {
+          logs: data.logs || [],
+          total: data.total || 0,
+          loaded: true
+        };
+        renderApiKeyLogsAdminTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">${escapeHtml(t('err_load_logs', { err: err.message }))}</td></tr>`;
+      }
+    }
 
-        if (logs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;">No API key hit activity logs found in the current period.</td></tr>';
-          document.getElementById('apiKeyLogsPagination').innerHTML = '';
-          return;
+    function renderApiKeyLogsAdminTable() {
+      const tbody = document.getElementById('apiKeyLogsTableBodyAdmin');
+      if (!tbody) return;
+
+      const logs = apiKeyLogsAdminData.logs || [];
+      const total = apiKeyLogsAdminData.total || 0;
+
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--body-muted); padding: 24px;" data-i18n="empty_ak_logs">${escapeHtml(t('empty_ak_logs'))}</td></tr>`;
+        document.getElementById('apiKeyLogsPagination').innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      logs.forEach((l) => {
+        const tr = document.createElement('tr');
+
+        let statusBadge = '';
+        if (l.status === 'generated') {
+          statusBadge = `<span class="status-badge" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">${escapeHtml(t('ak_log_generated'))}</span>`;
+        } else if (l.status === 'success') {
+          statusBadge = `<span class="status-badge status-approved">${escapeHtml(t('ak_log_success'))}</span>`;
+        } else {
+          statusBadge = `<span class="status-badge status-rejected">${escapeHtml(t('ak_log_failed'))}</span>`;
         }
 
-        tbody.innerHTML = '';
-        logs.forEach((l) => {
-          const tr = document.createElement('tr');
+        const endpointBadge = `<code style="font-family: var(--font-mono); font-size: 11px; background: var(--surface-2); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--hairline);">${escapeHtml(l.endpoint)}</code>`;
 
-          let statusBadge = '';
-          if (l.status === 'generated') {
-            statusBadge = '<span class="status-badge" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">GENERATED</span>';
-          } else if (l.status === 'success') {
-            statusBadge = '<span class="status-badge status-approved">SUCCESS</span>';
-          } else {
-            statusBadge = '<span class="status-badge status-rejected">FAILED</span>';
-          }
-
-          const endpointBadge = `<code style="font-family: var(--font-mono); font-size: 11px; background: var(--surface-2); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--hairline);">${escapeHtml(l.endpoint)}</code>`;
-
-          tr.innerHTML = `
+        tr.innerHTML = `
             <td data-label="Timestamp"><span style="font-size: 12px;">${new Date(l.createdAt).toLocaleString()}</span></td>
             <td data-label="API Key Name"><strong>${escapeHtml(l.keyName || 'Unknown')}</strong></td>
             <td data-label="User"><span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(l.username || 'System')}</span></td>
@@ -2618,25 +2703,22 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
               ${escapeHtml(l.details || '-')}
             </td>
           `;
-          tbody.appendChild(tr);
-        });
+        tbody.appendChild(tr);
+      });
 
-        // Render pagination
-        const paginationContainer = document.getElementById('apiKeyLogsPagination');
-        const totalPages = Math.ceil(total / 15);
-        if (totalPages <= 1) {
-          paginationContainer.innerHTML = '';
-        } else {
-          const prevDisabled = currentApiKeyLogsPage === 1 ? 'disabled' : '';
-          const nextDisabled = currentApiKeyLogsPage === totalPages ? 'disabled' : '';
-          paginationContainer.innerHTML = `
-            <button class="btn-pill-outline" ${prevDisabled} onclick="changePage('apiKeyLogs', -1)">Previous</button>
-            <span>Page ${currentApiKeyLogsPage} of ${totalPages}</span>
-            <button class="btn-pill-outline" ${nextDisabled} onclick="changePage('apiKeyLogs', 1)">Next</button>
+      // Render pagination
+      const paginationContainer = document.getElementById('apiKeyLogsPagination');
+      const totalPages = Math.ceil(total / 15);
+      if (totalPages <= 1) {
+        paginationContainer.innerHTML = '';
+      } else {
+        const prevDisabled = currentApiKeyLogsPage === 1 ? 'disabled' : '';
+        const nextDisabled = currentApiKeyLogsPage === totalPages ? 'disabled' : '';
+        paginationContainer.innerHTML = `
+            <button class="btn-pill-outline" ${prevDisabled} onclick="changePage('apiKeyLogs', -1)">${escapeHtml(t('btn_previous'))}</button>
+            <span>${escapeHtml(t('page_of', { page: currentApiKeyLogsPage, total: totalPages }))}</span>
+            <button class="btn-pill-outline" ${nextDisabled} onclick="changePage('apiKeyLogs', 1)">${escapeHtml(t('btn_next'))}</button>
           `;
-        }
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center; padding: 24px;">Failed to load logs: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -2675,7 +2757,417 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       moonIcons.forEach(el => el.style.display = theme === 'dark' ? 'none' : 'block');
     }
 
+    // --- ADMIN LANGUAGE SWITCHER ---
+    const ADMIN_I18N = {
+      en: {
+        adm_banner_tag: 'ADMIN CONSOLE',
+        adm_banner_text: 'TESTER LAB USER ACCESS MANAGEMENT',
+        adm_subtitle: 'Management Console',
+        btn_back_workspace: 'Back to Workspace',
+        btn_signout: 'Sign Out',
+        tab_users: 'User Management',
+        tab_logs: 'Activity Logs',
+        tab_feedbacks: 'Feedbacks',
+        tab_config: 'System Configuration',
+        tab_apikeys: 'API Keys',
+        users_title: 'User Registration Requests',
+        users_subtitle: 'Review, approve, or reject pending account requests for Tester Lab',
+        btn_refresh_data: 'Refresh Data',
+        lbl_status: 'Status',
+        opt_all_statuses: 'All statuses',
+        opt_pending: 'Pending',
+        opt_approved: 'Approved',
+        opt_rejected: 'Rejected',
+        lbl_user_or_email: 'Username or Email',
+        ph_search_user: 'Search username or email...',
+        btn_reset: 'Reset',
+        lbl_username: 'Username',
+        lbl_email: 'Email',
+        lbl_role: 'Role',
+        th_registered_at: 'Registered At',
+        th_actions: 'Actions',
+        th_action: 'Action',
+        loading_users: 'Loading user accounts...',
+        err_load_users: 'Failed to load accounts: {err}',
+        empty_users: 'No user accounts found.',
+        empty_users_filtered: 'No user accounts match the current filters.',
+        btn_approve: 'Approve',
+        btn_reject: 'Reject',
+        btn_delete: 'Delete',
+        btn_revoke: 'Revoke',
+        btn_cancel: 'Cancel',
+        btn_previous: 'Previous',
+        btn_next: 'Next',
+        page_of: 'Page {page} of {total}',
+        snack_approved: 'Account Approved',
+        snack_rejected: 'Account Rejected',
+        snack_failed: 'Action Failed',
+        snack_failed_short: 'Failed',
+        snack_error: 'Error',
+        snack_copied: 'Copied to Clipboard!',
+        snack_key_copied: 'API key copied successfully.',
+        snack_key_created: 'API Key Created',
+        snack_key_created_msg: 'New API key generated successfully.',
+        snack_gen_failed: 'Generation Failed',
+        snack_revoked: 'Revoked',
+        snack_revoked_msg: 'API Key has been revoked.',
+        snack_deleted: 'Deleted',
+        snack_deleted_key_msg: 'API Key record deleted.',
+        swal_del_user_title: 'Delete User Account?',
+        swal_del_user_text: 'Are you sure you want to permanently delete this user account?',
+        swal_yes_delete: 'Yes, Delete',
+        logs_title: 'Activity Logs',
+        logs_subtitle: 'Recent user activities and system events',
+        btn_refresh_logs: 'Refresh Logs',
+        opt_all_actions: 'All actions',
+        ph_filter_username: 'e.g. qa_budi',
+        btn_apply_filter: 'Apply Filter',
+        th_timestamp: 'Timestamp',
+        th_details: 'Details',
+        loading_logs: 'Loading activity logs...',
+        err_load_logs: 'Failed to load logs: {err}',
+        empty_logs: 'No activity logs found.',
+        empty_logs_filtered: 'No activity logs match the selected filters.',
+        fb_title: 'User Feedbacks',
+        fb_subtitle: 'Review feedback and bug reports from users',
+        btn_refresh_fb: 'Refresh Feedbacks',
+        th_type: 'Type',
+        th_attached_file: 'Attached File',
+        loading_fb: 'Loading feedbacks...',
+        err_load_fb: 'Failed to load feedbacks: {err}',
+        empty_fb: 'No user feedbacks found.',
+        fb_no_file: 'No File',
+        fb_view_file: 'View File ↗',
+        err_auth_attach: 'Unable to authorize attachment view.',
+        err_open_attach: 'Failed to open attachment.',
+        swal_del_fb_title: 'Delete Feedback?',
+        swal_del_fb_text: 'This action cannot be undone.',
+        swal_yes_delete_it: 'Yes, delete it!',
+        cfg_title: 'System Configuration',
+        cfg_subtitle: 'Manage global application settings and defaults',
+        sub_sample_flow: 'Sample Flow',
+        sub_email: 'Email',
+        cfg_sample_heading: 'Sample Flow Configuration',
+        btn_save: 'Save',
+        cfg_suite_name: 'Test Suite Name',
+        cfg_target_url: 'Target URL',
+        cfg_steps_json: 'Execution Steps (JSON Array)',
+        cfg_steps_help: 'Format must be a valid JSON array of step objects.',
+        cfg_email_title: 'Email Notifications',
+        cfg_email_subtitle: 'SMTP server and email templates for access approval, rejection, and password reset',
+        btn_test_conn: 'Test Connection',
+        cfg_smtp_heading: 'SMTP Server',
+        cfg_smtp_host: 'SMTP Host',
+        cfg_smtp_port: 'SMTP Port',
+        cfg_smtp_user: 'SMTP User',
+        cfg_smtp_pass: 'SMTP Password',
+        ph_smtp_pass: 'Leave blank to keep current password',
+        cfg_from_name: 'From Name',
+        cfg_tpl_approve: 'Approval Email Template',
+        cfg_tpl_reject: 'Rejection Email Template',
+        cfg_tpl_reset: 'Password Reset Email Template',
+        cfg_subject: 'Subject',
+        cfg_body: 'Body',
+        cfg_vars_approve: 'Variables: {{name}}, {{email}}, {{password}}, {{url}}',
+        cfg_vars_reject: 'Variables: {{name}}, {{email}}, {{notes}}',
+        cfg_vars_reset: 'Variables: {{name}}, {{email}}, {{url}}',
+        sub_ak_mgmt: 'API Keys Management',
+        sub_ak_hits: 'Hit & Usage Activity Logs',
+        ak_title: 'Admin Developer API Keys',
+        ak_subtitle: 'Manage programmatic API keys for automated integrations and test execution',
+        btn_gen_key: '+ Generate New Key',
+        ak_new_title: 'New API Key Generated',
+        ak_new_desc: 'Please copy this key now. For your security, you will not be able to view it again.',
+        th_key_name: 'Key Name',
+        th_key_token: 'API Key Token',
+        th_usage_monthly: 'Usage (Monthly)',
+        th_created: 'Created',
+        th_last_used: 'Last Used',
+        loading_api_keys: 'Loading API keys...',
+        err_load_ak: 'Failed to load API keys: {err}',
+        empty_api_keys: 'No API keys generated yet. Click "+ Generate New Key" above.',
+        ak_never: 'Never',
+        ak_total: 'total',
+        ak_gen: 'gen',
+        ak_pass: 'pass',
+        ak_fail: 'fail',
+        ak_status_active: 'ACTIVE',
+        ak_status_revoked: 'REVOKED',
+        swal_gen_key_title: 'Generate New API Key',
+        swal_gen_key_lbl: 'API Key Name / Description',
+        swal_gen_key_ph: 'e.g. CI/CD Pipeline, Staging Automation',
+        swal_gen_key_btn: 'Generate Key',
+        swal_gen_key_empty: 'Please enter a name for this API key',
+        swal_gen_key_dup: 'An API key named "{name}" already exists. Please choose a unique name.',
+        swal_revoke_title: 'Revoke API Key?',
+        swal_revoke_text: 'Any automation script using this key will immediately stop working.',
+        swal_revoke_btn: 'Yes, Revoke Key',
+        swal_del_key_title: 'Delete Record?',
+        swal_del_key_text: 'Permanently remove this revoked key record?',
+        guide_title: 'Quick Integration Guide',
+        guide_subtitle: 'Pass your API key in the <code>X-API-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code> header.',
+        guide_snip_gen: 'Generate Playwright Test Script (POST /api/v1/generate-script)',
+        guide_snip_run: 'Execute Test Script on Server (POST /api/v1/run-test)',
+        stat_total_hits: 'Total Hits (Monthly)',
+        stat_period_default: '30-day reset window',
+        stat_period_window: '{days}-day reset window',
+        stat_code_gen: 'Code Generated',
+        stat_succ_runs: 'Successful Runs',
+        stat_passed_sub: 'Passed test executions',
+        stat_failed_hits: 'Failed Hits',
+        stat_failed_sub: 'Errors & test failures',
+        ak_logs_title: 'API Key Hit & Usage Activity Logs',
+        ak_logs_subtitle: 'Real-time log of programmatic API key calls, endpoints, status, and execution details',
+        loading_ak_logs: 'Loading API key hit logs...',
+        empty_ak_logs: 'No API key hit activity logs found in the current period.',
+        ak_log_generated: 'GENERATED',
+        ak_log_success: 'SUCCESS',
+        ak_log_failed: 'FAILED',
+        th_ak_name: 'API Key Name',
+        th_user: 'User',
+        th_endpoint: 'Endpoint',
+        adm_portal_tag: 'ADMIN PORTAL',
+        foot_built_by: 'Built by',
+        foot_crafted_by: 'Crafted by:'
+      },
+      id: {
+        adm_banner_tag: 'KONSOL ADMIN',
+        adm_banner_text: 'MANAJEMEN AKSES PENGGUNA TESTER LAB',
+        adm_subtitle: 'Konsol Manajemen',
+        btn_back_workspace: 'Kembali ke Workspace',
+        btn_signout: 'Keluar',
+        tab_users: 'Manajemen Pengguna',
+        tab_logs: 'Log Aktivitas',
+        tab_feedbacks: 'Masukan',
+        tab_config: 'Konfigurasi Sistem',
+        tab_apikeys: 'API Keys',
+        users_title: 'Permintaan Pendaftaran Pengguna',
+        users_subtitle: 'Tinjau, setujui, atau tolak permintaan akun baru untuk Tester Lab',
+        btn_refresh_data: 'Muat Ulang Data',
+        lbl_status: 'Status',
+        opt_all_statuses: 'Semua status',
+        opt_pending: 'Menunggu',
+        opt_approved: 'Disetujui',
+        opt_rejected: 'Ditolak',
+        lbl_user_or_email: 'Username atau Email',
+        ph_search_user: 'Cari username atau email...',
+        btn_reset: 'Reset',
+        lbl_username: 'Username',
+        lbl_email: 'Email',
+        lbl_role: 'Peran',
+        th_registered_at: 'Waktu Daftar',
+        th_actions: 'Aksi',
+        th_action: 'Aksi',
+        loading_users: 'Memuat akun pengguna...',
+        err_load_users: 'Gagal memuat akun: {err}',
+        empty_users: 'Belum ada akun pengguna.',
+        empty_users_filtered: 'Tidak ada akun pengguna yang sesuai filter.',
+        btn_approve: 'Setujui',
+        btn_reject: 'Tolak',
+        btn_delete: 'Hapus',
+        btn_revoke: 'Cabut',
+        btn_cancel: 'Batal',
+        btn_previous: 'Sebelumnya',
+        btn_next: 'Berikutnya',
+        page_of: 'Halaman {page} dari {total}',
+        snack_approved: 'Akun Disetujui',
+        snack_rejected: 'Akun Ditolak',
+        snack_failed: 'Aksi Gagal',
+        snack_failed_short: 'Gagal',
+        snack_error: 'Terjadi Kesalahan',
+        snack_copied: 'Disalin ke Clipboard',
+        snack_key_copied: 'API key berhasil disalin.',
+        snack_key_created: 'API Key Dibuat',
+        snack_key_created_msg: 'API key baru berhasil dibuat.',
+        snack_gen_failed: 'Gagal Membuat Key',
+        snack_revoked: 'Dicabut',
+        snack_revoked_msg: 'API Key telah dicabut.',
+        snack_deleted: 'Terhapus',
+        snack_deleted_key_msg: 'Catatan API Key dihapus.',
+        swal_del_user_title: 'Hapus Akun Pengguna?',
+        swal_del_user_text: 'Apakah Anda yakin ingin menghapus akun pengguna ini secara permanen?',
+        swal_yes_delete: 'Ya, Hapus',
+        logs_title: 'Log Aktivitas',
+        logs_subtitle: 'Aktivitas pengguna dan kejadian sistem terbaru',
+        btn_refresh_logs: 'Muat Ulang Log',
+        opt_all_actions: 'Semua aksi',
+        ph_filter_username: 'cth. qa_budi',
+        btn_apply_filter: 'Terapkan Filter',
+        th_timestamp: 'Waktu',
+        th_details: 'Detail',
+        loading_logs: 'Memuat log aktivitas...',
+        err_load_logs: 'Gagal memuat log: {err}',
+        empty_logs: 'Belum ada log aktivitas.',
+        empty_logs_filtered: 'Tidak ada log aktivitas yang sesuai filter.',
+        fb_title: 'Masukan Pengguna',
+        fb_subtitle: 'Tinjau masukan dan laporan bug dari pengguna',
+        btn_refresh_fb: 'Muat Ulang Masukan',
+        th_type: 'Jenis',
+        th_attached_file: 'File Lampiran',
+        loading_fb: 'Memuat masukan...',
+        err_load_fb: 'Gagal memuat masukan: {err}',
+        empty_fb: 'Belum ada masukan pengguna.',
+        fb_no_file: 'Tidak Ada File',
+        fb_view_file: 'Lihat File ↗',
+        err_auth_attach: 'Tidak dapat mengotorisasi tampilan lampiran.',
+        err_open_attach: 'Gagal membuka lampiran.',
+        swal_del_fb_title: 'Hapus Masukan?',
+        swal_del_fb_text: 'Tindakan ini tidak dapat dibatalkan.',
+        swal_yes_delete_it: 'Ya, Hapus',
+        cfg_title: 'Konfigurasi Sistem',
+        cfg_subtitle: 'Kelola pengaturan global dan nilai bawaan aplikasi',
+        sub_sample_flow: 'Contoh Alur',
+        sub_email: 'Email',
+        cfg_sample_heading: 'Konfigurasi Contoh Alur',
+        btn_save: 'Simpan',
+        cfg_suite_name: 'Nama Test Suite',
+        cfg_target_url: 'URL Target',
+        cfg_steps_json: 'Langkah Eksekusi (Array JSON)',
+        cfg_steps_help: 'Format harus berupa array JSON yang valid dari objek langkah.',
+        cfg_email_title: 'Notifikasi Email',
+        cfg_email_subtitle: 'Server SMTP dan template email untuk persetujuan, penolakan, dan reset password',
+        btn_test_conn: 'Uji Koneksi',
+        cfg_smtp_heading: 'Server SMTP',
+        cfg_smtp_host: 'Host SMTP',
+        cfg_smtp_port: 'Port SMTP',
+        cfg_smtp_user: 'User SMTP',
+        cfg_smtp_pass: 'Password SMTP',
+        ph_smtp_pass: 'Kosongkan untuk mempertahankan password saat ini',
+        cfg_from_name: 'Nama Pengirim',
+        cfg_tpl_approve: 'Template Email Persetujuan',
+        cfg_tpl_reject: 'Template Email Penolakan',
+        cfg_tpl_reset: 'Template Email Reset Password',
+        cfg_subject: 'Subjek',
+        cfg_body: 'Isi Email',
+        cfg_vars_approve: 'Variabel: {{name}}, {{email}}, {{password}}, {{url}}',
+        cfg_vars_reject: 'Variabel: {{name}}, {{email}}, {{notes}}',
+        cfg_vars_reset: 'Variabel: {{name}}, {{email}}, {{url}}',
+        sub_ak_mgmt: 'Manajemen API Key',
+        sub_ak_hits: 'Log Aktivitas Hit & Pemakaian',
+        ak_title: 'API Key Developer Admin',
+        ak_subtitle: 'Kelola API key terprogram untuk integrasi otomatis dan eksekusi test',
+        btn_gen_key: '+ Buat Key Baru',
+        ak_new_title: 'API Key Baru Berhasil Dibuat',
+        ak_new_desc: 'Harap salin key ini sekarang. Demi keamanan, Anda tidak akan dapat melihatnya lagi.',
+        th_key_name: 'Nama Key',
+        th_key_token: 'Token API Key',
+        th_usage_monthly: 'Pemakaian (Bulanan)',
+        th_created: 'Dibuat',
+        th_last_used: 'Terakhir Dipakai',
+        loading_api_keys: 'Memuat API key...',
+        err_load_ak: 'Gagal memuat API key: {err}',
+        empty_api_keys: 'Belum ada API key yang dibuat. Klik "+ Buat Key Baru" di atas.',
+        ak_never: 'Belum pernah',
+        ak_total: 'total',
+        ak_gen: 'buat',
+        ak_pass: 'lulus',
+        ak_fail: 'gagal',
+        ak_status_active: 'AKTIF',
+        ak_status_revoked: 'DICABUT',
+        swal_gen_key_title: 'Buat API Key Baru',
+        swal_gen_key_lbl: 'Nama / Deskripsi API Key',
+        swal_gen_key_ph: 'cth. Pipeline CI/CD, Otomasi Staging',
+        swal_gen_key_btn: 'Buat Key',
+        swal_gen_key_empty: 'Harap masukkan nama untuk API key ini',
+        swal_gen_key_dup: 'API key bernama "{name}" sudah ada. Gunakan nama yang unik.',
+        swal_revoke_title: 'Cabut API Key?',
+        swal_revoke_text: 'Semua skrip otomasi yang memakai key ini akan langsung berhenti bekerja.',
+        swal_revoke_btn: 'Ya, Cabut Key',
+        swal_del_key_title: 'Hapus Catatan?',
+        swal_del_key_text: 'Hapus permanen catatan key yang sudah dicabut ini?',
+        guide_title: 'Panduan Integrasi Cepat',
+        guide_subtitle: 'Kirim API key Anda di header <code>X-API-Key</code> atau <code>Authorization: Bearer &lt;key&gt;</code>.',
+        guide_snip_gen: 'Generate Skrip Test Playwright (POST /api/v1/generate-script)',
+        guide_snip_run: 'Jalankan Skrip Test di Server (POST /api/v1/run-test)',
+        stat_total_hits: 'Total Hit (Bulanan)',
+        stat_period_default: 'Siklus reset 30 hari',
+        stat_period_window: 'Siklus reset {days} hari',
+        stat_code_gen: 'Kode Dihasilkan',
+        stat_succ_runs: 'Eksekusi Berhasil',
+        stat_passed_sub: 'Eksekusi test yang lulus',
+        stat_failed_hits: 'Hit Gagal',
+        stat_failed_sub: 'Error & kegagalan test',
+        ak_logs_title: 'Log Aktivitas Hit & Pemakaian API Key',
+        ak_logs_subtitle: 'Log real-time pemanggilan API key terprogram, endpoint, status, dan detail eksekusi',
+        loading_ak_logs: 'Memuat log hit API key...',
+        empty_ak_logs: 'Belum ada log aktivitas hit API key pada periode ini.',
+        ak_log_generated: 'DIBUAT',
+        ak_log_success: 'BERHASIL',
+        ak_log_failed: 'GAGAL',
+        th_ak_name: 'Nama API Key',
+        th_user: 'Pengguna',
+        th_endpoint: 'Endpoint',
+        adm_portal_tag: 'PORTAL ADMIN',
+        foot_built_by: 'Dibangun oleh',
+        foot_crafted_by: 'Dibuat oleh:'
+      }
+    };
+
+    let currentAdminLang = 'en';
+    try {
+      const savedLang = localStorage.getItem('tester_lab_lang');
+      if (savedLang === 'id' || savedLang === 'en') currentAdminLang = savedLang;
+    } catch {}
+
+    function t(key, vars) {
+      const lang = ADMIN_I18N[currentAdminLang] ? currentAdminLang : 'en';
+      let text = (ADMIN_I18N[lang] && ADMIN_I18N[lang][key] !== undefined)
+        ? ADMIN_I18N[lang][key]
+        : (ADMIN_I18N.en[key] !== undefined ? ADMIN_I18N.en[key] : key);
+      if (vars && typeof text === 'string') {
+        for (const [k, v] of Object.entries(vars)) {
+          text = text.replaceAll('{' + k + '}', String(v));
+        }
+      }
+      return text;
+    }
+
+    window.setAdminLang = function(lang) {
+      currentAdminLang = (lang === 'id') ? 'id' : 'en';
+      try { localStorage.setItem('tester_lab_lang', currentAdminLang); } catch {}
+      document.documentElement.lang = currentAdminLang;
+      const dict = ADMIN_I18N[currentAdminLang];
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (!dict[key]) return;
+        const span = el.querySelector(':scope > span:not(.loader)');
+        if (span) span.textContent = dict[key];
+        else if (el.children.length === 0) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+        const key = el.getAttribute('data-i18n-html');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key]) el.setAttribute('placeholder', dict[key]);
+      });
+
+      const idBtn = document.getElementById('adminLangId');
+      const enBtn = document.getElementById('adminLangEn');
+      if (idBtn) {
+        idBtn.classList.toggle('active', currentAdminLang === 'id');
+        idBtn.setAttribute('aria-pressed', String(currentAdminLang === 'id'));
+      }
+      if (enBtn) {
+        enBtn.classList.toggle('active', currentAdminLang === 'en');
+        enBtn.setAttribute('aria-pressed', String(currentAdminLang === 'en'));
+      }
+
+      const noticeEl = document.getElementById('statPeriodNotice');
+      if (noticeEl) {
+        noticeEl.textContent = t('stat_period_window', { days: lastStatsPeriodDays });
+      }
+      if (usersLoaded) renderUsersTable();
+      if (logsLoaded) renderLogsTable();
+      if (feedbacksLoaded) renderFeedbacksTable();
+      if (apiKeysAdminLoaded) renderApiKeysAdminTable();
+      if (apiKeyLogsAdminData.loaded) renderApiKeyLogsAdminTable();
+    };
+
     initTheme();
+    window.setAdminLang(currentAdminLang);
     window.onload = verifyAdminAuth;
   </script>
 

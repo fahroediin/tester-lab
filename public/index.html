@@ -37,7 +37,7 @@
   <!-- Top Announcement Bar -->
   <div class="announcement-bar" id="topAnnouncementBar" style="display: none;">
     <span class="tag">TESTER LAB</span>
-    <span>NON-LLM HEURISTIC AUTOMATED PLAYWRIGHT TEST GENERATOR</span>
+    <span data-i18n="top_banner_text">NON-LLM HEURISTIC AUTOMATED PLAYWRIGHT TEST GENERATOR</span>
   </div>
 
   <header id="appHeader" style="display: none;">
@@ -45,7 +45,7 @@
       <img src="/favicon.svg" alt="Tester Lab" class="brand-logo" style="object-fit: contain;">
       <div>
         <div class="brand-title">Tester Lab</div>
-        <div class="brand-subtitle">Automated Test Generator & Heuristic Engine</div>
+        <div class="brand-subtitle" data-i18n="brand_subtitle">Automated Test Generator & Heuristic Engine</div>
       </div>
     </div>
     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -74,7 +74,7 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
         </svg>
-        <span>Feedback</span>
+        <span data-i18n="btn_feedback">Feedback</span>
       </button>
       <span class="badge-tag">Playwright Engine</span>
     </div>
@@ -129,12 +129,12 @@
         <form id="heroLoginForm" onsubmit="handleHeroLoginSubmit(event)">
           <div class="form-group" style="margin-bottom: 20px;">
             <label for="heroLoginUsername" data-i18n="label_username">USERNAME</label>
-            <input type="text" id="heroLoginUsername" autocomplete="username" required placeholder="Enter your username">
+            <input type="text" id="heroLoginUsername" autocomplete="username" required placeholder="Enter your username" data-i18n-placeholder="ph_username">
           </div>
           <div class="form-group" style="margin-bottom: 24px;">
             <label for="heroLoginPassword" data-i18n="label_password">PASSWORD</label>
             <div style="position: relative; width: 100%; display: flex; align-items: center;">
-              <input type="password" id="heroLoginPassword" autocomplete="current-password" required placeholder="Enter password" style="width: 100%; padding-right: 40px;">
+              <input type="password" id="heroLoginPassword" autocomplete="current-password" required placeholder="Enter password" data-i18n-placeholder="ph_password" style="width: 100%; padding-right: 40px;">
               <button type="button" onclick="togglePasswordVisibility('heroLoginPassword', this)" title="Show/Hide Password" aria-label="Show or hide password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate);">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -162,7 +162,7 @@
         <form id="heroRegisterForm" onsubmit="handleHeroRegisterSubmit(event)">
           <div class="form-group" style="margin-bottom: 20px;">
             <label for="heroRegUsername" data-i18n="label_username">USERNAME</label>
-            <input type="text" id="heroRegUsername" autocomplete="username" required placeholder="Choose a username">
+            <input type="text" id="heroRegUsername" autocomplete="username" required placeholder="Choose a username" data-i18n-placeholder="ph_reg_username">
           </div>
           <div class="form-group" style="margin-bottom: 20px;">
             <label for="heroRegEmail" data-i18n="label_email">EMAIL ADDRESS</label>
@@ -171,7 +171,7 @@
           <div class="form-group" style="margin-bottom: 24px;">
             <label for="heroRegPassword" data-i18n="label_password">PASSWORD</label>
             <div style="position: relative; width: 100%; display: flex; align-items: center;">
-              <input type="password" id="heroRegPassword" autocomplete="new-password" required placeholder="Minimum 6 characters" style="width: 100%; padding-right: 40px;">
+              <input type="password" id="heroRegPassword" autocomplete="new-password" required placeholder="Minimum 6 characters" data-i18n-placeholder="ph_reg_password" style="width: 100%; padding-right: 40px;">
               <button type="button" onclick="togglePasswordVisibility('heroRegPassword', this)" title="Show/Hide Password" aria-label="Show or hide password" style="position: absolute; right: 12px; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--slate);">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -204,13 +204,13 @@
       <!-- Left Column: Business Flow Builder -->
     <div class="card" id="scenarioBuilderCard" style="flex: 1; min-width: min(100%, 380px);">
       <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <div class="card-title">Scenario Builder</div>
+        <div class="card-title" data-i18n="builder_title">Scenario Builder</div>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <input type="file" id="importFileInput" accept=".ts,.js,.spec.ts,.spec.js,.json,.yaml,.yml,.groovy,.zip" style="display: none;" onchange="handleImportFile(event)">
-          <button type="button" class="btn-pill-outline btn-header-utility" onclick="document.getElementById('importFileInput').click()">
+          <button type="button" class="btn-pill-outline btn-header-utility" data-i18n="btn_import_file" onclick="document.getElementById('importFileInput').click()">
             Import File
           </button>
-          <button type="button" class="btn-pill-outline btn-header-utility" onclick="loadSampleScenario()">
+          <button type="button" class="btn-pill-outline btn-header-utility" data-i18n="btn_load_sample" onclick="loadSampleScenario()">
             Load Sample Flow
           </button>
         </div>
@@ -218,35 +218,35 @@
 
       <div class="grid-2">
         <div class="form-group" id="folderSelectGroup">
-          <label for="folderSelect">Project <span style="color: var(--coral);">*</span></label>
+          <label for="folderSelect"><span data-i18n="lbl_project">Project</span> <span style="color: var(--coral);">*</span></label>
           <div class="field-with-action">
             <select id="folderSelect" onchange="onProjectChange(); resetGeneratedState();">
-              <option value="">Select a project first...</option>
+              <option value="" data-i18n="opt_select_project_first">Select a project first...</option>
             </select>
-            <button type="button" class="btn-pill-outline" onclick="openCreateFolderModal()">+ New Project</button>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_new_project" onclick="openCreateFolderModal()">+ New Project</button>
           </div>
-          <p style="font-size: 12px; color: var(--slate); margin: 6px 0 0;">Project that groups your test suites.</p>
+          <p style="font-size: 12px; color: var(--slate); margin: 6px 0 0;" data-i18n="help_project">Project that groups your test suites.</p>
         </div>
 
         <div class="form-group" id="suiteSelectGroup">
-          <label for="suiteSelect">Test Suite <span style="color: var(--coral);">*</span></label>
+          <label for="suiteSelect"><span data-i18n="lbl_suite">Test Suite</span> <span style="color: var(--coral);">*</span></label>
           <div class="field-with-action">
             <select id="suiteSelect" onchange="resetGeneratedState()" disabled>
-              <option value="">Select a project first...</option>
+              <option value="" data-i18n="opt_select_project_first">Select a project first...</option>
             </select>
-            <button type="button" class="btn-pill-outline" id="btnNewSuite" onclick="openCreateSuiteModal()" disabled>+ New Suite</button>
+            <button type="button" class="btn-pill-outline" id="btnNewSuite" data-i18n="btn_new_suite" onclick="openCreateSuiteModal()" disabled>+ New Suite</button>
           </div>
-          <p style="font-size: 12px; color: var(--slate); margin: 6px 0 0;">Suite packaging related scenarios together.</p>
+          <p style="font-size: 12px; color: var(--slate); margin: 6px 0 0;" data-i18n="help_suite">Suite packaging related scenarios together.</p>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="form-group">
-          <label for="testSuite">Scenario Name <span style="color: var(--coral);">*</span></label>
-          <input type="text" id="testSuite" placeholder="e.g. User Login Flow" oninput="resetGeneratedState()">
+          <label for="testSuite"><span data-i18n="lbl_scenario_name">Scenario Name</span> <span style="color: var(--coral);">*</span></label>
+          <input type="text" id="testSuite" placeholder="e.g. User Login Flow" data-i18n-placeholder="ph_scenario_name" oninput="resetGeneratedState()">
         </div>
         <div class="form-group">
-          <label for="framework">Target Framework</label>
+          <label for="framework" data-i18n="lbl_target_framework">Target Framework</label>
           <select id="framework" onchange="onFrameworkChange(); resetGeneratedState();">
             <option value="playwright">Playwright</option>
             <option value="cypress">Cypress</option>
@@ -259,11 +259,11 @@
 
       <div class="grid-2">
         <div class="form-group">
-          <label for="targetUrl">Target Web Application URL</label>
+          <label for="targetUrl" data-i18n="lbl_target_url">Target Web Application URL</label>
           <input type="text" id="targetUrl" placeholder="https://example.com/login" oninput="resetGeneratedState()">
         </div>
         <div class="form-group">
-          <label for="language">Language / Syntax Format</label>
+          <label for="language" data-i18n="lbl_language_syntax">Language / Syntax Format</label>
           <select id="language" onchange="updateOutputLabels(); resetGeneratedState()">
             <option value="typescript">TypeScript (.spec.ts)</option>
             <option value="javascript">JavaScript (.spec.js)</option>
@@ -273,10 +273,10 @@
 
       <div class="steps-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--hairline); padding-top: 18px; margin-top: 4px; margin-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="font-family: var(--font-display); font-size: 18px; font-weight: 500;">Execution Steps</div>
+          <div style="font-family: var(--font-display); font-size: 18px; font-weight: 500;" data-i18n="exec_steps_title">Execution Steps</div>
           <div style="font-family: var(--font-mono); font-size: 11px; color: var(--slate);" id="stepCountBadge">0 STEPS</div>
         </div>
-        <button type="button" class="btn-pill-outline btn-record-accent" id="btnRecordSteps" onclick="openRecorderModal()" style="padding: 6px 14px; font-size: 12px;">
+        <button type="button" class="btn-pill-outline btn-record-accent" id="btnRecordSteps" data-i18n="btn_record_steps" onclick="openRecorderModal()" style="padding: 6px 14px; font-size: 12px;">
           Record Steps
         </button>
       </div>
@@ -287,7 +287,7 @@
 
       <!-- Add Step action directly under step list -->
       <div style="display: flex; margin-top: 4px;">
-        <button type="button" class="btn-pill-outline" id="btnAddStep" onclick="addStep()"
+        <button type="button" class="btn-pill-outline" id="btnAddStep" data-i18n="btn_add_step" onclick="addStep()"
           style="width: 100%; display: flex; align-items: center; justify-content: center; padding: 10px 16px;">
           + Add Step
         </button>
@@ -297,7 +297,7 @@
         style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; border-top: 1px solid var(--hairline); padding-top: 20px;">
         <label class="checkbox-group" for="dryRun">
           <input type="checkbox" id="dryRun" checked>
-          <span>Run Headless Dry-Run Verification</span>
+          <span data-i18n="lbl_dry_run">Run Headless Dry-Run Verification</span>
         </label>
         <button type="button" class="btn-primary" id="btnGenerate" data-i18n="btn_generate" onclick="generateScript()">
           <span class="loader" id="btnLoader"></span>
@@ -311,35 +311,36 @@
       <!-- Card 1: Output Spec & Matching -->
       <div class="card" id="outputSpecCard">
         <div class="card-header">
-          <div class="card-title">Output Spec & Matching</div>
+          <div class="card-title" data-i18n="output_spec_title">Output Spec & Matching</div>
           <div id="statusBadgeContainer"></div>
         </div>
 
         <div id="outputEmptyState" class="output-empty-state">
-          <p class="output-empty-lead">Configure your scenario and run generation to preview matched selectors, confidence scores, and Playwright output.</p>
+          <p class="output-empty-lead" data-i18n="output_empty_lead">Configure your scenario and run generation to preview matched selectors, confidence scores, and Playwright output.</p>
           <ol class="output-guide-steps">
-            <li><span class="guide-num">1</span><span>Choose a <strong>Project</strong> and <strong>Test Suite</strong> in Scenario Builder.</span></li>
-            <li><span class="guide-num">2</span><span>Add steps manually, import a scenario file, or click <strong>Record Steps</strong>.</span></li>
-            <li><span class="guide-num">3</span><span>Click <strong>Generate Script</strong> to inspect locator scores and runnable test code.</span></li>
+            <li><span class="guide-num">1</span><span data-i18n-html="output_guide_1">Choose a <strong>Project</strong> and <strong>Test Suite</strong> in Scenario Builder.</span></li>
+            <li><span class="guide-num">2</span><span data-i18n-html="output_guide_2">Add steps manually, import a scenario file, or click <strong>Record Steps</strong>.</span></li>
+            <li><span class="guide-num">3</span><span data-i18n-html="output_guide_3">Click <strong>Generate Script</strong> to inspect locator scores and runnable test code.</span></li>
           </ol>
         </div>
 
         <div id="summarySection" style="display: none;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <div
+              data-i18n="matching_strategy_lbl"
               style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.28px; color: var(--slate);">
               Matching Strategy & Scores:
             </div>
-            <button class="btn-pill-outline" id="btnToggleTable" onclick="toggleSummaryTable()" style="font-size: 11px; padding: 4px 10px; min-height: unset; height: auto;">Collapse</button>
+            <button class="btn-pill-outline" id="btnToggleTable" data-i18n="btn_collapse" onclick="toggleSummaryTable()" style="font-size: 11px; padding: 4px 10px; min-height: unset; height: auto;">Collapse</button>
           </div>
           <div id="summaryTableContainer">
           <table class="summary-table">
             <thead>
               <tr>
-                <th>Step</th>
-                <th>Action</th>
-                <th>Matched Selector</th>
-                <th>Score</th>
+                <th data-i18n="th_step">Step</th>
+                <th data-i18n="th_action">Action</th>
+                <th data-i18n="th_matched_selector">Matched Selector</th>
+                <th data-i18n="th_score">Score</th>
               </tr>
             </thead>
             <tbody id="summaryTableBody"></tbody>
@@ -360,9 +361,9 @@
               <option value="yaml">Flow (.yaml)</option>
               <option value="json">Flow (.json)</option>
             </select>
-            <button class="btn-pill-outline" id="btnCopyCode" onclick="copyCode()" disabled>Copy</button>
-            <button class="btn-pill-outline" id="btnDownloadCode" onclick="downloadCode()" disabled>Download</button>
-            <button class="btn-pill-outline" id="btnToggleCode" onclick="toggleCodeContainer()">Collapse</button>
+            <button class="btn-pill-outline" id="btnCopyCode" data-i18n="btn_copy" onclick="copyCode()" disabled>Copy</button>
+            <button class="btn-pill-outline" id="btnDownloadCode" data-i18n="btn_download" onclick="downloadCode()" disabled>Download</button>
+            <button class="btn-pill-outline" id="btnToggleCode" data-i18n="btn_collapse" onclick="toggleCodeContainer()">Collapse</button>
           </div>
         </div>
 
@@ -389,15 +390,15 @@
       <!-- Card 3: CLI Terminal Output -->
       <div class="card" id="cliTerminalCard">
         <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
-          <div style="font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2px; color: var(--primary); margin: 0;">
+          <div data-i18n="terminal_card_title" style="font-family: var(--font-mono); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.2px; color: var(--primary); margin: 0;">
             Built-in Terminal Console
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <select id="runMode" aria-label="Test execution mode" style="padding: 6px 12px; font-size: 12px; height: 32px; width: auto;">
-              <option value="headless">Headless Mode</option>
-              <option value="headed">Headed Mode (Visual Browser)</option>
+              <option value="headless" data-i18n="opt_headless">Headless Mode</option>
+              <option value="headed" data-i18n="opt_headed">Headed Mode (Visual Browser)</option>
             </select>
-            <button class="btn-pill-primary" id="btnRunTest" onclick="runGeneratedTest()" style="padding: 6px 14px; font-size: 12px; height: 32px;" disabled>
+            <button class="btn-pill-primary" id="btnRunTest" data-i18n="btn_run_now" onclick="runGeneratedTest()" style="padding: 6px 14px; font-size: 12px; height: 32px;" disabled>
               Run Script Now
             </button>
           </div>
@@ -410,13 +411,13 @@
               <div class="console-dot dot-yellow"></div>
               <div class="console-dot dot-green"></div>
             </div>
-            <div class="console-title" id="terminalTitle">CLI Terminal Output</div>
+            <div class="console-title" id="terminalTitle" data-i18n="terminal_output_title">CLI Terminal Output</div>
           </div>
           <div class="code-preview" id="terminalOutput" style="color: #34d399; font-family: var(--font-mono); min-height: 160px; max-height: 300px;">// Terminal ready. Click 'Run Script Now' to execute the generated Playwright test script directly in the terminal...</div>
         </div>
 
         <div id="videoContainer" style="display: none; margin-top: 12px;">
-          <div id="videoPlayerLabel" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.2px; color: var(--body-muted);">Visual Browser Execution Recording Video:</div>
+          <div id="videoPlayerLabel" data-i18n="video_player_label" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.2px; color: var(--body-muted);">Visual Browser Execution Recording Video:</div>
           <video id="videoPlayer" aria-labelledby="videoPlayerLabel" controls style="width: 100%; border-radius: 8px; border: 1px solid var(--hairline); margin-top: 6px; background: #000; max-height: 360px;"></video>
         </div>
       </div>
@@ -427,16 +428,16 @@
     <div id="tabHistory" role="tabpanel" aria-labelledby="navHistory" style="display: none; width: 100%;">
       <div class="card" style="width: 100%;">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-          <div class="card-title" style="white-space: nowrap;">My Flow History</div>
+          <div class="card-title" data-i18n="hist_card_title" style="white-space: nowrap;">My Flow History</div>
           <div class="history-toolbar-actions" style="display: flex; gap: 12px; flex: 1; justify-content: flex-end; flex-wrap: wrap;">
-            <input type="text" id="historySearchInput" placeholder="Search history..." style="max-width: 250px; font-size: 13px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2); color: var(--text-main);" oninput="handleHistorySearch(event)" />
-            <button class="btn-pill-outline" onclick="loadHistory()">Refresh</button>
+            <input type="text" id="historySearchInput" placeholder="Search history..." data-i18n-placeholder="ph_search_history" style="max-width: 250px; font-size: 13px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2); color: var(--text-main);" oninput="handleHistorySearch(event)" />
+            <button class="btn-pill-outline" data-i18n="btn_refresh" onclick="loadHistory()">Refresh</button>
           </div>
         </div>
 
         <!-- Project & Suite Tree -->
         <div id="folderTree" style="margin-bottom: 16px; border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden;">
-          <div style="padding: 20px; text-align: center; color: var(--slate); font-size: 13px;">Loading projects & suites...</div>
+          <div style="padding: 20px; text-align: center; color: var(--slate); font-size: 13px;" data-i18n="loading_projects_tree">Loading projects & suites...</div>
         </div>
 
         <!-- Bulk action toolbar: shown only when at least one row is selected -->
@@ -454,16 +455,16 @@
             <thead>
               <tr>
                 <th style="width: 36px; text-align: center;"><input type="checkbox" id="historySelectAll" onclick="toggleHistorySelectAll(this.checked)" title="Select all on this page" aria-label="Select all on this page" style="cursor: pointer;" /></th>
-                <th style="width: 160px; cursor: pointer; user-select: none;" onclick="handleHistorySort('timestamp')">Date & Time <span id="sort-icon-timestamp">↓</span></th>
-                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('testSuite')">Scenario Name <span id="sort-icon-testSuite"></span></th>
-                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('targetUrl')">Target URL <span id="sort-icon-targetUrl"></span></th>
-                <th style="width: 100px; text-align: center; cursor: pointer; user-select: none;" onclick="handleHistorySort('status')">Status <span id="sort-icon-status"></span></th>
-                <th style="width: 140px; text-align: center;">Action</th>
+                <th style="width: 160px; cursor: pointer; user-select: none;" onclick="handleHistorySort('timestamp')"><span data-i18n="th_datetime">Date & Time</span> <span id="sort-icon-timestamp">↓</span></th>
+                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('testSuite')"><span data-i18n="th_scenario_name">Scenario Name</span> <span id="sort-icon-testSuite"></span></th>
+                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('targetUrl')"><span data-i18n="th_target_url">Target URL</span> <span id="sort-icon-targetUrl"></span></th>
+                <th style="width: 100px; text-align: center; cursor: pointer; user-select: none;" onclick="handleHistorySort('status')"><span data-i18n="th_status">Status</span> <span id="sort-icon-status"></span></th>
+                <th style="width: 140px; text-align: center;" data-i18n="th_action">Action</th>
               </tr>
             </thead>
             <tbody id="historyTableBody">
               <tr>
-                <td colspan="6" style="text-align: center; color: var(--slate); padding: 32px 0;">Loading history...</td>
+                <td colspan="6" style="text-align: center; color: var(--slate); padding: 32px 0;" data-i18n="loading_history">Loading history...</td>
               </tr>
             </tbody>
           </table>
@@ -473,8 +474,8 @@
         <div id="historyPagination" style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
           <div style="font-size: 13px; color: var(--slate);" id="historyPageInfo">Showing 0 to 0 of 0 entries</div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn-pill-outline" id="btnHistoryPrev" onclick="changeHistoryPage(-1)" disabled style="padding: 4px 12px;">Previous</button>
-            <button class="btn-pill-outline" id="btnHistoryNext" onclick="changeHistoryPage(1)" disabled style="padding: 4px 12px;">Next</button>
+            <button class="btn-pill-outline" id="btnHistoryPrev" data-i18n="btn_previous" onclick="changeHistoryPage(-1)" disabled style="padding: 4px 12px;">Previous</button>
+            <button class="btn-pill-outline" id="btnHistoryNext" data-i18n="btn_next" onclick="changeHistoryPage(1)" disabled style="padding: 4px 12px;">Next</button>
           </div>
         </div>
       </div>
@@ -485,22 +486,22 @@
       <div class="card" style="width: 100%;">
         <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
           <div>
-            <div class="card-title">Developer API Keys</div>
-            <div style="font-size: 13px; color: var(--body-muted); margin-top: 4px;">
+            <div class="card-title" data-i18n="ak_title">Developer API Keys</div>
+            <div style="font-size: 13px; color: var(--body-muted); margin-top: 4px;" data-i18n="ak_subtitle">
               Manage programmatic API keys to integrate Tester Lab into CI/CD pipelines, CLI, or automation workflows.
             </div>
           </div>
-          <button type="button" class="btn-pill-outline" onclick="promptCreateApiKey()">
+          <button type="button" class="btn-pill-outline" data-i18n="btn_gen_key" onclick="promptCreateApiKey()">
             + Generate New Key
           </button>
         </div>
 
         <!-- Newly Generated Key Alert Box -->
         <div id="newKeyBanner" style="display: none; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--deep-green); padding: 16px; border-radius: 8px; margin: 16px 0;">
-          <div style="font-weight: 600; color: var(--deep-green); font-size: 13px; margin-bottom: 6px;">
+          <div style="font-weight: 600; color: var(--deep-green); font-size: 13px; margin-bottom: 6px;" data-i18n="ak_new_banner_title">
             New API Key Generated
           </div>
-          <div style="font-size: 12px; color: var(--ink); margin-bottom: 8px;">
+          <div style="font-size: 12px; color: var(--ink); margin-bottom: 8px;" data-i18n="ak_new_banner_desc">
             Please copy this key now. For your security, you will not be able to view it again.
           </div>
           <div style="display: flex; gap: 8px; align-items: center;">
@@ -519,17 +520,17 @@
           <table class="summary-table" style="width: 100%;">
             <thead>
               <tr>
-                <th>Key Name</th>
-                <th>API Key Token</th>
-                <th>Usage (Monthly)</th>
-                <th>Created</th>
-                <th>Last Used</th>
-                <th>Status</th>
-                <th>Action</th>
+                <th data-i18n="th_key_name">Key Name</th>
+                <th data-i18n="th_key_token">API Key Token</th>
+                <th data-i18n="th_usage_monthly">Usage (Monthly)</th>
+                <th data-i18n="th_created">Created</th>
+                <th data-i18n="th_last_used">Last Used</th>
+                <th data-i18n="th_status">Status</th>
+                <th data-i18n="th_action">Action</th>
               </tr>
             </thead>
             <tbody id="apiKeyTableBody">
-              <tr><td colspan="7" style="text-align: center; color: var(--slate); padding: 32px 0;">Loading API keys...</td></tr>
+              <tr><td colspan="7" style="text-align: center; color: var(--slate); padding: 32px 0;" data-i18n="loading_api_keys">Loading API keys...</td></tr>
             </tbody>
           </table>
         </div>
@@ -538,8 +539,8 @@
       <!-- Quick Integration Guide Card -->
       <div class="card" style="width: 100%;">
         <div class="card-header">
-          <div class="card-title">Quick Integration Guide</div>
-          <div style="font-size: 12px; color: var(--body-muted); margin-top: 4px;">
+          <div class="card-title" data-i18n="guide_title">Quick Integration Guide</div>
+          <div style="font-size: 12px; color: var(--body-muted); margin-top: 4px;" data-i18n-html="guide_subtitle">
             Pass your API key in the <code>X-API-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code> header.
           </div>
         </div>
@@ -547,7 +548,7 @@
         <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
           <div style="background: var(--surface-2); border-radius: 8px; padding: 14px; border: 1px solid var(--hairline);">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px;">
-              <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);">Generate Playwright Test Script (POST /api/v1/generate-script)</div>
+              <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);" data-i18n="guide_snip_gen">Generate Playwright Test Script (POST /api/v1/generate-script)</div>
               <button type="button" class="btn-icon" onclick="copySnippetCode('snippetGenerateScript')" title="Copy Code Snippet" aria-label="Copy Code Snippet">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -589,7 +590,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
           <div style="background: var(--surface-2); border-radius: 8px; padding: 14px; border: 1px solid var(--hairline);">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px;">
-              <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);">Execute Test Script on Server (POST /api/v1/run-test)</div>
+              <div style="font-size: 12px; font-weight: 600; color: var(--body-muted);" data-i18n="guide_snip_run">Execute Test Script on Server (POST /api/v1/run-test)</div>
               <button type="button" class="btn-icon" onclick="copySnippetCode('snippetRunTest')" title="Copy Code Snippet" aria-label="Copy Code Snippet">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -617,32 +618,32 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
   <div class="modal-overlay" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle" style="display: none; z-index: 9999;">
     <div class="modal-card" style="max-width: 520px; width: 95%;">
       <div class="modal-header">
-        <h3 id="feedbackModalTitle">Submit Feedback</h3>
+        <h3 id="feedbackModalTitle" data-i18n="modal_fb_title">Submit Feedback</h3>
         <button type="button" class="modal-close" onclick="closeFeedbackModal()" aria-label="Close Submit Feedback dialog">&times;</button>
       </div>
       <div style="margin-top: 16px;">
         <div class="form-group">
-          <label for="feedbackType">Feedback Type <span style="color:red">*</span></label>
+          <label for="feedbackType"><span data-i18n="modal_fb_type">Feedback Type</span> <span style="color:red">*</span></label>
           <select id="feedbackType" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink);">
-            <option value="Functional">Functional (Bug / Logic Error)</option>
-            <option value="Defect">Defect (Crash / Error Page)</option>
-            <option value="Cosmetic">Cosmetic (UI / Design Issue)</option>
+            <option value="Functional" data-i18n="fb_opt_functional">Functional (Bug / Logic Error)</option>
+            <option value="Defect" data-i18n="fb_opt_defect">Defect (Crash / Error Page)</option>
+            <option value="Cosmetic" data-i18n="fb_opt_cosmetic">Cosmetic (UI / Design Issue)</option>
           </select>
         </div>
         <div class="form-group" style="margin-top: 14px;">
-          <label for="feedbackDetails">Information Details <span style="color:red">*</span></label>
-          <textarea id="feedbackDetails" rows="4" placeholder="Describe the issue or suggestion..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink); resize: vertical;"></textarea>
+          <label for="feedbackDetails"><span data-i18n="modal_fb_details">Information Details</span> <span style="color:red">*</span></label>
+          <textarea id="feedbackDetails" rows="4" placeholder="Describe the issue or suggestion..." data-i18n-placeholder="ph_fb_details" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink); resize: vertical;"></textarea>
         </div>
         <div class="form-group" style="margin-top: 14px;">
-          <label for="feedbackAttachment">Attach File (Optional)</label>
-          <div style="font-size: 11px; color: var(--body-muted); margin-bottom: 6px;">Accepted formats: .png, .jpg, .jpeg, .bmp. Max size: 5MB</div>
+          <label for="feedbackAttachment" data-i18n="modal_fb_attach">Attach File (Optional)</label>
+          <div style="font-size: 11px; color: var(--body-muted); margin-bottom: 6px;" data-i18n="modal_fb_formats">Accepted formats: .png, .jpg, .jpeg, .bmp. Max size: 5MB</div>
           <input type="file" id="feedbackAttachment" class="file-input-styled" accept=".png, .jpg, .jpeg, .bmp">
         </div>
         <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 10px;">
-          <button type="button" class="btn-pill-outline" onclick="closeFeedbackModal()">Cancel</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeFeedbackModal()">Cancel</button>
           <button type="button" class="btn-pill-primary" id="btnSubmitFeedback" onclick="submitFeedback()">
             <span class="loader" id="feedbackLoader" style="display: none;"></span>
-            <span>Submit</span>
+            <span data-i18n="btn_submit">Submit</span>
           </button>
         </div>
       </div>
@@ -656,8 +657,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
       <!-- Recorder Modal Header -->
       <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--hairline); padding-bottom: 14px; margin-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <h3 id="recorderModalTitle" style="margin: 0; font-size: 16px; font-weight: 600;">Interactive Step Recorder</h3>
-          <span style="font-family: var(--font-mono); font-size: 11px; background: rgba(0, 91, 191, 0.1); color: var(--action-blue); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--hairline);">
+          <h3 id="recorderModalTitle" data-i18n="modal_rec_title" style="margin: 0; font-size: 16px; font-weight: 600;">Interactive Step Recorder</h3>
+          <span data-i18n="modal_rec_active" style="font-family: var(--font-mono); font-size: 11px; background: rgba(0, 91, 191, 0.1); color: var(--action-blue); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--hairline);">
             Recording Active
           </span>
           <span id="recorderLiveStepCount" style="font-family: var(--font-mono); font-size: 12px; color: var(--body-muted);">
@@ -665,10 +666,10 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
           </span>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
-          <button type="button" class="btn-pill-outline" onclick="closeRecorderModal()" style="padding: 6px 14px; font-size: 12px;">
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeRecorderModal()" style="padding: 6px 14px; font-size: 12px;">
             Cancel
           </button>
-          <button type="button" class="btn-primary" onclick="applyRecordedSteps()" style="padding: 6px 16px; font-size: 12px; min-height: unset; height: auto;">
+          <button type="button" class="btn-primary" data-i18n="btn_apply_steps" onclick="applyRecordedSteps()" style="padding: 6px 16px; font-size: 12px; min-height: unset; height: auto;">
             Apply Recorded Steps
           </button>
         </div>
@@ -676,8 +677,8 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
       <!-- Live Recorded Steps Feed Preview Bar -->
       <div id="recorderLiveFeed" style="background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--body-muted); display: flex; align-items: center; justify-content: space-between; overflow-x: auto;">
-        <span id="recorderLatestStepText">Ready. Interact with the target page below to capture test steps automatically.</span>
-        <button type="button" onclick="clearRecordedSteps()" style="background: none; border: none; color: var(--coral); cursor: pointer; font-size: 11px; text-decoration: underline; padding: 0 4px;">Clear</button>
+        <span id="recorderLatestStepText" data-i18n="rec_ready">Ready. Interact with the target page below to capture test steps automatically.</span>
+        <button type="button" data-i18n="btn_clear" onclick="clearRecordedSteps()" style="background: none; border: none; color: var(--coral); cursor: pointer; font-size: 11px; text-decoration: underline; padding: 0 4px;">Clear</button>
       </div>
 
       <!-- Embedded Iframe Container -->
@@ -692,21 +693,21 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
   <div class="modal-overlay" id="createFolderModal" role="dialog" aria-modal="true" aria-labelledby="createFolderModalTitle" style="display: none; z-index: 2100;">
     <div class="modal-card" style="max-width: 440px; width: 92%;">
       <div class="modal-header">
-        <h3 id="createFolderModalTitle">New Project</h3>
+        <h3 id="createFolderModalTitle" data-i18n="modal_proj_title">New Project</h3>
         <button type="button" class="modal-close" onclick="closeCreateFolderModal()" aria-label="Close New Project dialog">&times;</button>
       </div>
       <form onsubmit="submitCreateFolder(event)" style="margin-top: 16px;">
         <div class="form-group" style="margin-bottom: 16px;">
-          <label for="newFolderName">Project Name <span style="color: var(--coral);">*</span></label>
-          <input type="text" id="newFolderName" placeholder="e.g. Core Banking System" maxlength="120" required>
+          <label for="newFolderName"><span data-i18n="lbl_proj_name">Project Name</span> <span style="color: var(--coral);">*</span></label>
+          <input type="text" id="newFolderName" placeholder="e.g. Core Banking System" data-i18n-placeholder="ph_proj_name" maxlength="120" required>
         </div>
         <div class="form-group" style="margin-bottom: 20px;">
-          <label for="newFolderDesc">Description (optional)</label>
-          <input type="text" id="newFolderDesc" placeholder="Short description of this project" maxlength="500">
+          <label for="newFolderDesc" data-i18n="lbl_desc_opt">Description (optional)</label>
+          <input type="text" id="newFolderDesc" placeholder="Short description of this project" data-i18n-placeholder="ph_proj_desc" maxlength="500">
         </div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
-          <button type="button" class="btn-pill-outline" onclick="closeCreateFolderModal()">Cancel</button>
-          <button type="submit" class="btn-pill-primary" id="btnSubmitFolder">Create Project</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeCreateFolderModal()">Cancel</button>
+          <button type="submit" class="btn-pill-primary" id="btnSubmitFolder" data-i18n="btn_create_proj">Create Project</button>
         </div>
       </form>
     </div>
@@ -716,25 +717,25 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
   <div class="modal-overlay" id="createSuiteModal" role="dialog" aria-modal="true" aria-labelledby="createSuiteModalTitle" style="display: none; z-index: 2100;">
     <div class="modal-card" style="max-width: 440px; width: 92%;">
       <div class="modal-header">
-        <h3 id="createSuiteModalTitle">New Test Suite</h3>
+        <h3 id="createSuiteModalTitle" data-i18n="modal_suite_title">New Test Suite</h3>
         <button type="button" class="modal-close" onclick="closeCreateSuiteModal()" aria-label="Close New Test Suite dialog">&times;</button>
       </div>
       <form onsubmit="submitCreateSuite(event)" style="margin-top: 16px;">
         <div class="form-group" style="margin-bottom: 14px;">
-          <span id="modalTargetProjectLabel" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--body-muted); letter-spacing: 0.2px; text-transform: uppercase;">Project</span>
+          <span id="modalTargetProjectLabel" data-i18n="lbl_project" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--body-muted); letter-spacing: 0.2px; text-transform: uppercase;">Project</span>
           <div id="modalTargetProjectName" role="textbox" aria-readonly="true" aria-labelledby="modalTargetProjectLabel" style="padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius); font-weight: 500; color: var(--ink); border: 1px solid var(--hairline); font-size: 13px;">-</div>
         </div>
         <div class="form-group" style="margin-bottom: 16px;">
-          <label for="newSuiteName">Suite Name <span style="color: var(--coral);">*</span></label>
-          <input type="text" id="newSuiteName" placeholder="e.g. User Authentication & Security" maxlength="120" required>
+          <label for="newSuiteName"><span data-i18n="lbl_suite_name">Suite Name</span> <span style="color: var(--coral);">*</span></label>
+          <input type="text" id="newSuiteName" placeholder="e.g. User Authentication & Security" data-i18n-placeholder="ph_suite_name" maxlength="120" required>
         </div>
         <div class="form-group" style="margin-bottom: 20px;">
-          <label for="newSuiteDesc">Description (optional)</label>
-          <input type="text" id="newSuiteDesc" placeholder="Short description of this suite" maxlength="500">
+          <label for="newSuiteDesc" data-i18n="lbl_desc_opt">Description (optional)</label>
+          <input type="text" id="newSuiteDesc" placeholder="Short description of this suite" data-i18n-placeholder="ph_suite_desc" maxlength="500">
         </div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
-          <button type="button" class="btn-pill-outline" onclick="closeCreateSuiteModal()">Cancel</button>
-          <button type="submit" class="btn-pill-primary" id="btnSubmitSuite">Create Suite</button>
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeCreateSuiteModal()">Cancel</button>
+          <button type="submit" class="btn-pill-primary" id="btnSubmitSuite" data-i18n="btn_create_suite">Create Suite</button>
         </div>
       </form>
     </div>
@@ -744,25 +745,25 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
   <div class="modal-overlay" id="historyDetailModal" role="dialog" aria-modal="true" aria-labelledby="historyDetailModalTitle" style="display: none; z-index: 2000;">
     <div class="modal-card" style="max-width: 900px; width: 95%; max-height: 90vh; overflow-y: auto;">
       <div class="modal-header">
-        <h3 id="historyDetailModalTitle">Flow History Details</h3>
+        <h3 id="historyDetailModalTitle" data-i18n="modal_hist_title">Flow History Details</h3>
         <button type="button" class="modal-close" onclick="closeHistoryModal()" aria-label="Close Flow History Details dialog">&times;</button>
       </div>
       
       <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 16px;">
         <!-- Video Section -->
         <div id="historyVideoSection" style="display: none;">
-          <div id="historyVideoLabel" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate);">Execution Recording</div>
+          <div id="historyVideoLabel" data-i18n="modal_hist_video" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate);">Execution Recording</div>
           <video id="historyVideoPlayer" aria-labelledby="historyVideoLabel" controls style="width: 100%; border-radius: 8px; border: 1px solid var(--hairline); background: #000; max-height: 400px; margin-top: 4px;"></video>
         </div>
 
         <!-- Details Grid -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--hairline);">
-          <div><span style="color: var(--slate); font-size: 12px;">Test Suite:</span> <b id="histSuite"></b></div>
-          <div><span style="color: var(--slate); font-size: 12px;">Target URL:</span> <b id="histUrl"></b></div>
-          <div><span style="color: var(--slate); font-size: 12px;">Date:</span> <b id="histDate"></b></div>
+          <div><span data-i18n="hist_lbl_suite" style="color: var(--slate); font-size: 12px;">Test Suite:</span> <b id="histSuite"></b></div>
+          <div><span data-i18n="hist_lbl_url" style="color: var(--slate); font-size: 12px;">Target URL:</span> <b id="histUrl"></b></div>
+          <div><span data-i18n="hist_lbl_date" style="color: var(--slate); font-size: 12px;">Date:</span> <b id="histDate"></b></div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div><span style="color: var(--slate); font-size: 12px;">Status:</span> <b id="histStatus"></b></div>
-            <button class="btn-primary" onclick="loadHistoryToBuilder()" style="padding: 6px 12px; font-size: 12px; min-height: unset; height: auto;">Load to Builder</button>
+            <div><span data-i18n="hist_lbl_status" style="color: var(--slate); font-size: 12px;">Status:</span> <b id="histStatus"></b></div>
+            <button class="btn-primary" data-i18n="btn_load_builder" onclick="loadHistoryToBuilder()" style="padding: 6px 12px; font-size: 12px; min-height: unset; height: auto;">Load to Builder</button>
           </div>
         </div>
 
@@ -774,28 +775,28 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
               <div class="console-dot dot-yellow"></div>
               <div class="console-dot dot-green"></div>
             </div>
-            <div class="console-title">Generated Code</div>
+            <div class="console-title" data-i18n="hist_gen_code">Generated Code</div>
             <div style="margin-left: auto; display: flex; gap: 8px;">
-              <button id="histEditBtn" class="btn-pill-outline" onclick="startEditHistCode()" style="padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Edit</button>
-              <button id="histSaveBtn" class="btn-primary" onclick="saveHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Save</button>
-              <button id="histCancelBtn" class="btn-pill-outline" onclick="cancelEditHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Cancel</button>
+              <button id="histEditBtn" class="btn-pill-outline" data-i18n="btn_edit" onclick="startEditHistCode()" style="padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Edit</button>
+              <button id="histSaveBtn" class="btn-primary" data-i18n="btn_save" onclick="saveHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Save</button>
+              <button id="histCancelBtn" class="btn-pill-outline" data-i18n="btn_cancel" onclick="cancelEditHistCode()" style="display: none; padding: 3px 10px; font-size: 11px; min-height: unset; height: auto;">Cancel</button>
             </div>
           </div>
           <div class="code-preview" id="histCode" style="max-height: 300px; overflow-y: auto;"></div>
-          <div id="histEditHint" style="display: none; padding: 6px 10px; font-size: 11px; color: var(--slate); font-family: var(--font-mono);">Editing script. Save overwrites this scenario and resets its status to GENERATED so Run Suite uses the new version.</div>
+          <div id="histEditHint" data-i18n="hist_edit_hint" style="display: none; padding: 6px 10px; font-size: 11px; color: var(--slate); font-family: var(--font-mono);">Editing script. Save overwrites this scenario and resets its status to GENERATED so Run Suite uses the new version.</div>
         </div>
 
         <!-- Steps Section -->
         <div>
-          <div id="histStepsLabel" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; display: block;">Resolved Steps & Matching Scores</div>
+          <div id="histStepsLabel" data-i18n="hist_steps_lbl" style="font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; display: block;">Resolved Steps & Matching Scores</div>
           <div id="histStepsContainer" style="overflow-x: auto; max-height: 300px; overflow-y: auto;">
             <table class="summary-table" style="width: 100%;">
               <thead>
                 <tr>
-                  <th>Step</th>
-                  <th>Action</th>
-                  <th>Matched Selector</th>
-                  <th>Score</th>
+                  <th data-i18n="th_step">Step</th>
+                  <th data-i18n="th_action">Action</th>
+                  <th data-i18n="th_matched_selector">Matched Selector</th>
+                  <th data-i18n="th_score">Score</th>
                 </tr>
               </thead>
               <tbody id="histStepsBody"></tbody>
@@ -809,7 +810,7 @@ curl -X POST "https://tester-lab.mibot.my.id/api/v1/generate-script" \
 
   <footer>
     <div>&copy; 2026 TESTER LAB</div>
-    <div>Crafted by: Fahrudin</div>
+    <div><span data-i18n="foot_crafted_by">Crafted by:</span> Fahrudin</div>
   </footer>
 
   <script src="/js/app.js"></script>

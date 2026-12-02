@@ -196,7 +196,7 @@ async function loadFolders() {
     if (!data.success) return;
     userFolders = data.projects || data.folders || [];
     userProjects = userFolders;
-    select.innerHTML = '<option value="">Select a project first...</option>' +
+    select.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>' +
       userFolders.map(f =>
         '<option value="' + f.id + '">' + escapeHtml(f.name) + ' (' + (f.scenarioCount || 0) + ')</option>'
       ).join('');
@@ -219,7 +219,7 @@ async function onProjectChange() {
   if (!projectId) {
     suiteSelect.disabled = true;
     if (btnNewSuite) btnNewSuite.disabled = true;
-    suiteSelect.innerHTML = '<option value="">Select a project first...</option>';
+    suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>';
     currentProjectSuites = [];
     return;
   }
@@ -233,20 +233,20 @@ async function loadSuites(projectId, preselectedSuiteId) {
   const suiteSelect = document.getElementById('suiteSelect');
   if (!suiteSelect) return;
   const previous = preselectedSuiteId || suiteSelect.value;
-  suiteSelect.innerHTML = '<option value="">Loading suites...</option>';
+  suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_loading_suites')) + '</option>';
   try {
     const res = await fetch('/api/v1/suites?projectId=' + encodeURIComponent(projectId), { headers: getAuthHeaders() });
     const data = await res.json();
     if (!data.success) {
-      suiteSelect.innerHTML = '<option value="">Failed to load suites</option>';
+      suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
       return;
     }
     currentProjectSuites = data.suites || [];
     projectSuitesCache.set(projectId, currentProjectSuites);
     if (currentProjectSuites.length === 0) {
-      suiteSelect.innerHTML = '<option value="">No suites yet — click + New Suite</option>';
+      suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_no_suites')) + '</option>';
     } else {
-      suiteSelect.innerHTML = '<option value="">Select a suite...</option>' +
+      suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_suite')) + '</option>' +
         currentProjectSuites.map(s =>
           '<option value="' + s.id + '">' + escapeHtml(s.name) + ' (' + (s.scenarioCount || 0) + ')</option>'
         ).join('');
@@ -257,10 +257,31 @@ async function loadSuites(projectId, preselectedSuiteId) {
       }
     }
   } catch (err) {
-    suiteSelect.innerHTML = '<option value="">Failed to load suites</option>';
+    suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
   }
 }
 window.loadSuites = loadSuites;
+
+function refreshProjectAndSuitePlaceholders() {
+  const folderSelect = document.getElementById('folderSelect');
+  if (folderSelect) {
+    const firstOpt = folderSelect.querySelector('option[value=""]');
+    if (firstOpt) firstOpt.textContent = t('opt_select_project_first');
+  }
+  const suiteSelect = document.getElementById('suiteSelect');
+  if (suiteSelect) {
+    const firstSuiteOpt = suiteSelect.querySelector('option[value=""]');
+    if (firstSuiteOpt) {
+      if (!folderSelect || !folderSelect.value) {
+        firstSuiteOpt.textContent = t('opt_select_project_first');
+      } else if (Array.isArray(currentProjectSuites) && currentProjectSuites.length === 0) {
+        firstSuiteOpt.textContent = t('opt_no_suites');
+      } else {
+        firstSuiteOpt.textContent = t('opt_select_suite');
+      }
+    }
+  }
+}
 
 function openCreateFolderModal() {
   if (!authToken) {
@@ -469,10 +490,10 @@ function toggleSummaryTable() {
   const btn = document.getElementById('btnToggleTable');
   if (container.style.display === 'none') {
     container.style.display = 'block';
-    btn.innerText = 'Collapse';
+    btn.innerText = t('btn_collapse');
   } else {
     container.style.display = 'none';
-    btn.innerText = 'Expand';
+    btn.innerText = t('btn_expand');
   }
 }
 
@@ -481,10 +502,10 @@ function toggleCodeContainer() {
   const btn = document.getElementById('btnToggleCode');
   if (container.style.display === 'none') {
     container.style.display = 'block';
-    btn.innerText = 'Collapse';
+    btn.innerText = t('btn_collapse');
   } else {
     container.style.display = 'none';
-    btn.innerText = 'Expand';
+    btn.innerText = t('btn_expand');
   }
 }
 
@@ -1420,7 +1441,7 @@ function handleImportFile(event) {
 
         const statusBadgeContainer = document.getElementById('statusBadgeContainer');
         if (statusBadgeContainer) {
-          statusBadgeContainer.innerHTML = '<span class="status-chip chip-pass">Spec File Loaded</span>';
+          statusBadgeContainer.innerHTML = `<span class="status-chip chip-pass">${escapeHtml(t('chip_spec_loaded'))}</span>`;
         }
 
         Swal.fire({
@@ -1512,7 +1533,7 @@ function applyKatalonImport(content, displayName, rsResolver) {
 
   const statusBadgeContainer = document.getElementById('statusBadgeContainer');
   if (statusBadgeContainer) {
-    statusBadgeContainer.innerHTML = '<span class="status-chip chip-pass">Katalon File Loaded</span>';
+    statusBadgeContainer.innerHTML = `<span class="status-chip chip-pass">${escapeHtml(t('chip_katalon_loaded'))}</span>`;
   }
 
   Swal.fire({
@@ -1628,9 +1649,12 @@ function resetGeneratedState() {
   const terminalTitle = document.getElementById('terminalTitle');
   const cliTerminalCard = document.getElementById('cliTerminalCard');
 
-  if (terminalOutput) terminalOutput.textContent = "// Terminal ready. Click 'Run Script Now' to execute the generated Playwright test script directly in the terminal...";
-  if (terminalOutput) terminalOutput.style.color = '#34d399';
-  if (terminalTitle) terminalTitle.textContent = 'CLI Terminal Output';
+  if (terminalOutput) {
+    delete terminalOutput.dataset.hasOutput;
+    terminalOutput.textContent = t('terminal_ready');
+    terminalOutput.style.color = '#34d399';
+  }
+  if (terminalTitle) terminalTitle.textContent = t('terminal_output_title');
   if (cliTerminalCard) cliTerminalCard.classList.remove('highlight-red');
 
   // Reset Video Recording
@@ -1738,7 +1762,7 @@ function renderSteps(skipReset = false) {
   const badge = document.getElementById('stepCountBadge');
   container.innerHTML = '';
   if (badge) {
-    badge.textContent = steps.length + (steps.length === 1 ? ' STEP' : ' STEPS');
+    badge.textContent = steps.length === 1 ? t('step_count_one') : t('step_count_many', { n: steps.length });
   }
 
   steps.forEach((step, idx) => {
@@ -1754,52 +1778,52 @@ function renderSteps(skipReset = false) {
 
     item.innerHTML = `
           <div class="step-row-top">
-            <div class="drag-handle" title="Klik & seret untuk memindahkan posisi step">⠿</div>
+            <div class="drag-handle" title="${escapeHtml(t('step_drag_title'))}">⠿</div>
             <div class="step-num">${idx + 1}</div>
             <select aria-label="Step ${idx + 1} action" onchange="updateStep(${idx}, 'action', this.value); renderSteps();" style="width: 150px;">
-              <option value="fill" ${step.action === 'fill' ? 'selected' : ''}>Fill Input</option>
-              <option value="click" ${step.action === 'click' ? 'selected' : ''}>Click Element</option>
-              <option value="select" ${step.action === 'select' ? 'selected' : ''}>Select Option</option>
-              <option value="upload" ${step.action === 'upload' ? 'selected' : ''}>Upload File</option>
-              <option value="check" ${step.action === 'check' ? 'selected' : ''}>Check</option>
-              <option value="uncheck" ${step.action === 'uncheck' ? 'selected' : ''}>Uncheck</option>
-              <option value="assert_url" ${step.action === 'assert_url' ? 'selected' : ''}>Assert URL</option>
-              <option value="assert_text" ${step.action === 'assert_text' ? 'selected' : ''}>Assert Text</option>
-              <option value="assert_visible" ${step.action === 'assert_visible' ? 'selected' : ''}>Assert Visible</option>
-              <option value="assert_value" ${step.action === 'assert_value' ? 'selected' : ''}>Assert Value</option>
-              <option value="wait" ${step.action === 'wait' ? 'selected' : ''}>Wait Delay</option>
+              <option value="fill" ${step.action === 'fill' ? 'selected' : ''}>${escapeHtml(t('step_action_fill'))}</option>
+              <option value="click" ${step.action === 'click' ? 'selected' : ''}>${escapeHtml(t('step_action_click'))}</option>
+              <option value="select" ${step.action === 'select' ? 'selected' : ''}>${escapeHtml(t('step_action_select'))}</option>
+              <option value="upload" ${step.action === 'upload' ? 'selected' : ''}>${escapeHtml(t('step_action_upload'))}</option>
+              <option value="check" ${step.action === 'check' ? 'selected' : ''}>${escapeHtml(t('step_action_check'))}</option>
+              <option value="uncheck" ${step.action === 'uncheck' ? 'selected' : ''}>${escapeHtml(t('step_action_uncheck'))}</option>
+              <option value="assert_url" ${step.action === 'assert_url' ? 'selected' : ''}>${escapeHtml(t('step_action_assert_url'))}</option>
+              <option value="assert_text" ${step.action === 'assert_text' ? 'selected' : ''}>${escapeHtml(t('step_action_assert_text'))}</option>
+              <option value="assert_visible" ${step.action === 'assert_visible' ? 'selected' : ''}>${escapeHtml(t('step_action_assert_visible'))}</option>
+              <option value="assert_value" ${step.action === 'assert_value' ? 'selected' : ''}>${escapeHtml(t('step_action_assert_value'))}</option>
+              <option value="wait" ${step.action === 'wait' ? 'selected' : ''}>${escapeHtml(t('step_action_wait'))}</option>
             </select>
             <div style="display: flex; gap: 4px; margin-left: auto;">
-              <button type="button" class="btn-pill-outline" onclick="moveStepUp(${idx})" ${idx === 0 ? 'disabled' : ''} title="Move Up" aria-label="Move step ${idx + 1} up" style="padding: 4px 8px;">↑</button>
-              <button type="button" class="btn-pill-outline" onclick="moveStepDown(${idx})" ${idx === steps.length - 1 ? 'disabled' : ''} title="Move Down" aria-label="Move step ${idx + 1} down" style="padding: 4px 8px;">↓</button>
-              <button type="button" class="btn-remove" onclick="removeStep(${idx})" aria-label="Remove step ${idx + 1}">Remove</button>
+              <button type="button" class="btn-pill-outline" onclick="moveStepUp(${idx})" ${idx === 0 ? 'disabled' : ''} title="${escapeHtml(t('step_move_up'))}" aria-label="Move step ${idx + 1} up" style="padding: 4px 8px;">↑</button>
+              <button type="button" class="btn-pill-outline" onclick="moveStepDown(${idx})" ${idx === steps.length - 1 ? 'disabled' : ''} title="${escapeHtml(t('step_move_down'))}" aria-label="Move step ${idx + 1} down" style="padding: 4px 8px;">↓</button>
+              <button type="button" class="btn-remove" onclick="removeStep(${idx})" aria-label="Remove step ${idx + 1}">${escapeHtml(t('step_remove'))}</button>
             </div>
           </div>
 
           <div class="grid-2">
             ${step.action !== 'assert_url' && step.action !== 'wait' ? `
             <div class="form-group">
-              <label for="step-target-${idx}">Target Element Label / ID</label>
-              <input id="step-target-${idx}" type="text" value="${escapeHtml(step.targetLabel || '')}" placeholder="${step.action === 'upload' ? 'e.g. Upload KTP / Document' : 'e.g. Email / Username'}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
+              <label for="step-target-${idx}">${escapeHtml(t('step_target_lbl'))}</label>
+              <input id="step-target-${idx}" type="text" value="${escapeHtml(step.targetLabel || '')}" placeholder="${escapeHtml(step.action === 'upload' ? t('step_target_upload_ph') : t('step_target_ph'))}" onchange="updateStep(${idx}, 'targetLabel', this.value)">
             </div>` : ''}
 
             ${step.action === 'fill' || step.action === 'select' || step.action === 'upload' || step.action === 'assert_url' || step.action === 'assert_text' || step.action === 'assert_value' || step.action === 'wait' ? `
             <div class="form-group">
-              <label for="step-value-${idx}">${step.action === 'assert_url' ? 'Expected URL Path' : step.action === 'assert_text' ? 'Expected Text' : step.action === 'assert_value' ? 'Expected Value (contains)' : step.action === 'wait' ? 'Delay (ms)' : step.action === 'upload' ? 'File Path to Attach' : 'Input Value'}</label>
-              <input id="step-value-${idx}" type="text" value="${escapeHtml(step.value || '')}" placeholder="${step.action === 'assert_value' ? 'e.g. 800.000' : step.action === 'upload' ? 'e.g. fixtures/ktp.pdf' : 'e.g. user@example.com'}" onchange="updateStep(${idx}, 'value', this.value)">
+              <label for="step-value-${idx}">${escapeHtml(step.action === 'assert_url' ? t('step_val_url') : step.action === 'assert_text' ? t('step_val_text') : step.action === 'assert_value' ? t('step_val_contains') : step.action === 'wait' ? t('step_val_delay') : step.action === 'upload' ? t('step_val_file') : t('step_val_input'))}</label>
+              <input id="step-value-${idx}" type="text" value="${escapeHtml(step.value || '')}" placeholder="${escapeHtml(step.action === 'assert_value' ? t('step_val_ph_contains') : step.action === 'upload' ? t('step_val_ph_file') : t('step_val_ph_default'))}" onchange="updateStep(${idx}, 'value', this.value)">
             </div>` : ''}
           </div>
 
           ${step.action === 'click' ? `
           <div class="form-group">
-            <label for="step-within-${idx}">Within Row (Optional)</label>
-            <input id="step-within-${idx}" type="text" value="${escapeHtml((step.options && step.options.within) || '')}" placeholder="e.g. a unique cell text like an ID, to target the button inside that row" onchange="updateStepWithin(${idx}, this.value)">
-            <p style="font-size: 11px; color: var(--slate); margin: 4px 0 0;">Scope this click to the row or card that contains this unique text. Leave empty to click anywhere on the page.</p>
+            <label for="step-within-${idx}">${escapeHtml(t('step_within_lbl'))}</label>
+            <input id="step-within-${idx}" type="text" value="${escapeHtml((step.options && step.options.within) || '')}" placeholder="${escapeHtml(t('step_within_ph'))}" onchange="updateStepWithin(${idx}, this.value)">
+            <p style="font-size: 11px; color: var(--slate); margin: 4px 0 0;">${escapeHtml(t('step_within_help'))}</p>
           </div>` : ''}
 
           <div class="form-group">
-            <label for="step-desc-${idx}">Description (Optional)</label>
-            <input id="step-desc-${idx}" type="text" value="${escapeHtml(step.description || '')}" placeholder="Description of step action..." onchange="updateStep(${idx}, 'description', this.value)">
+            <label for="step-desc-${idx}">${escapeHtml(t('step_desc_lbl'))}</label>
+            <input id="step-desc-${idx}" type="text" value="${escapeHtml(step.description || '')}" placeholder="${escapeHtml(t('step_desc_ph'))}" onchange="updateStep(${idx}, 'description', this.value)">
           </div>
         `;
     container.appendChild(item);
@@ -1816,28 +1840,28 @@ function onFrameworkChange() {
           <option value="typescript">TypeScript (.spec.ts)</option>
           <option value="javascript">JavaScript (.spec.js)</option>
         `;
-    if (badge) badge.textContent = 'Playwright Engine';
+    if (badge) badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fw) });
   } else if (fw === 'cypress') {
     langSelect.innerHTML = `
           <option value="javascript">JavaScript (cy.js)</option>
         `;
-    if (badge) badge.textContent = 'Cypress Engine';
+    if (badge) badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fw) });
   } else if (fw === 'selenium') {
     langSelect.innerHTML = `
           <option value="python">Python (.py)</option>
           <option value="java">Java (TestNG .java)</option>
         `;
-    if (badge) badge.textContent = 'Selenium Engine';
+    if (badge) badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fw) });
   } else if (fw === 'robotframework') {
     langSelect.innerHTML = `
           <option value="robot">Robot Framework (.robot)</option>
         `;
-    if (badge) badge.textContent = 'Robot Engine';
+    if (badge) badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fw) });
   } else if (fw === 'katalon') {
     langSelect.innerHTML = `
           <option value="groovy">Groovy (.groovy)</option>
         `;
-    if (badge) badge.textContent = 'Katalon Engine';
+    if (badge) badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fw) });
   }
   updateOutputLabels();
   resetTerminalOutput();
@@ -1877,14 +1901,14 @@ function updateOutputLabels() {
   const fwName = frameworkDisplayName(fw);
 
   const cardTitle = document.getElementById('generatedCodeTitle');
-  if (cardTitle) cardTitle.textContent = 'Generated ' + fwName + ' Code';
+  if (cardTitle) cardTitle.textContent = t('gen_code_fmt', { fw: fwName });
 
   const codeOption = document.querySelector('#exportFormat option[value="code"]');
-  if (codeOption) codeOption.textContent = 'Code (.' + codeExtForLanguage(lang) + ')';
+  if (codeOption) codeOption.textContent = t('code_format_opt', { ext: codeExtForLanguage(lang) });
 
   const consoleTitle = document.getElementById('consoleTitle');
   if (consoleTitle && !isGeneratingScript) {
-    consoleTitle.textContent = fwName + ' Code Spec';
+    consoleTitle.textContent = t('console_spec_fmt', { fw: fwName });
   }
 }
 window.updateOutputLabels = updateOutputLabels;
@@ -1898,13 +1922,14 @@ function resetTerminalOutput() {
   const lang = (document.getElementById('language') || {}).value || 'typescript';
   const fwName = frameworkDisplayName(fw);
 
-  if (terminalTitle) terminalTitle.textContent = 'CLI Terminal Output';
+  if (terminalTitle) terminalTitle.textContent = t('terminal_output_title');
   if (terminalOutput) {
+    delete terminalOutput.dataset.hasOutput;
     if (fw !== 'playwright') {
-      terminalOutput.textContent = `// [INFO]: Only Playwright scripts are executed on the server.\n// ${fwName} script (.${codeExtForLanguage(lang)}) can be downloaded to run independently in your ${fwName} environment.`;
+      terminalOutput.textContent = t('terminal_non_pw', { fw: fwName, ext: codeExtForLanguage(lang) });
       terminalOutput.style.color = '#94a3b8';
     } else {
-      terminalOutput.textContent = "// Terminal ready. Click 'Run Script Now' to execute the generated Playwright test script directly in the terminal...";
+      terminalOutput.textContent = t('terminal_ready');
       terminalOutput.style.color = '#34d399';
     }
   }
@@ -2016,7 +2041,7 @@ async function generateScript() {
   // 1. AUTO-CLEAN PREVIOUS RESULTS IMMEDIATELY
   summarySection.style.display = 'none';
   summaryTableBody.innerHTML = '';
-  statusBadgeContainer.innerHTML = '<span class="status-chip" style="background: var(--soft-stone); color: var(--slate); border: 1px solid var(--hairline);">Processing...</span>';
+  statusBadgeContainer.innerHTML = `<span class="status-chip" style="background: var(--soft-stone); color: var(--slate); border: 1px solid var(--hairline);">${escapeHtml(t('chip_processing'))}</span>`;
   resetTerminalOutput();
 
   const dslPayload = buildDslPayload();
@@ -2046,7 +2071,7 @@ async function generateScript() {
 
   btn.disabled = true;
   const btnText = btn.querySelector('span:not(.loader)');
-  if (btnText) btnText.textContent = 'Generating Script...';
+  if (btnText) btnText.textContent = t('btn_generating');
   loader.style.display = 'inline-block';
   isGeneratingScript = true;
   latestGeneratedCode = '';
@@ -2136,7 +2161,7 @@ async function generateScript() {
     if (consoleTitle) consoleTitle.textContent = frameworkDisplayName(document.getElementById('framework').value).toUpperCase() + ' TEST OUTPUT CONSOLE';
 
     if (!data.success) {
-      statusBadgeContainer.innerHTML = '<span class="status-chip chip-fail">Generation Failed</span>';
+      statusBadgeContainer.innerHTML = `<span class="status-chip chip-fail" data-i18n="chip_gen_failed">${escapeHtml(t('chip_gen_failed'))}</span>`;
       showSnackbar({ type: 'error', title: 'Generation Failed', message: (data.errors ? data.errors.join(', ') : data.error) });
       codeOutput.textContent = '// Generation failed.\n' + (data.errors ? data.errors.join('\n') : data.error);
       return;
@@ -2172,7 +2197,7 @@ async function generateScript() {
         ? `<span style="font-weight: 600; color: ${isPassScore ? 'var(--deep-green)' : 'var(--coral)'};">${s.matchScore}</span>`
         : `<span style="font-weight: 600; color: var(--slate);">N/A</span>`;
       tr.innerHTML = `
-            <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
+            <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;" data-step-num="${s.step}">${escapeHtml(t('step_word'))} ${s.step}</span></td>
             <td data-label="Action"><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
             <td data-label="Matched Selector"><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
             <td data-label="Score">${scoreCell}</td>
@@ -2183,24 +2208,24 @@ async function generateScript() {
     // Render Status Badge
     if (isDryRun) {
       if (data.dryRunPassed) {
-        statusBadgeContainer.innerHTML = '<span class="status-chip chip-pass">Dry-Run Passed</span>';
+        statusBadgeContainer.innerHTML = `<span class="status-chip chip-pass" data-i18n="chip_dryrun_pass">${escapeHtml(t('chip_dryrun_pass'))}</span>`;
       } else {
-        statusBadgeContainer.innerHTML = '<span class="status-chip chip-fail">Dry-Run Failed</span>';
+        statusBadgeContainer.innerHTML = `<span class="status-chip chip-fail" data-i18n="chip_dryrun_fail">${escapeHtml(t('chip_dryrun_fail'))}</span>`;
       }
     } else {
-      statusBadgeContainer.innerHTML = '<span class="status-chip chip-pass">Script Generated</span>';
+      statusBadgeContainer.innerHTML = `<span class="status-chip chip-pass" data-i18n="chip_script_gen">${escapeHtml(t('chip_script_gen'))}</span>`;
     }
 
   } catch (err) {
     clearInterval(progressTimer);
     if (consoleTitle) consoleTitle.textContent = frameworkDisplayName(document.getElementById('framework').value).toUpperCase() + ' TEST OUTPUT CONSOLE';
-    statusBadgeContainer.innerHTML = '<span class="status-chip chip-fail">Connection Error</span>';
+    statusBadgeContainer.innerHTML = `<span class="status-chip chip-fail" data-i18n="chip_conn_error">${escapeHtml(t('chip_conn_error'))}</span>`;
     showSnackbar({ type: 'error', title: 'Connection Error', message: 'Failed to connect to API server: ' + err.message });
   } finally {
     isGeneratingScript = false;
     btn.disabled = false;
     const btnText = btn.querySelector('span:not(.loader)');
-    if (btnText) btnText.textContent = 'Generate Script';
+    if (btnText) btnText.textContent = t('btn_generate');
     loader.style.display = 'none';
     if (btnRunTest) btnRunTest.disabled = false;
 
@@ -2356,16 +2381,18 @@ async function runGeneratedTest() {
       title: 'Execution Rejected',
       message: `Only Playwright scripts are executed on the server. You can download the ${fwName} script (.${ext}) to run it independently.`
     });
-    if (terminalTitle) terminalTitle.textContent = 'CLI Terminal Output [Execution Rejected]';
+    if (terminalTitle) terminalTitle.textContent = t('term_title_rejected');
     if (terminalOutput) {
+      terminalOutput.dataset.hasOutput = '1';
       terminalOutput.style.color = '#f87171';
-      terminalOutput.textContent = `[REJECT] Only Playwright scripts are executed on the server.\n[INFO] ${fwName} script (.${ext}) can be downloaded using the "Download" button above to run it independently in your ${fwName} environment.`;
+      terminalOutput.textContent = t('terminal_non_pw', { fw: fwName, ext });
     }
     return;
   }
 
   btn.disabled = true;
-  terminalTitle.textContent = `CLI Terminal Output [Running ${mode.toUpperCase()}...]`;
+  terminalTitle.textContent = t('term_title_running', { mode: mode.toUpperCase() });
+  terminalOutput.dataset.hasOutput = '1';
   terminalOutput.style.color = '#60a5fa';
   terminalOutput.textContent = `[TERMINAL] Initiating Playwright Test Runner...\n[TERMINAL] Mode: ${mode.toUpperCase()}\n[TERMINAL] Environment: Node.js / Playwright\n[TERMINAL] Executing script...\n`;
 
@@ -2437,11 +2464,11 @@ async function runGeneratedTest() {
     }
 
     if (data.success) {
-      terminalTitle.textContent = `CLI Terminal Output [PASS - ${data.durationMs}ms]`;
+      terminalTitle.textContent = `${t('terminal_output_title')} [PASS - ${data.durationMs}ms]`;
       terminalOutput.style.color = '#34d399';
       terminalOutput.textContent = `[PASS] Test Execution Completed Successfully (${data.durationMs}ms)\n\n${data.logs}`;
     } else {
-      terminalTitle.textContent = `CLI Terminal Output [FAIL - ${data.durationMs}ms]`;
+      terminalTitle.textContent = `${t('terminal_output_title')} [FAIL - ${data.durationMs}ms]`;
       terminalOutput.style.color = '#f87171';
       terminalOutput.textContent = `[FAIL] Test Execution Failed (${data.durationMs}ms)\n\n${data.logs || data.error}`;
     }
@@ -2480,7 +2507,7 @@ async function runGeneratedTest() {
           wrap.id = 'multiVideoWrap';
           wrap.innerHTML = allVideos.map((url, i) =>
             '<div style="margin-bottom:12px;">' +
-            '<div style="font-size:12px; color:var(--slate); margin-bottom:4px;">Rekaman tab ' + (i + 1) + '</div>' +
+            '<div style="font-size:12px; color:var(--slate); margin-bottom:4px;">' + escapeHtml(t('video_tab_label', { n: i + 1 })) + '</div>' +
             '<video src="' + url + '" controls style="width:100%; border-radius:8px; border:1px solid var(--hairline);"></video>' +
             '</div>'
           ).join('');
@@ -2500,12 +2527,12 @@ async function runGeneratedTest() {
       }
     }
   } catch (err) {
-    terminalTitle.textContent = 'CLI Terminal Output [ERROR]';
+    terminalTitle.textContent = `${t('terminal_output_title')} [ERROR]`;
     terminalOutput.style.color = '#f87171';
     terminalOutput.textContent = `[ERROR] Failed to communicate with runner service: ${err.message}`;
   } finally {
     btn.disabled = false;
-    btn.innerHTML = 'Run Script Now';
+    btn.textContent = t('btn_run_now');
     const cliTerminalCard = document.getElementById('cliTerminalCard');
     if (cliTerminalCard) cliTerminalCard.classList.remove('highlight-red');
 
@@ -2627,7 +2654,7 @@ function renderLoggedInBar() {
 
   let adminBtn = '';
   if (currentUser.role === 'admin') {
-    adminBtn = `<a href="/admin" class="btn-pill-outline" style="border-color: #39ff14; color: #39ff14; text-decoration: none; font-weight: 600;">Admin Console</a>`;
+    adminBtn = `<a href="/admin" class="btn-pill-outline" style="border-color: #39ff14; color: #39ff14; text-decoration: none; font-weight: 600;">${escapeHtml(t('admin_console'))}</a>`;
   }
 
   authUserBar.innerHTML = `
@@ -2635,7 +2662,7 @@ function renderLoggedInBar() {
           ${escapeHtml(currentUser.username)}
         </span>
         ${adminBtn}
-        <button type="button" class="btn-pill-outline" onclick="handleLogout()">Sign Out</button>
+        <button type="button" class="btn-pill-outline" onclick="handleLogout()">${escapeHtml(t('btn_signout'))}</button>
       `;
 
   // Hide API Keys tab in Workspace if the user is an admin (Admin manages API keys in Admin Console)
@@ -2906,7 +2933,7 @@ async function loadHistory() {
   const tbody = document.getElementById('historyTableBody');
   if (!tbody) return;
 
-  tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);">Loading history...</td></tr>';
+  tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);" data-i18n="loading_history">${escapeHtml(t('loading_history'))}</td></tr>`;
 
   try {
     // History and folders are independent, so fetch them concurrently.
@@ -2928,7 +2955,7 @@ async function loadHistory() {
     renderFolderTree();
     renderHistoryTable();
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--coral);">Failed to load history</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--coral);" data-i18n="failed_load_history">${escapeHtml(t('failed_load_history'))}</td></tr>`;
   }
 }
 
@@ -3041,7 +3068,7 @@ function renderFolderTree() {
   html += '<div class="folder-row" onclick="selectHistoryAll()" ' +
     'style="display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
     (isAllActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
-    '<span style="flex:1; font-size:13.5px; font-weight:600; color: var(--ink);">All Scenarios</span>' +
+    '<span style="flex:1; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(t('tree_all_scenarios')) + '</span>' +
     '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px;">' + total + '</span>' +
     '</div>';
 
@@ -3056,9 +3083,9 @@ function renderFolderTree() {
     const caret = '<span onclick="toggleProjectExpand(\'' + p.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isPExpanded ? '&#9662;' : '&#9656;') + '</span>';
     const actions =
       '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" title="Create new suite in this project">+ Suite</button>' +
-      '<button class="btn-pill-outline btn-tree-action" onclick="renameProjectPrompt(\'' + p.id + '\', event)">Rename</button>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteProjectPrompt(\'' + p.id + '\', event)">Delete</button>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" title="' + escapeHtml(t('btn_new_suite')) + '">' + escapeHtml(t('tree_btn_add_suite')) + '</button>' +
+      '<button class="btn-pill-outline btn-tree-action" onclick="renameProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
       '</span>';
 
     html += '<div class="folder-row" onclick="selectHistoryProject(\'' + p.id + '\')" ' +
@@ -3066,7 +3093,7 @@ function renderFolderTree() {
       (isPActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
       caret +
       '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(p.name) + '</span>' +
-      '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px; flex-shrink:0;">' + pCount + ' scenarios</span>' +
+      '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px; flex-shrink:0;">' + escapeHtml(t('tree_scenarios_count', { n: pCount })) + '</span>' +
       actions +
       '</div>';
 
@@ -3074,7 +3101,7 @@ function renderFolderTree() {
       // Suites inside project
       if (suites.length === 0 && unassignedCount === 0) {
         html += '<div style="padding:8px 14px 8px 38px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' +
-          'No test suites yet in this project. <a href="javascript:void(0)" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="color:var(--accent); text-decoration:underline;">Create a suite</a>' +
+          escapeHtml(t('tree_no_suites')) + ' <a href="javascript:void(0)" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="color:var(--accent); text-decoration:underline;">' + escapeHtml(t('tree_create_suite')) + '</a>' +
           '</div>';
       } else {
         suites.forEach(s => {
@@ -3085,10 +3112,10 @@ function renderFolderTree() {
           const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
           const sActions =
             '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
-            '<button class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">Run</span></button>' +
-            '<button class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">Run History</button>' +
-            '<button class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">Rename</button>' +
-            '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteSuitePrompt(\'' + s.id + '\', event)">Delete</button>' +
+            '<button class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">' + escapeHtml(t('tree_btn_run')) + '</span></button>' +
+            '<button class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">' + escapeHtml(t('tree_btn_run_history')) + '</button>' +
+            '<button class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
+            '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
             '</span>';
 
           html += '<div class="suite-row" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)" ' +
@@ -3103,7 +3130,7 @@ function renderFolderTree() {
           if (isSExpanded) {
             const scenarios = allHistoryData.filter(h => h.suiteId === s.id);
             if (scenarios.length === 0) {
-              html += '<div style="padding:6px 14px 6px 58px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">No scenarios in this suite yet.</div>';
+              html += '<div style="padding:6px 14px 6px 58px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' + escapeHtml(t('tree_no_scenarios')) + '</div>';
             } else {
               // Order scenarios by the suite's saved order (US-15); unordered trail.
               const order = Array.isArray(s.scenarioOrder) ? s.scenarioOrder : [];
@@ -3124,7 +3151,7 @@ function renderFolderTree() {
             'style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px 34px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
             (isUActive ? 'background: var(--accent-soft, rgba(37,99,168,.12));' : 'background: rgba(0,0,0,0.015);') + '">' +
             uCaret +
-            '<span style="flex:1; font-size:12.5px; font-style:italic; color: var(--slate);">Unassigned to Suite</span>' +
+            '<span style="flex:1; font-size:12.5px; font-style:italic; color: var(--slate);">' + escapeHtml(t('tree_unassigned_suite')) + '</span>' +
             '<span style="font-size:10.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 6px; border-radius:12px;">' + unassignedCount + '</span>' +
             '</div>';
 
@@ -3147,7 +3174,7 @@ function renderFolderTree() {
       'style="display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
       (isLActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
       lCaret +
-      '<span style="flex:1; font-size:13px; font-style:italic; color: var(--slate);">Legacy Uncategorized</span>' +
+      '<span style="flex:1; font-size:13px; font-style:italic; color: var(--slate);">' + escapeHtml(t('tree_legacy_uncat')) + '</span>' +
       '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 8px; border-radius:20px;">' + legacyCount + '</span>' +
       '</div>';
 
@@ -3162,7 +3189,7 @@ function renderFolderTree() {
 
 function scenarioRowHtml(h, indentLevel, reorder) {
   const padLeft = indentLevel ? (indentLevel * 24 + 14) + 'px' : '38px';
-  let moveOptions = '<option value="">Move to...</option>';
+  let moveOptions = '<option value="">' + escapeHtml(t('tree_move_to')) + '</option>';
   userFolders.forEach(p => {
     const suites = projectSuitesCache.get(p.id) || [];
     moveOptions += '<optgroup label="' + escapeHtml(p.name) + '">';
@@ -3170,11 +3197,11 @@ function scenarioRowHtml(h, indentLevel, reorder) {
       const isCurrent = h.suiteId === s.id;
       moveOptions += '<option value="suite:' + s.id + '"' + (isCurrent ? ' disabled' : '') + '>' + escapeHtml(s.name) + '</option>';
     });
-    moveOptions += '<option value="project:' + p.id + '"' + (h.folderId === p.id && !h.suiteId ? ' disabled' : '') + '>Unassigned in ' + escapeHtml(p.name) + '</option>';
+    moveOptions += '<option value="project:' + p.id + '"' + (h.folderId === p.id && !h.suiteId ? ' disabled' : '') + '>' + escapeHtml(t('tree_unassigned_in', { name: p.name })) + '</option>';
     moveOptions += '</optgroup>';
   });
   if (h.folderId) {
-    moveOptions += '<option value="none">Uncategorized (No Project)</option>';
+    moveOptions += '<option value="none">' + escapeHtml(t('tree_uncat_no_proj')) + '</option>';
   }
 
   // US-15: up/down + drag re-order, only when rendered inside a suite.
@@ -3185,9 +3212,9 @@ function scenarioRowHtml(h, indentLevel, reorder) {
     const upDisabled = reorder.index === 0 ? 'disabled' : '';
     const downDisabled = reorder.index === reorder.total - 1 ? 'disabled' : '';
     reorderCtrl =
-      '<span class="drag-handle" title="Seret untuk mengurutkan" style="cursor:grab; color:var(--slate); font-size:13px; padding:4px 2px;">⠿</span>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="Naik">↑</button>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="Turun">↓</button>';
+      '<span class="drag-handle" title="' + escapeHtml(t('tree_drag_hint')) + '" style="cursor:grab; color:var(--slate); font-size:13px; padding:4px 2px;">⠿</span>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="' + escapeHtml(t('step_move_up')) + '">↑</button>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="' + escapeHtml(t('step_move_down')) + '">↓</button>';
     dragAttrs = ' draggable="true"' +
       ' ondragstart="handleScenarioDragStart(event, \'' + reorder.suiteId + '\', ' + reorder.index + ')"' +
       ' ondragover="event.preventDefault()"' +
@@ -3200,7 +3227,7 @@ function scenarioRowHtml(h, indentLevel, reorder) {
     '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
     '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
     '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)">' + moveOptions + '</select>' +
-    '<button class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">View</button>' +
+    '<button class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">' + escapeHtml(t('btn_view')) + '</button>' +
     '</span>' +
     '</div>';
 }
@@ -4051,8 +4078,8 @@ function renderHistoryTable() {
   const pageInfo = document.getElementById('historyPageInfo');
   if (pageInfo) {
     pageInfo.textContent = totalItems === 0
-      ? 'Showing 0 to 0 of 0 entries'
-      : `Showing ${startIndex + 1} to ${endIndex} of ${totalItems} entries`;
+      ? t('pagination_zero')
+      : t('pagination_range', { start: startIndex + 1, end: endIndex, total: totalItems });
   }
   const btnPrev = document.getElementById('btnHistoryPrev');
   if (btnPrev) btnPrev.disabled = historyCurrentPage === 1;
@@ -4061,7 +4088,7 @@ function renderHistoryTable() {
 
   // Render rows
   if (paginated.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);">No flow history found.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);" data-i18n="no_flow_history">${escapeHtml(t('no_flow_history'))}</td></tr>`;
     updateHistoryBulkBar(paginated);
     return;
   }
@@ -4086,7 +4113,7 @@ function renderHistoryTable() {
     }
     const locationTag = project
       ? `<div style="font-size: 11px; color: var(--slate); margin-top: 2px;">${escapeHtml(project.name)}${suiteName ? ' &nbsp;›&nbsp; ' + escapeHtml(suiteName) : ''}</div>`
-      : `<div style="font-size: 11px; color: var(--slate); margin-top: 2px; font-style: italic;">Uncategorized</div>`;
+      : `<div style="font-size: 11px; color: var(--slate); margin-top: 2px; font-style: italic;">${escapeHtml(t('tree_uncategorized'))}</div>`;
 
     const tr = document.createElement('tr');
     const isChecked = selectedHistoryIds.has(h.id) ? ' checked' : '';
@@ -4101,8 +4128,8 @@ function renderHistoryTable() {
           <td data-label="Status" style="text-align: center; vertical-align: middle;"><span class="${badgeClass}">${h.status}</span></td>
           <td data-label="Action" style="text-align: center; vertical-align: middle;">
             <div style="display: flex; gap: 8px; justify-content: center; align-items: center;">
-              <button class="btn-pill-outline" onclick="viewHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">View</button>
-              <button class="btn-pill-outline" onclick="deleteHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete</button>
+              <button class="btn-pill-outline" onclick="viewHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">${escapeHtml(t('btn_view'))}</button>
+              <button class="btn-pill-outline" onclick="deleteHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_delete'))}</button>
             </div>
           </td>
         `;
@@ -4182,14 +4209,13 @@ function updateHistoryBulkBar(pageRows) {
   const selectAll = document.getElementById('historySelectAll');
   const count = selectedHistoryIds.size;
 
-  const isId = (typeof currentAppLang !== 'undefined' && currentAppLang === 'id');
   if (bar) bar.style.display = count > 0 ? 'flex' : 'none';
-  if (countEl) countEl.textContent = count + (isId ? ' dipilih' : ' selected');
+  if (countEl) countEl.textContent = t('bulk_count', { n: count });
 
   // Header checkbox: checked only when every row on this page is selected;
   // indeterminate when some (but not all) are.
   if (selectAll) {
-    const pageIds = (pageRows || []).map((h) => h.id);
+    const pageIds = Array.isArray(pageRows) ? pageRows.map((h) => h.id) : currentHistoryPageIds();
     const selectedOnPage = pageIds.filter((id) => selectedHistoryIds.has(id)).length;
     selectAll.checked = pageIds.length > 0 && selectedOnPage === pageIds.length;
     selectAll.indeterminate = selectedOnPage > 0 && selectedOnPage < pageIds.length;
@@ -4198,15 +4224,15 @@ function updateHistoryBulkBar(pageRows) {
   // Populate the move dropdown with the same targets as the per-row move.
   const moveSel = document.getElementById('historyBulkMoveSelect');
   if (moveSel) {
-    let opts = '<option value="">' + (isId ? 'Pindahkan ke...' : 'Move to...') + '</option>';
+    let opts = '<option value="">' + escapeHtml(t('tree_move_to')) + '</option>';
     for (const p of userFolders) {
       const suites = projectSuitesCache.get(p.id) || [];
       for (const s of suites) {
         opts += '<option value="suite:' + s.id + '">' + escapeHtml(p.name) + ' › ' + escapeHtml(s.name) + '</option>';
       }
-      opts += '<option value="project:' + p.id + '">Unassigned in ' + escapeHtml(p.name) + '</option>';
+      opts += '<option value="project:' + p.id + '">' + escapeHtml(t('tree_unassigned_in', { name: p.name })) + '</option>';
     }
-    opts += '<option value="none">Uncategorized</option>';
+    opts += '<option value="none">' + escapeHtml(t('tree_uncategorized')) + '</option>';
     moveSel.innerHTML = opts;
     moveSel.value = '';
   }
@@ -4319,7 +4345,7 @@ async function viewHistory(id) {
     else modalBadgeClass += ' status-badge-generated';
 
     document.getElementById('histStatus').innerHTML = `<span class="${modalBadgeClass}">${h.status}</span>`;
-    document.getElementById('histCode').textContent = h.generatedCode || 'No code generated';
+    document.getElementById('histCode').textContent = h.generatedCode || t('hist_no_code');
     // Always open the detail in read-only mode; enable Edit only when there is code to edit.
     resetHistCodeEditUI(!!h.generatedCode);
 
@@ -4336,7 +4362,7 @@ async function viewHistory(id) {
           ? `<span style="font-weight: 600; color: ${isPassScore ? 'var(--deep-green)' : 'var(--coral)'};">${s.matchScore}</span>`
           : `<span style="font-weight: 600; color: var(--slate);">N/A</span>`;
         tr.innerHTML = `
-              <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
+              <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;" data-step-num="${s.step}">${escapeHtml(t('step_word'))} ${s.step}</span></td>
               <td data-label="Action"><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
               <td data-label="Matched Selector"><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
               <td data-label="Score">${scoreCell}</td>
@@ -4344,7 +4370,7 @@ async function viewHistory(id) {
         stepsBody.appendChild(tr);
       });
     } else {
-      stepsBody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--slate);">No steps recorded</td></tr>';
+      stepsBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--slate);" data-i18n="hist_no_steps">${escapeHtml(t('hist_no_steps'))}</td></tr>`;
     }
 
     // Render Video
@@ -4507,7 +4533,7 @@ async function loadHistoryToBuilder() {
 
   const statusBadgeContainer = document.getElementById('statusBadgeContainer');
   if (statusBadgeContainer) {
-    statusBadgeContainer.innerHTML = '<span class="status-chip chip-pass">Loaded from History</span>';
+    statusBadgeContainer.innerHTML = `<span class="status-chip chip-pass" data-i18n="chip_loaded_history">${escapeHtml(t('chip_loaded_history'))}</span>`;
   }
 
   // Enable action buttons
@@ -4573,59 +4599,70 @@ async function loadAppConfig() {
 
 // --- API KEYS MANAGEMENT ---
 let allUserApiKeys = [];
+let apiKeysLoaded = false;
 
 async function loadUserApiKeys() {
   const tbody = document.getElementById('apiKeyTableBody');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--slate);">Loading API keys...</td></tr>';
+  tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate);" data-i18n="loading_api_keys">${escapeHtml(t('loading_api_keys'))}</td></tr>`;
 
   try {
     const res = await fetch('/api/v1/api-keys', { headers: getAuthHeaders() });
     const data = await res.json();
     if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color: var(--coral); text-align: center;">${escapeHtml(data.error)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">${escapeHtml(data.error)}</td></tr>`;
       return;
     }
 
-    const keys = data.data || [];
-    allUserApiKeys = keys;
-    if (keys.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--slate); padding: 24px;">No API keys generated yet. Click "+ Generate New Key" above.</td></tr>';
-      return;
-    }
+    allUserApiKeys = data.data || [];
+    apiKeysLoaded = true;
+    renderUserApiKeys();
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">${escapeHtml(t('failed_api_keys', { err: err.message }))}</td></tr>`;
+  }
+}
 
-    tbody.innerHTML = '';
-    keys.forEach((k) => {
-      const tr = document.createElement('tr');
-      const isRevoked = k.status === 'revoked';
-      const statusBadge = isRevoked
-        ? `<span class="status-badge-pill status-badge-failed">REVOKED</span>`
-        : `<span class="status-badge-pill status-badge-success">ACTIVE</span>`;
+function renderUserApiKeys() {
+  const tbody = document.getElementById('apiKeyTableBody');
+  if (!tbody) return;
+  const keys = allUserApiKeys || [];
+  if (keys.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate); padding: 24px;" data-i18n="empty_api_keys">${escapeHtml(t('empty_api_keys'))}</td></tr>`;
+    return;
+  }
 
-      const actionBtn = isRevoked
-        ? `<button class="btn-pill-outline" onclick="handleDeleteApiKey('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: var(--coral); border-color: var(--coral);">Delete</button>`
-        : `<button class="btn-pill-outline" onclick="handleRevokeApiKey('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: var(--coral); border-color: var(--coral);">Revoke</button>`;
+  tbody.innerHTML = '';
+  keys.forEach((k) => {
+    const tr = document.createElement('tr');
+    const isRevoked = k.status === 'revoked';
+    const statusBadge = isRevoked
+      ? `<span class="status-badge-pill status-badge-failed">${escapeHtml(t('ak_revoked'))}</span>`
+      : `<span class="status-badge-pill status-badge-success">${escapeHtml(t('ak_active'))}</span>`;
 
-      const rawKey = k.keyPrefix || '';
-      const displayKey = (rawKey.length > 22 && !rawKey.includes('...'))
-        ? `${rawKey.substring(0, 15)}...${rawKey.substring(rawKey.length - 4)}`
-        : rawKey;
+    const actionBtn = isRevoked
+      ? `<button class="btn-pill-outline" onclick="handleDeleteApiKey('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_delete'))}</button>`
+      : `<button class="btn-pill-outline" onclick="handleRevokeApiKey('${k.id}')" style="padding: 4px 10px; font-size: 11px; color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_revoke'))}</button>`;
 
-      const u = k.usage || { total: 0, generated: 0, success: 0, failed: 0 };
-      const usageHtml = `
+    const rawKey = k.keyPrefix || '';
+    const displayKey = (rawKey.length > 22 && !rawKey.includes('...'))
+      ? `${rawKey.substring(0, 15)}...${rawKey.substring(rawKey.length - 4)}`
+      : rawKey;
+
+    const u = k.usage || { total: 0, generated: 0, success: 0, failed: 0 };
+    const usageHtml = `
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <div style="font-weight: 600; font-size: 12px; color: var(--ink);">
-                ${u.total} <span style="font-size: 10px; font-weight: 400; color: var(--body-muted);">total</span>
+                ${u.total} <span style="font-size: 10px; font-weight: 400; color: var(--body-muted);">${escapeHtml(t('ak_total'))}</span>
               </div>
               <div style="display: flex; gap: 6px; font-size: 10px; font-family: var(--font-mono); line-height: 1;">
-                <span style="color: #3b82f6;" title="Generated Scripts">${u.generated} gen</span>
-                <span style="color: #10b981;" title="Passed Tests">${u.success} pass</span>
-                <span style="color: #ef4444;" title="Failed">${u.failed} fail</span>
+                <span style="color: #3b82f6;" title="Generated Scripts">${u.generated} ${escapeHtml(t('ak_gen'))}</span>
+                <span style="color: #10b981;" title="Passed Tests">${u.success} ${escapeHtml(t('ak_pass'))}</span>
+                <span style="color: #ef4444;" title="Failed">${u.failed} ${escapeHtml(t('ak_fail'))}</span>
               </div>
             </div>
           `;
 
-      tr.innerHTML = `
+    tr.innerHTML = `
             <td data-label="Key Name"><strong>${escapeHtml(k.name)}</strong></td>
             <td data-label="API Key Token">
               <div style="display: flex; align-items: center; gap: 8px;">
@@ -4640,15 +4677,12 @@ async function loadUserApiKeys() {
             </td>
             <td data-label="Usage (Monthly)">${usageHtml}</td>
             <td data-label="Created"><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
-            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
+            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : escapeHtml(t('ak_never'))}</span></td>
             <td data-label="Status">${statusBadge}</td>
             <td data-label="Action">${actionBtn}</td>
           `;
-      tbody.appendChild(tr);
-    });
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">Failed to load API keys: ${escapeHtml(err.message)}</td></tr>`;
-  }
+    tbody.appendChild(tr);
+  });
 }
 
 function copyTableKey(rawKey) {
@@ -4849,7 +4883,7 @@ async function openRecorderModal() {
 
   const latestEl = document.getElementById('recorderLatestStepText');
   if (latestEl) {
-    latestEl.textContent = 'Ready. Interact with the target page below to capture test steps automatically.';
+    latestEl.textContent = t('rec_ready');
   }
 
   const mediaToken = await fetchScopedMediaToken();
@@ -4884,13 +4918,15 @@ function clearRecordedSteps() {
   updateRecorderStatsUI();
   const latestEl = document.getElementById('recorderLatestStepText');
   if (latestEl) {
-    latestEl.textContent = 'Cleared. Interact with the target page below to capture test steps automatically.';
+    latestEl.textContent = t('rec_cleared');
   }
 }
 
 function updateRecorderStatsUI() {
   const countEl = document.getElementById('recorderLiveStepCount');
-  const countText = `${recordedStepsBuffer.length} step${recordedStepsBuffer.length === 1 ? '' : 's'} recorded`;
+  const countText = recordedStepsBuffer.length === 1
+    ? t('rec_count_one')
+    : t('rec_count_many', { n: recordedStepsBuffer.length });
   if (countEl) countEl.textContent = countText;
 }
 
@@ -5021,6 +5057,10 @@ const APP_I18N = {
     label_username: 'USERNAME',
     label_email: 'EMAIL ADDRESS',
     label_password: 'PASSWORD',
+    ph_username: 'Enter your username',
+    ph_password: 'Enter password',
+    ph_reg_username: 'Choose a username',
+    ph_reg_password: 'Minimum 6 characters',
     btn_signin: 'Sign In',
     forgot_password: 'Forgot password?',
     no_account: "Don't have an account yet?",
@@ -5029,13 +5069,222 @@ const APP_I18N = {
     btn_submit_req: 'Submit Request',
     have_account: 'Already have an approved account?',
     btn_back_signin: 'Back to Sign In',
+    top_banner_text: 'NON-LLM HEURISTIC AUTOMATED PLAYWRIGHT TEST GENERATOR',
+    brand_subtitle: 'Automated Test Generator & Heuristic Engine',
+    admin_console: 'Admin Console',
+    btn_signout: 'Sign Out',
+    btn_feedback: 'Feedback',
+    badge_engine: '{fw} Engine',
     nav_builder: 'Scenario Builder',
     nav_history: 'Flow History',
     nav_apikeys: 'API Keys',
+    builder_title: 'Scenario Builder',
+    btn_import_file: 'Import File',
+    btn_load_sample: 'Load Sample Flow',
+    lbl_project: 'Project',
+    opt_select_project_first: 'Select a project first...',
+    opt_loading_suites: 'Loading suites...',
+    opt_failed_suites: 'Failed to load suites',
+    opt_no_suites: 'No suites yet - click + New Suite',
+    opt_select_suite: 'Select a suite...',
+    btn_new_project: '+ New Project',
+    help_project: 'Project that groups your test suites.',
+    lbl_suite: 'Test Suite',
+    btn_new_suite: '+ New Suite',
+    help_suite: 'Suite packaging related scenarios together.',
+    lbl_scenario_name: 'Scenario Name',
+    ph_scenario_name: 'e.g. User Login Flow',
+    lbl_target_framework: 'Target Framework',
+    lbl_target_url: 'Target Web Application URL',
+    lbl_language_syntax: 'Language / Syntax Format',
+    exec_steps_title: 'Execution Steps',
+    step_count_one: '1 STEP',
+    step_count_many: '{n} STEPS',
+    btn_record_steps: 'Record Steps',
+    btn_add_step: '+ Add Step',
+    lbl_dry_run: 'Run Headless Dry-Run Verification',
     btn_generate: 'Generate Script',
+    btn_generating: 'Generating Script...',
+    step_word: 'Step',
+    step_action_fill: 'Fill Input',
+    step_action_click: 'Click Element',
+    step_action_select: 'Select Option',
+    step_action_upload: 'Upload File',
+    step_action_check: 'Check',
+    step_action_uncheck: 'Uncheck',
+    step_action_assert_url: 'Assert URL',
+    step_action_assert_text: 'Assert Text',
+    step_action_assert_visible: 'Assert Visible',
+    step_action_assert_value: 'Assert Value',
+    step_action_wait: 'Wait Delay',
+    step_drag_title: 'Drag and drop to reorder step',
+    step_move_up: 'Move Up',
+    step_move_down: 'Move Down',
+    step_remove: 'Remove',
+    step_target_lbl: 'Target Element Label / ID',
+    step_target_ph: 'e.g. Email / Username',
+    step_target_upload_ph: 'e.g. Upload KTP / Document',
+    step_val_url: 'Expected URL Path',
+    step_val_text: 'Expected Text',
+    step_val_contains: 'Expected Value (contains)',
+    step_val_delay: 'Delay (ms)',
+    step_val_file: 'File Path to Attach',
+    step_val_input: 'Input Value',
+    step_val_ph_contains: 'e.g. 800.000',
+    step_val_ph_file: 'e.g. fixtures/ktp.pdf',
+    step_val_ph_default: 'e.g. user@example.com',
+    step_within_lbl: 'Within Row (Optional)',
+    step_within_ph: 'e.g. a unique cell text like an ID, to target the button inside that row',
+    step_within_help: 'Scope this click to the row or card that contains this unique text. Leave empty to click anywhere on the page.',
+    step_desc_lbl: 'Description (Optional)',
+    step_desc_ph: 'Description of step action...',
+    output_spec_title: 'Output Spec & Matching',
+    output_empty_lead: 'Configure your scenario and run generation to preview matched selectors, confidence scores, and Playwright output.',
+    output_guide_1: 'Choose a <strong>Project</strong> and <strong>Test Suite</strong> in Scenario Builder.',
+    output_guide_2: 'Add steps manually, import a scenario file, or click <strong>Record Steps</strong>.',
+    output_guide_3: 'Click <strong>Generate Script</strong> to inspect locator scores and runnable test code.',
+    matching_strategy_lbl: 'Matching Strategy & Scores:',
+    btn_collapse: 'Collapse',
+    btn_expand: 'Expand',
+    th_step: 'Step',
+    th_action: 'Action',
+    th_matched_selector: 'Matched Selector',
+    th_score: 'Score',
+    gen_code_fmt: 'Generated {fw} Code',
+    code_format_opt: 'Code (.{ext})',
+    console_spec_fmt: '{fw} Code Spec',
+    btn_copy: 'Copy',
+    btn_download: 'Download',
     code_edit_hint: '<span class="code-edit-dot"></span> Editable: update values or URLs directly here, then click <strong>Run Script Now</strong> without regenerating.',
+    chip_processing: 'Processing...',
+    chip_gen_failed: 'Generation Failed',
+    chip_dryrun_pass: 'Dry-Run Passed',
+    chip_dryrun_fail: 'Dry-Run Failed',
+    chip_script_gen: 'Script Generated',
+    chip_conn_error: 'Connection Error',
+    chip_spec_loaded: 'Spec File Loaded',
+    chip_katalon_loaded: 'Katalon File Loaded',
+    chip_loaded_history: 'Loaded from History',
+    terminal_card_title: 'Built-in Terminal Console',
+    opt_headless: 'Headless Mode',
+    opt_headed: 'Headed Mode (Visual Browser)',
+    btn_run_now: 'Run Script Now',
+    terminal_output_title: 'CLI Terminal Output',
+    term_title_rejected: 'CLI Terminal Output [Execution Rejected]',
+    term_title_running: 'CLI Terminal Output [Running {mode}...]',
+    terminal_ready: "// Terminal ready. Click 'Run Script Now' to execute the generated Playwright test script directly in the terminal...",
+    terminal_non_pw: '// [INFO]: Only Playwright scripts are executed on the server.\n// {fw} script (.{ext}) can be downloaded to run independently in your {fw} environment.',
+    video_player_label: 'Visual Browser Execution Recording Video:',
+    video_tab_label: 'Tab {n} recording',
+    hist_card_title: 'My Flow History',
+    ph_search_history: 'Search history...',
+    btn_refresh: 'Refresh',
+    loading_projects_tree: 'Loading projects & suites...',
+    bulk_count: '{n} selected',
     bulk_delete: 'Delete selected',
-    bulk_clear: 'Clear selection'
+    bulk_clear: 'Clear selection',
+    th_datetime: 'Date & Time',
+    th_scenario_name: 'Scenario Name',
+    th_target_url: 'Target URL',
+    th_status: 'Status',
+    th_action: 'Action',
+    loading_history: 'Loading history...',
+    no_flow_history: 'No flow history found.',
+    failed_load_history: 'Failed to load history',
+    pagination_zero: 'Showing 0 to 0 of 0 entries',
+    pagination_range: 'Showing {start} to {end} of {total} entries',
+    btn_previous: 'Previous',
+    btn_next: 'Next',
+    tree_all_scenarios: 'All Scenarios',
+    tree_scenarios_count: '{n} scenarios',
+    tree_no_suites: 'No test suites yet in this project.',
+    tree_create_suite: 'Create a suite',
+    tree_btn_add_suite: '+ Suite',
+    tree_btn_rename: 'Rename',
+    tree_btn_delete: 'Delete',
+    tree_btn_run: 'Run',
+    tree_btn_run_history: 'Run History',
+    tree_no_scenarios: 'No scenarios in this suite yet.',
+    tree_unassigned_suite: 'Unassigned to Suite',
+    tree_legacy_uncat: 'Legacy Uncategorized',
+    tree_move_to: 'Move to...',
+    tree_unassigned_in: 'Unassigned in {name}',
+    tree_uncat_no_proj: 'Uncategorized (No Project)',
+    tree_uncategorized: 'Uncategorized',
+    tree_drag_hint: 'Drag to reorder',
+    btn_view: 'View',
+    btn_delete: 'Delete',
+    btn_revoke: 'Revoke',
+    ak_title: 'Developer API Keys',
+    ak_subtitle: 'Manage programmatic API keys to integrate Tester Lab into CI/CD pipelines, CLI, or automation workflows.',
+    btn_gen_key: '+ Generate New Key',
+    ak_new_banner_title: 'New API Key Generated',
+    ak_new_banner_desc: 'Please copy this key now. For your security, you will not be able to view it again.',
+    th_key_name: 'Key Name',
+    th_key_token: 'API Key Token',
+    th_usage_monthly: 'Usage (Monthly)',
+    th_created: 'Created',
+    th_last_used: 'Last Used',
+    loading_api_keys: 'Loading API keys...',
+    empty_api_keys: 'No API keys generated yet. Click "+ Generate New Key" above.',
+    failed_api_keys: 'Failed to load API keys: {err}',
+    ak_never: 'Never',
+    ak_total: 'total',
+    ak_active: 'ACTIVE',
+    ak_revoked: 'REVOKED',
+    ak_gen: 'gen',
+    ak_pass: 'pass',
+    ak_fail: 'fail',
+    guide_title: 'Quick Integration Guide',
+    guide_subtitle: 'Pass your API key in the <code>X-API-Key</code> or <code>Authorization: Bearer &lt;key&gt;</code> header.',
+    guide_snip_gen: 'Generate Playwright Test Script (POST /api/v1/generate-script)',
+    guide_snip_run: 'Execute Test Script on Server (POST /api/v1/run-test)',
+    modal_fb_title: 'Submit Feedback',
+    modal_fb_type: 'Feedback Type',
+    fb_opt_functional: 'Functional (Bug / Logic Error)',
+    fb_opt_defect: 'Defect (Crash / Error Page)',
+    fb_opt_cosmetic: 'Cosmetic (UI / Design Issue)',
+    modal_fb_details: 'Information Details',
+    ph_fb_details: 'Describe the issue or suggestion...',
+    modal_fb_attach: 'Attach File (Optional)',
+    modal_fb_formats: 'Accepted formats: .png, .jpg, .jpeg, .bmp. Max size: 5MB',
+    btn_cancel: 'Cancel',
+    btn_submit: 'Submit',
+    modal_rec_title: 'Interactive Step Recorder',
+    modal_rec_active: 'Recording Active',
+    rec_count_one: '1 step recorded',
+    rec_count_many: '{n} steps recorded',
+    btn_apply_steps: 'Apply Recorded Steps',
+    rec_ready: 'Ready. Interact with the target page below to capture test steps automatically.',
+    rec_cleared: 'Cleared. Interact with the target page below to capture test steps automatically.',
+    btn_clear: 'Clear',
+    modal_proj_title: 'New Project',
+    lbl_proj_name: 'Project Name',
+    ph_proj_name: 'e.g. Core Banking System',
+    lbl_desc_opt: 'Description (optional)',
+    ph_proj_desc: 'Short description of this project',
+    btn_create_proj: 'Create Project',
+    modal_suite_title: 'New Test Suite',
+    lbl_suite_name: 'Suite Name',
+    ph_suite_name: 'e.g. User Authentication & Security',
+    ph_suite_desc: 'Short description of this suite',
+    btn_create_suite: 'Create Suite',
+    modal_hist_title: 'Flow History Details',
+    modal_hist_video: 'Execution Recording',
+    hist_lbl_suite: 'Test Suite:',
+    hist_lbl_url: 'Target URL:',
+    hist_lbl_date: 'Date:',
+    hist_lbl_status: 'Status:',
+    btn_load_builder: 'Load to Builder',
+    hist_gen_code: 'Generated Code',
+    btn_edit: 'Edit',
+    btn_save: 'Save',
+    hist_edit_hint: 'Editing script. Save overwrites this scenario and resets its status to GENERATED so Run Suite uses the new version.',
+    hist_steps_lbl: 'Resolved Steps & Matching Scores',
+    hist_no_code: 'No code generated',
+    hist_no_steps: 'No steps recorded',
+    foot_built_by: 'Built by',
+    foot_crafted_by: 'Crafted by:'
   },
   id: {
     back_home: '← Kembali ke Beranda',
@@ -5044,6 +5293,10 @@ const APP_I18N = {
     label_username: 'USERNAME',
     label_email: 'ALAMAT EMAIL',
     label_password: 'PASSWORD',
+    ph_username: 'Masukkan username Anda',
+    ph_password: 'Masukkan password',
+    ph_reg_username: 'Pilih username',
+    ph_reg_password: 'Minimal 6 karakter',
     btn_signin: 'Masuk',
     forgot_password: 'Lupa password?',
     no_account: 'Belum punya akun?',
@@ -5052,15 +5305,237 @@ const APP_I18N = {
     btn_submit_req: 'Kirim Permintaan',
     have_account: 'Sudah punya akun yang disetujui?',
     btn_back_signin: 'Kembali ke Masuk',
-    nav_builder: 'Scenario Builder',
+    top_banner_text: 'GENERATOR TEST OTOMATIS PLAYWRIGHT HEURISTIK NON-LLM',
+    brand_subtitle: 'Generator Test Otomatis & Mesin Heuristik',
+    admin_console: 'Konsol Admin',
+    btn_signout: 'Keluar',
+    btn_feedback: 'Masukan',
+    badge_engine: 'Mesin {fw}',
+    nav_builder: 'Penyusun Skenario',
     nav_history: 'Riwayat Flow',
     nav_apikeys: 'API Keys',
-    btn_generate: 'Generate Script',
-    code_edit_hint: '<span class="code-edit-dot"></span> Dapat diedit: ubah nilai atau URL langsung di sini, lalu klik <strong>Run Script Now</strong> tanpa perlu generate ulang.',
+    builder_title: 'Penyusun Skenario',
+    btn_import_file: 'Impor File',
+    btn_load_sample: 'Muat Contoh Alur',
+    lbl_project: 'Proyek',
+    opt_select_project_first: 'Pilih proyek dulu...',
+    opt_loading_suites: 'Memuat suite...',
+    opt_failed_suites: 'Gagal memuat suite',
+    opt_no_suites: 'Belum ada suite - klik + Suite Baru',
+    opt_select_suite: 'Pilih suite...',
+    btn_new_project: '+ Proyek Baru',
+    help_project: 'Proyek untuk mengelompokkan test suite Anda.',
+    lbl_suite: 'Test Suite',
+    btn_new_suite: '+ Suite Baru',
+    help_suite: 'Suite untuk mengelompokkan skenario terkait.',
+    lbl_scenario_name: 'Nama Skenario',
+    ph_scenario_name: 'cth. Alur Login Pengguna',
+    lbl_target_framework: 'Framework Target',
+    lbl_target_url: 'URL Aplikasi Web Target',
+    lbl_language_syntax: 'Bahasa / Format Sintaks',
+    exec_steps_title: 'Langkah Eksekusi',
+    step_count_one: '1 LANGKAH',
+    step_count_many: '{n} LANGKAH',
+    btn_record_steps: 'Rekam Langkah',
+    btn_add_step: '+ Tambah Langkah',
+    lbl_dry_run: 'Jalankan Verifikasi Dry-Run Headless',
+    btn_generate: 'Buat Skrip',
+    btn_generating: 'Membuat Skrip...',
+    step_word: 'Langkah',
+    step_action_fill: 'Isi Input',
+    step_action_click: 'Klik Elemen',
+    step_action_select: 'Pilih Opsi',
+    step_action_upload: 'Unggah File',
+    step_action_check: 'Centang',
+    step_action_uncheck: 'Batal Centang',
+    step_action_assert_url: 'Pastikan URL',
+    step_action_assert_text: 'Pastikan Teks',
+    step_action_assert_visible: 'Pastikan Terlihat',
+    step_action_assert_value: 'Pastikan Nilai',
+    step_action_wait: 'Tunggu Jeda',
+    step_drag_title: 'Seret untuk mengurutkan posisi langkah',
+    step_move_up: 'Naik',
+    step_move_down: 'Turun',
+    step_remove: 'Hapus',
+    step_target_lbl: 'Label / ID Elemen Target',
+    step_target_ph: 'cth. Email / Username',
+    step_target_upload_ph: 'cth. Unggah KTP / Dokumen',
+    step_val_url: 'Path URL yang Diharapkan',
+    step_val_text: 'Teks yang Diharapkan',
+    step_val_contains: 'Nilai yang Diharapkan (memuat)',
+    step_val_delay: 'Jeda (ms)',
+    step_val_file: 'Path File Lampiran',
+    step_val_input: 'Nilai Input',
+    step_val_ph_contains: 'cth. 800.000',
+    step_val_ph_file: 'cth. fixtures/ktp.pdf',
+    step_val_ph_default: 'cth. user@example.com',
+    step_within_lbl: 'Dalam Baris (Opsional)',
+    step_within_ph: 'cth. teks sel unik seperti ID untuk menarget tombol di baris itu',
+    step_within_help: 'Batasi klik ke baris atau kartu yang memuat teks unik ini. Kosongkan untuk klik di mana saja pada halaman.',
+    step_desc_lbl: 'Deskripsi (Opsional)',
+    step_desc_ph: 'Deskripsi tindakan langkah...',
+    output_spec_title: 'Spesifikasi Output & Pencocokan',
+    output_empty_lead: 'Lengkapi konfigurasi skenario lalu buat skrip untuk melihat selector cocok, skor keyakinan, dan output Playwright.',
+    output_guide_1: 'Pilih <strong>Proyek</strong> dan <strong>Test Suite</strong> di Penyusun Skenario.',
+    output_guide_2: 'Tambahkan langkah manual, impor file skenario, atau klik <strong>Rekam Langkah</strong>.',
+    output_guide_3: 'Klik <strong>Buat Skrip</strong> untuk memeriksa skor locator dan kode test siap jalan.',
+    matching_strategy_lbl: 'Strategi Pencocokan & Skor:',
+    btn_collapse: 'Tutup',
+    btn_expand: 'Buka',
+    th_step: 'Langkah',
+    th_action: 'Aksi',
+    th_matched_selector: 'Selektor Cocok',
+    th_score: 'Skor',
+    gen_code_fmt: 'Kode {fw} Dihasilkan',
+    code_format_opt: 'Kode (.{ext})',
+    console_spec_fmt: 'Spesifikasi Kode {fw}',
+    btn_copy: 'Salin',
+    btn_download: 'Unduh',
+    code_edit_hint: '<span class="code-edit-dot"></span> Dapat diedit: ubah nilai atau URL langsung di sini, lalu klik <strong>Jalankan Skrip</strong> tanpa buat ulang.',
+    chip_processing: 'Memproses...',
+    chip_gen_failed: 'Gagal Membuat Skrip',
+    chip_dryrun_pass: 'Dry-Run Lulus',
+    chip_dryrun_fail: 'Dry-Run Gagal',
+    chip_script_gen: 'Skrip Dibuat',
+    chip_conn_error: 'Koneksi Bermasalah',
+    chip_spec_loaded: 'File Spec Dimuat',
+    chip_katalon_loaded: 'File Katalon Dimuat',
+    chip_loaded_history: 'Dimuat dari Riwayat',
+    terminal_card_title: 'Konsol Terminal Bawaan',
+    opt_headless: 'Mode Headless',
+    opt_headed: 'Mode Headed (Browser Visual)',
+    btn_run_now: 'Jalankan Skrip',
+    terminal_output_title: 'Output Terminal CLI',
+    term_title_rejected: 'Output Terminal CLI [Eksekusi Ditolak]',
+    term_title_running: 'Output Terminal CLI [Menjalankan {mode}...]',
+    terminal_ready: "// Terminal siap. Klik 'Jalankan Skrip' untuk mengeksekusi skrip test Playwright langsung di terminal...",
+    terminal_non_pw: '// [INFO]: Hanya skrip Playwright yang dieksekusi di server.\n// Skrip {fw} (.{ext}) dapat diunduh untuk dijalankan mandiri di environment {fw} Anda.',
+    video_player_label: 'Video Rekaman Eksekusi Browser Visual:',
+    video_tab_label: 'Rekaman tab {n}',
+    hist_card_title: 'Riwayat Flow Saya',
+    ph_search_history: 'Cari riwayat...',
+    btn_refresh: 'Muat Ulang',
+    loading_projects_tree: 'Memuat proyek & suite...',
+    bulk_count: '{n} dipilih',
     bulk_delete: 'Hapus terpilih',
-    bulk_clear: 'Batalkan pilihan'
+    bulk_clear: 'Batalkan pilihan',
+    th_datetime: 'Tanggal & Waktu',
+    th_scenario_name: 'Nama Skenario',
+    th_target_url: 'URL Target',
+    th_status: 'Status',
+    th_action: 'Aksi',
+    loading_history: 'Memuat riwayat...',
+    no_flow_history: 'Belum ada riwayat flow.',
+    failed_load_history: 'Gagal memuat riwayat',
+    pagination_zero: 'Menampilkan 0 sampai 0 dari 0 entri',
+    pagination_range: 'Menampilkan {start} sampai {end} dari {total} entri',
+    btn_previous: 'Sebelumnya',
+    btn_next: 'Berikutnya',
+    tree_all_scenarios: 'Semua Skenario',
+    tree_scenarios_count: '{n} skenario',
+    tree_no_suites: 'Belum ada test suite di proyek ini.',
+    tree_create_suite: 'Buat suite',
+    tree_btn_add_suite: '+ Suite',
+    tree_btn_rename: 'Ubah Nama',
+    tree_btn_delete: 'Hapus',
+    tree_btn_run: 'Jalankan',
+    tree_btn_run_history: 'Riwayat Run',
+    tree_no_scenarios: 'Belum ada skenario di suite ini.',
+    tree_unassigned_suite: 'Belum Masuk Suite',
+    tree_legacy_uncat: 'Tanpa Proyek',
+    tree_move_to: 'Pindahkan ke...',
+    tree_unassigned_in: 'Belum masuk suite di {name}',
+    tree_uncat_no_proj: 'Tanpa Kategori (Tanpa Proyek)',
+    tree_uncategorized: 'Tanpa Kategori',
+    tree_drag_hint: 'Seret untuk mengurutkan',
+    btn_view: 'Lihat',
+    btn_delete: 'Hapus',
+    btn_revoke: 'Cabut',
+    ak_title: 'API Key Developer',
+    ak_subtitle: 'Kelola API key terprogram untuk mengintegrasikan Tester Lab ke pipeline CI/CD, CLI, atau alur otomasi.',
+    btn_gen_key: '+ Buat Key Baru',
+    ak_new_banner_title: 'API Key Baru Berhasil Dibuat',
+    ak_new_banner_desc: 'Harap salin key ini sekarang. Demi keamanan, Anda tidak akan dapat melihatnya lagi.',
+    th_key_name: 'Nama Key',
+    th_key_token: 'Token API Key',
+    th_usage_monthly: 'Pemakaian (Bulanan)',
+    th_created: 'Dibuat',
+    th_last_used: 'Terakhir Dipakai',
+    loading_api_keys: 'Memuat API key...',
+    empty_api_keys: 'Belum ada API key yang dibuat. Klik "+ Buat Key Baru" di atas.',
+    failed_api_keys: 'Gagal memuat API key: {err}',
+    ak_never: 'Belum pernah',
+    ak_total: 'total',
+    ak_active: 'AKTIF',
+    ak_revoked: 'DICABUT',
+    ak_gen: 'buat',
+    ak_pass: 'lulus',
+    ak_fail: 'gagal',
+    guide_title: 'Panduan Integrasi Cepat',
+    guide_subtitle: 'Kirim API key Anda di header <code>X-API-Key</code> atau <code>Authorization: Bearer &lt;key&gt;</code>.',
+    guide_snip_gen: 'Generate Skrip Test Playwright (POST /api/v1/generate-script)',
+    guide_snip_run: 'Jalankan Skrip Test di Server (POST /api/v1/run-test)',
+    modal_fb_title: 'Kirim Masukan',
+    modal_fb_type: 'Jenis Masukan',
+    fb_opt_functional: 'Fungsional (Bug / Kesalahan Logika)',
+    fb_opt_defect: 'Defect (Crash / Halaman Error)',
+    fb_opt_cosmetic: 'Kosmetik (Masalah UI / Desain)',
+    modal_fb_details: 'Detail Informasi',
+    ph_fb_details: 'Jelaskan kendala atau saran Anda...',
+    modal_fb_attach: 'Lampirkan File (Opsional)',
+    modal_fb_formats: 'Format diterima: .png, .jpg, .jpeg, .bmp. Maksimal: 5MB',
+    btn_cancel: 'Batal',
+    btn_submit: 'Kirim',
+    modal_rec_title: 'Perekam Langkah Interaktif',
+    modal_rec_active: 'Perekaman Aktif',
+    rec_count_one: '1 langkah terekam',
+    rec_count_many: '{n} langkah terekam',
+    btn_apply_steps: 'Terapkan Langkah',
+    rec_ready: 'Siap. Lakukan interaksi pada halaman di bawah untuk merekam langkah uji secara otomatis.',
+    rec_cleared: 'Dibersihkan. Lakukan interaksi pada halaman di bawah untuk merekam langkah uji secara otomatis.',
+    btn_clear: 'Bersihkan',
+    modal_proj_title: 'Proyek Baru',
+    lbl_proj_name: 'Nama Proyek',
+    ph_proj_name: 'cth. Sistem Core Banking',
+    lbl_desc_opt: 'Deskripsi (opsional)',
+    ph_proj_desc: 'Deskripsi singkat proyek ini',
+    btn_create_proj: 'Buat Proyek',
+    modal_suite_title: 'Test Suite Baru',
+    lbl_suite_name: 'Nama Suite',
+    ph_suite_name: 'cth. Autentikasi & Keamanan Pengguna',
+    ph_suite_desc: 'Deskripsi singkat suite ini',
+    btn_create_suite: 'Buat Suite',
+    modal_hist_title: 'Detail Riwayat Flow',
+    modal_hist_video: 'Rekaman Eksekusi',
+    hist_lbl_suite: 'Test Suite:',
+    hist_lbl_url: 'URL Target:',
+    hist_lbl_date: 'Tanggal:',
+    hist_lbl_status: 'Status:',
+    btn_load_builder: 'Muat ke Builder',
+    hist_gen_code: 'Kode Dihasilkan',
+    btn_edit: 'Edit',
+    btn_save: 'Simpan',
+    hist_edit_hint: 'Mengedit skrip. Menyimpan akan menimpa skenario ini dan mengatur ulang statusnya menjadi GENERATED agar Run Suite memakai versi baru.',
+    hist_steps_lbl: 'Langkah Terpecahkan & Skor Pencocokan',
+    hist_no_code: 'Tidak ada kode yang dihasilkan',
+    hist_no_steps: 'Tidak ada langkah terekam',
+    foot_built_by: 'Dibangun oleh',
+    foot_crafted_by: 'Dibuat oleh:'
   }
 };
+
+function t(key, vars) {
+  const lang = (typeof currentAppLang !== 'undefined' && APP_I18N[currentAppLang]) ? currentAppLang : 'en';
+  let text = (APP_I18N[lang] && APP_I18N[lang][key] !== undefined)
+    ? APP_I18N[lang][key]
+    : (APP_I18N.en && APP_I18N.en[key] !== undefined ? APP_I18N.en[key] : key);
+  if (vars && typeof text === 'string') {
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replaceAll('{' + k + '}', String(v));
+    }
+  }
+  return text;
+}
 
 let currentAppLang = 'en';
 try {
@@ -5085,16 +5560,70 @@ window.setAppLang = function (lang) {
     const key = el.getAttribute('data-i18n-html');
     if (dict[key]) el.innerHTML = dict[key];
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (dict[key]) el.setAttribute('placeholder', dict[key]);
+  });
   ['appLangId', 'authLangId'].forEach((id) => {
     const b = document.getElementById(id);
-    if (b) b.classList.toggle('active', currentAppLang === 'id');
+    if (b) {
+      b.classList.toggle('active', currentAppLang === 'id');
+      b.setAttribute('aria-pressed', String(currentAppLang === 'id'));
+    }
   });
   ['appLangEn', 'authLangEn'].forEach((id) => {
     const b = document.getElementById(id);
-    if (b) b.classList.toggle('active', currentAppLang === 'en');
+    if (b) {
+      b.classList.toggle('active', currentAppLang === 'en');
+      b.setAttribute('aria-pressed', String(currentAppLang === 'en'));
+    }
   });
-  if (typeof selectedHistoryIds !== 'undefined' && selectedHistoryIds.size > 0 && typeof updateHistoryBulkBar === 'function') {
-    updateHistoryBulkBar([]);
+
+  if (typeof renderLoggedInBar === 'function') renderLoggedInBar();
+  if (typeof renderSteps === 'function') renderSteps(true);
+  if (typeof updateOutputLabels === 'function') updateOutputLabels();
+  if (typeof refreshProjectAndSuitePlaceholders === 'function') refreshProjectAndSuitePlaceholders();
+
+  const fwSel = document.getElementById('framework');
+  const badge = document.querySelector('.badge-tag');
+  if (fwSel && badge) {
+    badge.textContent = t('badge_engine', { fw: frameworkDisplayName(fwSel.value) });
+  }
+
+  const tblContainer = document.getElementById('summaryTableContainer');
+  const tblBtn = document.getElementById('btnToggleTable');
+  if (tblContainer && tblBtn) {
+    tblBtn.innerText = tblContainer.style.display === 'none' ? t('btn_expand') : t('btn_collapse');
+  }
+  const codeContainer = document.getElementById('generatedCodeContainer');
+  const codeBtn = document.getElementById('btnToggleCode');
+  if (codeContainer && codeBtn) {
+    codeBtn.innerText = codeContainer.style.display === 'none' ? t('btn_expand') : t('btn_collapse');
+  }
+
+  const termOut = document.getElementById('terminalOutput');
+  if (termOut && typeof isGeneratingScript !== 'undefined' && !isGeneratingScript && !latestGeneratedCode && !termOut.dataset.hasOutput) {
+    if (typeof resetTerminalOutput === 'function') resetTerminalOutput();
+  }
+
+  document.querySelectorAll('[data-step-num]').forEach((el) => {
+    el.textContent = t('step_word') + ' ' + el.getAttribute('data-step-num');
+  });
+
+  if (typeof updateRecorderStatsUI === 'function') updateRecorderStatsUI();
+  if (typeof renderFolderTree === 'function' && Array.isArray(userFolders) && document.getElementById('folderTree')) {
+    if (allHistoryData.length > 0 || userFolders.length > 0) renderFolderTree();
+  }
+  if (typeof renderHistoryTable === 'function' && Array.isArray(allHistoryData) && document.getElementById('historyTableBody')) {
+    if (allHistoryData.length > 0 || document.querySelector('#historyTableBody [data-i18n="no_flow_history"]')) {
+      renderHistoryTable();
+    }
+  }
+  if (typeof updateHistoryBulkBar === 'function') {
+    updateHistoryBulkBar();
+  }
+  if (typeof renderUserApiKeys === 'function' && typeof apiKeysLoaded !== 'undefined' && apiKeysLoaded) {
+    renderUserApiKeys();
   }
 };
 
