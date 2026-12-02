@@ -1812,4 +1812,126 @@ footer {
   }
 }
 
+/* Optional BA Traceability badges & tree rows (US -> AC -> Scenario / TC ID) */
+.trace-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.trace-pill.story {
+  background: var(--accent-soft, rgba(37, 99, 168, 0.1));
+  border-color: var(--accent, var(--action-blue));
+  color: var(--action-blue);
+}
+.trace-pill.ac {
+  background: rgba(212, 167, 44, 0.14);
+  border-color: rgba(212, 167, 44, 0.55);
+  color: #b47800;
+}
+.trace-pill.tc {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.45);
+  color: #8b5cf6;
+}
+[data-theme="dark"] .trace-pill.ac {
+  color: #facc15;
+}
+[data-theme="dark"] .trace-pill.tc {
+  color: #c084fc;
+}
+
+#folderTree .story-tree-row,
+#folderTree .ac-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+#folderTree .story-tree-row {
+  padding: 7px 14px 7px 54px;
+  background: var(--surface, transparent);
+  cursor: pointer;
+}
+#folderTree .ac-tree-row {
+  padding: 7px 14px 7px 76px;
+  background: var(--surface-2);
+}
+#folderTree .ac-empty-row {
+  padding: 6px 14px 6px 98px;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--slate);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+#folderTree .unlinked-group-row {
+  padding: 7px 14px 7px 54px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface, transparent);
+}
+
+.suite-hier-header {
+  font-size: 12px;
+  color: var(--slate);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+}
+.suite-hier-story {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--surface-2);
+}
+.suite-hier-story-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+.suite-hier-ac {
+  border-left: 2px solid var(--hairline);
+  padding-left: 10px;
+  margin: 6px 0;
+}
+.suite-hier-ac-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.suite-hier-missing {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--slate);
+  padding: 4px 0 6px;
+}
+
+@media (max-width: 768px) {
+  #folderTree .story-tree-row,
+  #folderTree .ac-tree-row {
+    flex-wrap: wrap;
+    padding-left: 24px !important;
+  }
+}
+
 

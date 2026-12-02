@@ -231,12 +231,25 @@
         <div class="form-group" id="suiteSelectGroup">
           <label for="suiteSelect"><span data-i18n="lbl_suite">Test Suite</span> <span style="color: var(--coral);">*</span></label>
           <div class="field-with-action">
-            <select id="suiteSelect" onchange="resetGeneratedState()" disabled>
+            <select id="suiteSelect" onchange="onSuiteChange(); resetGeneratedState();" disabled>
               <option value="" data-i18n="opt_select_project_first">Select a project first...</option>
             </select>
             <button type="button" class="btn-pill-outline" id="btnNewSuite" data-i18n="btn_new_suite" onclick="openCreateSuiteModal()" disabled>+ New Suite</button>
           </div>
           <p style="font-size: 12px; color: var(--slate); margin: 6px 0 0;" data-i18n="help_suite">Suite packaging related scenarios together.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="testCaseId" data-i18n="lbl_tc_id_opt">Test Case ID (optional)</label>
+          <input type="text" id="testCaseId" maxlength="64" placeholder="e.g. TC-001" data-i18n-placeholder="ph_tc_id" oninput="resetGeneratedState()">
+        </div>
+        <div class="form-group" id="acSelectGroup">
+          <label for="acSelect" data-i18n="lbl_ac_opt">Acceptance Criteria (optional)</label>
+          <select id="acSelect" onchange="resetGeneratedState()" disabled>
+            <option value="" data-i18n="opt_no_ac">None (No Acceptance Criteria)</option>
+          </select>
         </div>
       </div>
 
@@ -765,6 +778,13 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
             <div><span data-i18n="hist_lbl_status" style="color: var(--slate); font-size: 12px;">Status:</span> <b id="histStatus"></b></div>
             <button class="btn-primary" data-i18n="btn_load_builder" onclick="loadHistoryToBuilder()" style="padding: 6px 12px; font-size: 12px; min-height: unset; height: auto;">Load to Builder</button>
           </div>
+          <div id="histTraceabilityRow" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px dashed var(--hairline); padding-top: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span data-i18n="hist_lbl_trace" style="color: var(--slate); font-size: 12px;">Traceability:</span>
+              <span id="histTraceBadges" style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;"></span>
+            </div>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_edit_trace" onclick="openCurrentHistoryTraceabilityModal()" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">Edit TC / AC</button>
+          </div>
         </div>
 
         <!-- Code Section -->
@@ -805,6 +825,97 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         </div>
         
       </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit User Story Modal -->
+  <div class="modal-overlay" id="storyFormModal" role="dialog" aria-modal="true" aria-labelledby="storyFormModalTitle" style="display: none; z-index: 2150;">
+    <div class="modal-card" style="max-width: 480px; width: 92%;">
+      <div class="modal-header">
+        <h3 id="storyFormModalTitle" data-i18n="modal_story_title">New User Story</h3>
+        <button type="button" class="modal-close" onclick="closeStoryModal()" aria-label="Close User Story dialog">&times;</button>
+      </div>
+      <form onsubmit="submitStoryForm(event)" style="margin-top: 16px;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <span id="storyTargetSuiteLabel" data-i18n="lbl_suite" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--body-muted); text-transform: uppercase;">Test Suite</span>
+          <div id="storyTargetSuiteName" role="textbox" aria-readonly="true" aria-labelledby="storyTargetSuiteLabel" style="padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius); font-weight: 500; color: var(--ink); border: 1px solid var(--hairline); font-size: 13px;">-</div>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="storyCodeInput" data-i18n="lbl_story_code_opt">Story Code (optional)</label>
+          <input type="text" id="storyCodeInput" placeholder="e.g. US-01" data-i18n-placeholder="ph_story_code" maxlength="40">
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="storyTitleInput"><span data-i18n="lbl_story_title">Story Title</span> <span style="color: var(--coral);">*</span></label>
+          <input type="text" id="storyTitleInput" placeholder="e.g. User Authentication" data-i18n-placeholder="ph_story_title" maxlength="200" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="storyNarrativeInput" data-i18n="lbl_story_narrative_opt">Narrative / Notes (optional)</label>
+          <textarea id="storyNarrativeInput" rows="3" placeholder="As a ..., I want ..., so that ..." data-i18n-placeholder="ph_story_narrative" maxlength="1000" style="width: 100%; resize: vertical;"></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeStoryModal()">Cancel</button>
+          <button type="submit" class="btn-pill-primary" id="btnSubmitStory" data-i18n="btn_save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Acceptance Criterion Modal -->
+  <div class="modal-overlay" id="criterionFormModal" role="dialog" aria-modal="true" aria-labelledby="criterionFormModalTitle" style="display: none; z-index: 2160;">
+    <div class="modal-card" style="max-width: 480px; width: 92%;">
+      <div class="modal-header">
+        <h3 id="criterionFormModalTitle" data-i18n="modal_ac_title">New Acceptance Criteria</h3>
+        <button type="button" class="modal-close" onclick="closeCriterionModal()" aria-label="Close Acceptance Criteria dialog">&times;</button>
+      </div>
+      <form onsubmit="submitCriterionForm(event)" style="margin-top: 16px;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <span id="acTargetStoryLabel" data-i18n="lbl_user_story" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--body-muted); text-transform: uppercase;">User Story</span>
+          <div id="acTargetStoryName" role="textbox" aria-readonly="true" aria-labelledby="acTargetStoryLabel" style="padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius); font-weight: 500; color: var(--ink); border: 1px solid var(--hairline); font-size: 13px;">-</div>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="criterionCodeInput" data-i18n="lbl_ac_code_opt">AC Code (optional)</label>
+          <input type="text" id="criterionCodeInput" placeholder="e.g. AC-01.01" data-i18n-placeholder="ph_ac_code" maxlength="40">
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="criterionDescInput"><span data-i18n="lbl_ac_desc">Acceptance Criteria Description</span> <span style="color: var(--coral);">*</span></label>
+          <textarea id="criterionDescInput" rows="3" placeholder="Given ..., When ..., Then ..." data-i18n-placeholder="ph_ac_desc" maxlength="500" required style="width: 100%; resize: vertical;"></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeCriterionModal()">Cancel</button>
+          <button type="submit" class="btn-pill-primary" id="btnSubmitCriterion" data-i18n="btn_save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Scenario Traceability Modal -->
+  <div class="modal-overlay" id="editTraceabilityModal" role="dialog" aria-modal="true" aria-labelledby="editTraceabilityModalTitle" style="display: none; z-index: 2170;">
+    <div class="modal-card" style="max-width: 480px; width: 92%;">
+      <div class="modal-header">
+        <h3 id="editTraceabilityModalTitle" data-i18n="modal_trace_title">Edit Scenario Traceability</h3>
+        <button type="button" class="modal-close" onclick="closeEditTraceabilityModal()" aria-label="Close Traceability dialog">&times;</button>
+      </div>
+      <form onsubmit="submitEditTraceability(event)" style="margin-top: 16px;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <span id="traceScenarioLabel" data-i18n="lbl_scenario_name" style="font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--body-muted); text-transform: uppercase;">Scenario Name</span>
+          <div id="traceScenarioName" role="textbox" aria-readonly="true" aria-labelledby="traceScenarioLabel" style="padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius); font-weight: 500; color: var(--ink); border: 1px solid var(--hairline); font-size: 13px;">-</div>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="editTraceTcIdInput" data-i18n="lbl_tc_id_opt">Test Case ID (optional)</label>
+          <input type="text" id="editTraceTcIdInput" placeholder="e.g. TC-001" data-i18n-placeholder="ph_tc_id" maxlength="64">
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label for="editTraceAcSelect" data-i18n="lbl_ac_opt">Acceptance Criteria (optional)</label>
+          <select id="editTraceAcSelect">
+            <option value="" data-i18n="opt_no_ac">None (No Acceptance Criteria)</option>
+          </select>
+          <p id="editTraceAcHint" style="font-size: 11.5px; color: var(--slate); margin: 6px 0 0;"></p>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn-pill-outline" data-i18n="btn_cancel" onclick="closeEditTraceabilityModal()">Cancel</button>
+          <button type="submit" class="btn-pill-primary" id="btnSubmitTraceability" data-i18n="btn_save">Save</button>
+        </div>
+      </form>
     </div>
   </div>
 

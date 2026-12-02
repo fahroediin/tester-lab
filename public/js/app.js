@@ -11,7 +11,10 @@ const MODAL_CLOSE_HANDLERS = {
   recorderModal: () => closeRecorderModal(),
   createFolderModal: () => closeCreateFolderModal(),
   createSuiteModal: () => closeCreateSuiteModal(),
-  historyDetailModal: () => closeHistoryModal()
+  historyDetailModal: () => closeHistoryModal(),
+  storyFormModal: () => closeStoryModal(),
+  criterionFormModal: () => closeCriterionModal(),
+  editTraceabilityModal: () => closeEditTraceabilityModal()
 };
 
 function getFocusableElements(container) {
@@ -181,6 +184,8 @@ let userFolders = []; // Projects
 let userProjects = userFolders; // Alias
 let currentProjectSuites = [];
 let projectSuitesCache = new Map();
+let suiteStoriesCache = new Map(); // suiteId -> SuiteStoryNode[]
+let expandedStories = {}; // storyId -> bool
 
 /**
  * Load the current user's projects and populate the builder's project selector.
@@ -221,6 +226,7 @@ async function onProjectChange() {
     if (btnNewSuite) btnNewSuite.disabled = true;
     suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>';
     currentProjectSuites = [];
+    populateAcSelect(document.getElementById('acSelect'), '', null, '');
     return;
   }
   suiteSelect.disabled = false;
@@ -229,7 +235,157 @@ async function onProjectChange() {
 }
 window.onProjectChange = onProjectChange;
 
-async function loadSuites(projectId, preselectedSuiteId) {
+function getCriterionDisplayMap() {
+  const map = new Map();
+  for (const [suiteId, stories] of suiteStoriesCache.entries()) {
+    for (const st of stories || []) {
+      for (const ac of st.criteria || []) {
+        map.set(ac.id, {
+          acId: ac.id,
+          acCode: ac.code || '',
+          acDescription: ac.description || '',
+          storyId: st.id,
+          storyCode: st.code || '',
+          storyTitle: st.title || '',
+          suiteId
+        });
+      }
+    }
+  }
+  return map;
+}
+
+function getActiveScenarioByAcMap(suiteId) {
+  const map = new Map();
+  if (!suiteId || !Array.isArray(allHistoryData)) return map;
+  const latestByName = new Map();
+  const inSuite = allHistoryData
+    .filter(h => h.suiteId === suiteId)
+    .slice()
+    .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+  for (const h of inSuite) {
+    const key = (h.testSuite || '').trim().toLowerCase();
+    if (!latestByName.has(key)) latestByName.set(key, h);
+  }
+  for (const h of latestByName.values()) {
+    if (h.acId && !map.has(h.acId)) {
+      map.set(h.acId, h);
+    }
+  }
+  return map;
+}
+
+async function loadSuiteStories(suiteId, forceReload) {
+  if (!suiteId || !authToken) return [];
+  if (!forceReload && suiteStoriesCache.has(suiteId)) {
+    return suiteStoriesCache.get(suiteId) || [];
+  }
+  try {
+    const res = await fetch('/api/v1/suites/' + encodeURIComponent(suiteId) + '/stories', { headers: getAuthHeaders() });
+    const data = await res.json();
+    if (data.success && Array.isArray(data.stories)) {
+      suiteStoriesCache.set(suiteId, data.stories);
+      return data.stories;
+    }
+  } catch (e) { }
+  return suiteStoriesCache.get(suiteId) || [];
+}
+
+function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName) {
+  if (!selectEl) return;
+  const stories = suiteId ? (suiteStoriesCache.get(suiteId) || []) : [];
+  const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+  if (!suiteId || totalAcs === 0) {
+    const emptyText = suiteId ? t('opt_no_ac_in_suite') : t('opt_no_ac');
+    selectEl.innerHTML = '<option value="">' + escapeHtml(emptyText) + '</option>';
+    selectEl.value = '';
+    selectEl.disabled = true;
+    return;
+  }
+
+  selectEl.disabled = false;
+  const activeByAc = getActiveScenarioByAcMap(suiteId);
+  const currentNorm = (currentScenarioName || '').trim().toLowerCase();
+  let html = '<option value="">' + escapeHtml(t('opt_no_ac')) + '</option>';
+
+  stories.forEach(st => {
+    const criteria = st.criteria || [];
+    if (criteria.length === 0) return;
+    const storyLabel = (st.code ? st.code + ': ' : '') + (st.title || '');
+    html += '<optgroup label="' + escapeHtml(storyLabel) + '">';
+    criteria.forEach(ac => {
+      const claimed = activeByAc.get(ac.id);
+      const claimedByOther = claimed &&
+        ac.id !== currentAcId &&
+        (!currentNorm || (claimed.testSuite || '').trim().toLowerCase() !== currentNorm);
+      const acPrefix = ac.code ? ac.code + ' - ' : '';
+      const suffix = claimedByOther ? ' [' + t('ac_claimed_by', { name: claimed.testSuite }) + ']' : '';
+      html += '<option value="' + ac.id + '"' + (claimedByOther ? ' disabled' : '') + '>' +
+        escapeHtml(acPrefix + ac.description + suffix) +
+        '</option>';
+    });
+    html += '</optgroup>';
+  });
+
+  selectEl.innerHTML = html;
+  if (currentAcId && stories.some(st => (st.criteria || []).some(ac => ac.id === currentAcId))) {
+    selectEl.value = currentAcId;
+  } else {
+    selectEl.value = '';
+  }
+}
+
+async function onSuiteChange(preselectedAcId) {
+  const suiteSelect = document.getElementById('suiteSelect');
+  const acSelect = document.getElementById('acSelect');
+  if (!suiteSelect || !acSelect) return;
+  const suiteId = suiteSelect.value;
+  if (!suiteId) {
+    populateAcSelect(acSelect, '', null, '');
+    return;
+  }
+  const tasks = [loadSuiteStories(suiteId)];
+  if (authToken && (!Array.isArray(allHistoryData) || allHistoryData.length === 0)) {
+    tasks.push(
+      fetch('/api/v1/history', { headers: getAuthHeaders() })
+        .then(r => r.json())
+        .then(d => { if (d && d.success && Array.isArray(d.history)) allHistoryData = d.history; })
+        .catch(() => { })
+    );
+  }
+  await Promise.all(tasks);
+  const nameEl = document.getElementById('testSuite');
+  populateAcSelect(acSelect, suiteId, preselectedAcId || null, nameEl ? nameEl.value : '');
+}
+window.onSuiteChange = onSuiteChange;
+
+async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
+  if (event) event.stopPropagation();
+  switchTab('builder');
+  const folderSelect = document.getElementById('folderSelect');
+  if (folderSelect && projectId) {
+    folderSelect.value = projectId;
+    const suiteSelect = document.getElementById('suiteSelect');
+    const btnNewSuite = document.getElementById('btnNewSuite');
+    if (suiteSelect) suiteSelect.disabled = false;
+    if (btnNewSuite) btnNewSuite.disabled = false;
+    await loadSuites(projectId, suiteId, acId);
+  }
+  currentHistoryId = null;
+  isHistoryReplay = false;
+  replaySourceResolvedSteps = [];
+  const tcInput = document.getElementById('testCaseId');
+  if (tcInput) tcInput.value = '';
+  const nameInput = document.getElementById('testSuite');
+  if (nameInput) {
+    nameInput.value = '';
+    nameInput.focus();
+  }
+  showSnackbar({ type: 'info', title: t('lbl_ac_opt'), message: t('snack_ac_prefilled') });
+}
+window.startScenarioFromCriterion = startScenarioFromCriterion;
+
+async function loadSuites(projectId, preselectedSuiteId, preselectedAcId) {
   const suiteSelect = document.getElementById('suiteSelect');
   if (!suiteSelect) return;
   const previous = preselectedSuiteId || suiteSelect.value;
@@ -239,6 +395,7 @@ async function loadSuites(projectId, preselectedSuiteId) {
     const data = await res.json();
     if (!data.success) {
       suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
+      populateAcSelect(document.getElementById('acSelect'), '', null, '');
       return;
     }
     currentProjectSuites = data.suites || [];
@@ -256,8 +413,10 @@ async function loadSuites(projectId, preselectedSuiteId) {
         suiteSelect.value = currentProjectSuites[0].id;
       }
     }
+    await onSuiteChange(preselectedAcId);
   } catch (err) {
     suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
+    populateAcSelect(document.getElementById('acSelect'), '', null, '');
   }
 }
 window.loadSuites = loadSuites;
@@ -279,6 +438,16 @@ function refreshProjectAndSuitePlaceholders() {
       } else {
         firstSuiteOpt.textContent = t('opt_select_suite');
       }
+    }
+  }
+  const acSelect = document.getElementById('acSelect');
+  if (acSelect) {
+    const firstAcOpt = acSelect.querySelector('option[value=""]');
+    if (firstAcOpt) {
+      const sid = suiteSelect ? suiteSelect.value : '';
+      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
+      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+      firstAcOpt.textContent = (sid && totalAcs === 0) ? t('opt_no_ac_in_suite') : t('opt_no_ac');
     }
   }
 }
@@ -2086,7 +2255,7 @@ async function generateScript() {
   if (btnAddStep) btnAddStep.disabled = true;
   document.querySelectorAll('.step-item').forEach(el => el.setAttribute('draggable', 'false'));
 
-  const generalInputs = document.querySelectorAll('#testSuite, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #acSelect, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
   generalInputs.forEach(el => el.disabled = true);
   const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
   topButtons.forEach(el => el.disabled = true);
@@ -2143,6 +2312,8 @@ async function generateScript() {
   }, 1200);
 
   try {
+    const selectedTestCaseId = ((document.getElementById('testCaseId') || {}).value || '').trim() || null;
+    const selectedAcId = ((document.getElementById('acSelect') || {}).value || '').trim() || null;
     const response = await fetch('/api/v1/generate-script', {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -2151,7 +2322,9 @@ async function generateScript() {
         dryRun: isDryRun,
         folderId: selectedFolderId,
         projectId: selectedFolderId,
-        suiteId: selectedSuiteId
+        suiteId: selectedSuiteId,
+        testCaseId: selectedTestCaseId,
+        acId: selectedAcId
       })
     });
 
@@ -2172,6 +2345,25 @@ async function generateScript() {
     isHistoryReplay = false; // fresh generate owns its own history record
     codeOutput.textContent = data.code;
     setCodeEditable(true);
+
+    // Clear history cache? No - silently refresh history data in background so
+    // Flow History & suite AC links stay up to date when switching tabs.
+    if (authToken) {
+      fetch('/api/v1/history', { headers: getAuthHeaders() })
+        .then(r => r.json())
+        .then(histData => {
+          if (histData && histData.success && Array.isArray(histData.history)) {
+            allHistoryData = histData.history;
+            populateAcSelect(
+              document.getElementById('acSelect'),
+              selectedSuiteId,
+              data.acId ?? selectedAcId,
+              dslPayload.testSuite
+            );
+          }
+        })
+        .catch(() => { });
+    }
 
     // UX Improvements: auto-scroll to Generated Code after success
     if (generatedCodeCard) {
@@ -2236,8 +2428,15 @@ async function generateScript() {
     if (btnAddStep) btnAddStep.disabled = false;
     document.querySelectorAll('.step-item').forEach(el => el.setAttribute('draggable', 'true'));
 
-    const generalInputs = document.querySelectorAll('#testSuite, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+    const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
     generalInputs.forEach(el => el.disabled = false);
+    const acEl = document.getElementById('acSelect');
+    if (acEl) {
+      const sid = (document.getElementById('suiteSelect') || {}).value || '';
+      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
+      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+      acEl.disabled = !sid || totalAcs === 0;
+    }
     const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
     topButtons.forEach(el => el.disabled = false);
 
@@ -2402,7 +2601,7 @@ async function runGeneratedTest() {
   // Disable Execution Steps so they cannot be changed during run
   const stepListInputs = document.querySelectorAll('#stepList input, #stepList select, #stepList button');
   stepListInputs.forEach(el => el.disabled = true);
-  const generalInputs = document.querySelectorAll('#testSuite, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #acSelect, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
   generalInputs.forEach(el => el.disabled = true);
   const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
   topButtons.forEach(el => el.disabled = true);
@@ -2444,6 +2643,14 @@ async function runGeneratedTest() {
     const sSel = document.getElementById('suiteSelect');
     if (sSel && sSel.value) {
       runPayload.suiteId = sSel.value;
+    }
+    const tcEl = document.getElementById('testCaseId');
+    if (tcEl) {
+      runPayload.testCaseId = tcEl.value.trim() || null;
+    }
+    const acEl = document.getElementById('acSelect');
+    if (acEl) {
+      runPayload.acId = acEl.value.trim() || null;
     }
   }
 
@@ -2539,8 +2746,15 @@ async function runGeneratedTest() {
     // Re-enable Execution Steps
     const stepListInputs = document.querySelectorAll('#stepList input, #stepList select, #stepList button');
     stepListInputs.forEach(el => el.disabled = false);
-    const generalInputs = document.querySelectorAll('#testSuite, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+    const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
     generalInputs.forEach(el => el.disabled = false);
+    const acEl = document.getElementById('acSelect');
+    if (acEl) {
+      const sid = (document.getElementById('suiteSelect') || {}).value || '';
+      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
+      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+      acEl.disabled = !sid || totalAcs === 0;
+    }
     const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
     topButtons.forEach(el => el.disabled = false);
     const btnAddStep = document.getElementById('btnAddStep');
@@ -2927,6 +3141,14 @@ async function loadAllProjectSuites() {
       .catch(() => { })
   );
   await Promise.all(promises);
+
+  const storyPromises = [];
+  for (const suites of projectSuitesCache.values()) {
+    for (const s of suites || []) {
+      storyPromises.push(loadSuiteStories(s.id, true));
+    }
+  }
+  await Promise.all(storyPromises);
 }
 
 async function loadHistory() {
@@ -3045,6 +3267,12 @@ window.toggleSuiteExpand = function (id, event) {
   renderFolderTree();
 };
 
+window.toggleStoryExpand = function (id, event) {
+  if (event) event.stopPropagation();
+  expandedStories[id] = !expandedStories[id];
+  renderFolderTree();
+};
+
 window.toggleUnassignedExpand = function (projectId, event) {
   if (event) event.stopPropagation();
   expandedUnassigned[projectId] = !expandedUnassigned[projectId];
@@ -3112,6 +3340,7 @@ function renderFolderTree() {
           const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
           const sActions =
             '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
+            '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateStoryModal(\'' + s.id + '\', event)" title="' + escapeHtml(t('modal_story_title')) + '">' + escapeHtml(t('tree_btn_add_story')) + '</button>' +
             '<button class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">' + escapeHtml(t('tree_btn_run')) + '</span></button>' +
             '<button class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">' + escapeHtml(t('tree_btn_run_history')) + '</button>' +
             '<button class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
@@ -3129,14 +3358,79 @@ function renderFolderTree() {
 
           if (isSExpanded) {
             const scenarios = allHistoryData.filter(h => h.suiteId === s.id);
-            if (scenarios.length === 0) {
-              html += '<div style="padding:6px 14px 6px 58px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' + escapeHtml(t('tree_no_scenarios')) + '</div>';
+            const stories = suiteStoriesCache.get(s.id) || [];
+            const order = Array.isArray(s.scenarioOrder) ? s.scenarioOrder : [];
+            const rank = (name) => { const i = order.indexOf(name); return i === -1 ? Number.MAX_SAFE_INTEGER : i; };
+
+            if (stories.length === 0) {
+              if (scenarios.length === 0) {
+                html += '<div style="padding:6px 14px 6px 58px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' + escapeHtml(t('tree_no_scenarios')) + '</div>';
+              } else {
+                // Order scenarios by the suite's saved order (US-15); unordered trail.
+                const ordered = scenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
+                html += ordered.map((h, i) => scenarioRowHtml(h, 2, { suiteId: s.id, index: i, total: ordered.length })).join('');
+              }
             } else {
-              // Order scenarios by the suite's saved order (US-15); unordered trail.
-              const order = Array.isArray(s.scenarioOrder) ? s.scenarioOrder : [];
-              const rank = (name) => { const i = order.indexOf(name); return i === -1 ? Number.MAX_SAFE_INTEGER : i; };
-              const ordered = scenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
-              html += ordered.map((h, i) => scenarioRowHtml(h, 2, { suiteId: s.id, index: i, total: ordered.length })).join('');
+              const activeByAc = getActiveScenarioByAcMap(s.id);
+              const suiteAcIds = new Set();
+
+              stories.forEach(st => {
+                const criteria = Array.isArray(st.criteria) ? st.criteria : [];
+                criteria.forEach(ac => suiteAcIds.add(ac.id));
+                const isStExpanded = !!expandedStories[st.id];
+                const stCaret = '<span onclick="toggleStoryExpand(\'' + st.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isStExpanded ? '&#9662;' : '&#9656;') + '</span>';
+                const stActions =
+                  '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
+                  '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateCriterionModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_add_ac')) + '</button>' +
+                  '<button class="btn-pill-outline btn-tree-action" onclick="openEditStoryModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
+                  '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteStoryPrompt(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+                  '</span>';
+
+                html += '<div class="story-tree-row" onclick="toggleStoryExpand(\'' + st.id + '\', event)">' +
+                  stCaret +
+                  (st.code ? '<span class="trace-pill story">' + escapeHtml(st.code) + '</span>' : '') +
+                  '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; font-weight:600; color:var(--ink);">' + escapeHtml(st.title) + '</span>' +
+                  '<span style="font-size:11px; font-family:var(--font-mono); color:var(--slate); background:var(--surface-2); padding:1px 7px; border-radius:12px; flex-shrink:0;">' + criteria.length + ' AC</span>' +
+                  stActions +
+                  '</div>';
+
+                if (isStExpanded) {
+                  if (criteria.length === 0) {
+                    html += '<div class="ac-empty-row">' + escapeHtml(t('tree_no_criteria')) + '</div>';
+                  } else {
+                    criteria.forEach(ac => {
+                      const linkedScenario = activeByAc.get(ac.id);
+                      const acActions =
+                        '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
+                        (!linkedScenario
+                          ? '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="startScenarioFromCriterion(\'' + p.id + '\', \'' + s.id + '\', \'' + ac.id + '\', event)">' + escapeHtml(t('tree_btn_add_scenario')) + '</button>'
+                          : '') +
+                        '<button class="btn-pill-outline btn-tree-action" onclick="openEditCriterionModal(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
+                        '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteCriterionPrompt(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+                        '</span>';
+
+                      html += '<div class="ac-tree-row">' +
+                        (ac.code ? '<span class="trace-pill ac">' + escapeHtml(ac.code) + '</span>' : '') +
+                        '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12px; color:var(--ink);">' + escapeHtml(ac.description) + '</span>' +
+                        acActions +
+                        '</div>';
+
+                      if (linkedScenario) {
+                        html += scenarioRowHtml(linkedScenario, 4);
+                      } else {
+                        html += '<div class="ac-empty-row">(' + escapeHtml(t('tree_no_scenario_ac')) + ')</div>';
+                      }
+                    });
+                  }
+                }
+              });
+
+              const unlinkedScenarios = scenarios.filter(h => !h.acId || !suiteAcIds.has(h.acId));
+              if (unlinkedScenarios.length > 0) {
+                const orderedUnlinked = unlinkedScenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
+                html += '<div class="unlinked-group-row">' + escapeHtml(t('tree_unlinked_group', { n: orderedUnlinked.length })) + '</div>';
+                html += orderedUnlinked.map((h, i) => scenarioRowHtml(h, 3, { suiteId: s.id, index: i, total: orderedUnlinked.length })).join('');
+              }
             }
           }
         });
@@ -3221,12 +3515,18 @@ function scenarioRowHtml(h, indentLevel, reorder) {
       ' ondrop="handleScenarioDrop(event, \'' + reorder.suiteId + '\', ' + reorder.index + ')"';
   }
 
+  const tcBadge = h.testCaseId
+    ? '<span class="trace-pill tc" style="flex-shrink:0;">' + escapeHtml(h.testCaseId) + '</span>'
+    : '';
+
   return '<div' + dragAttrs + ' class="scenario-tree-row" style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px ' + padLeft + '; border-bottom:1px solid var(--hairline); background: var(--surface-2);">' +
     reorderCtrl +
+    tcBadge +
     '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; color: var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
     '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
     '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
     '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)">' + moveOptions + '</select>' +
+    '<button class="btn-pill-outline btn-tree-action" onclick="openEditTraceabilityModal(\'' + h.id + '\', event)">' + escapeHtml(t('btn_edit_trace')) + '</button>' +
     '<button class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">' + escapeHtml(t('btn_view')) + '</button>' +
     '</span>' +
     '</div>';
@@ -3246,6 +3546,7 @@ window.handleScenarioMove = async function (id, targetValue) {
       if (data.success) {
         const rec = allHistoryData.find(h => h.id === id);
         if (rec) {
+          if (rec.suiteId !== suiteId) rec.acId = null;
           rec.suiteId = suiteId;
           // Find suite's parent project
           for (const [pId, suites] of projectSuitesCache.entries()) {
@@ -3275,6 +3576,7 @@ window.handleScenarioMove = async function (id, targetValue) {
         if (rec) {
           rec.folderId = projectId;
           rec.suiteId = null;
+          rec.acId = null;
         }
         await loadAllProjectSuites();
         renderFolderTree();
@@ -3295,6 +3597,7 @@ window.handleScenarioMove = async function (id, targetValue) {
         if (rec) {
           rec.folderId = null;
           rec.suiteId = null;
+          rec.acId = null;
         }
         renderFolderTree();
         renderHistoryTable();
@@ -3520,8 +3823,12 @@ window.deleteSuitePrompt = async function (suiteId, event) {
     if (data.success) {
       if (historySuiteFilter === suiteId) historySuiteFilter = null;
       allHistoryData.forEach(h => {
-        if (h.suiteId === suiteId) h.suiteId = null;
+        if (h.suiteId === suiteId) {
+          h.suiteId = null;
+          h.acId = null;
+        }
       });
+      suiteStoriesCache.delete(suiteId);
       await loadAllProjectSuites();
       renderFolderTree();
       renderHistoryTable();
@@ -3531,6 +3838,342 @@ window.deleteSuitePrompt = async function (suiteId, event) {
     }
   } catch (err) {
     showSnackbar({ type: 'error', title: 'Network Error', message: 'Could not delete suite.' });
+  }
+};
+
+// --- User Story, Acceptance Criteria & Scenario Traceability Modals ---
+let storyModalState = { mode: 'create', suiteId: null, storyId: null };
+let criterionModalState = { mode: 'create', suiteId: null, storyId: null, criterionId: null };
+let editTraceHistoryId = null;
+
+function findSuiteByIdFromCache(suiteId) {
+  for (const suites of projectSuitesCache.values()) {
+    const found = (suites || []).find(s => s.id === suiteId);
+    if (found) return found;
+  }
+  return null;
+}
+
+window.openCreateStoryModal = function (suiteId, event) {
+  if (event) event.stopPropagation();
+  if (!authToken || !suiteId) return;
+  storyModalState = { mode: 'create', suiteId, storyId: null };
+  const suite = findSuiteByIdFromCache(suiteId);
+  const suiteNameEl = document.getElementById('storyTargetSuiteName');
+  if (suiteNameEl) suiteNameEl.textContent = suite ? suite.name : suiteId;
+  const titleEl = document.getElementById('storyFormModalTitle');
+  if (titleEl) titleEl.textContent = t('modal_story_title');
+  document.getElementById('storyCodeInput').value = '';
+  document.getElementById('storyTitleInput').value = '';
+  document.getElementById('storyNarrativeInput').value = '';
+  openAccessibleModal(document.getElementById('storyFormModal'), document.getElementById('storyTitleInput'));
+};
+
+window.openEditStoryModal = function (storyId, suiteId, event) {
+  if (event) event.stopPropagation();
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  const story = stories.find(st => st.id === storyId);
+  if (!story) return;
+  storyModalState = { mode: 'edit', suiteId, storyId };
+  const suite = findSuiteByIdFromCache(suiteId);
+  const suiteNameEl = document.getElementById('storyTargetSuiteName');
+  if (suiteNameEl) suiteNameEl.textContent = suite ? suite.name : suiteId;
+  const titleEl = document.getElementById('storyFormModalTitle');
+  if (titleEl) titleEl.textContent = t('modal_story_edit_title');
+  document.getElementById('storyCodeInput').value = story.code || '';
+  document.getElementById('storyTitleInput').value = story.title || '';
+  document.getElementById('storyNarrativeInput').value = story.narrative || '';
+  openAccessibleModal(document.getElementById('storyFormModal'), document.getElementById('storyTitleInput'));
+};
+
+window.closeStoryModal = function () {
+  closeAccessibleModal(document.getElementById('storyFormModal'));
+  storyModalState = { mode: 'create', suiteId: null, storyId: null };
+};
+
+window.submitStoryForm = async function (event) {
+  event.preventDefault();
+  const code = document.getElementById('storyCodeInput').value.trim();
+  const title = document.getElementById('storyTitleInput').value.trim();
+  const narrative = document.getElementById('storyNarrativeInput').value.trim();
+  if (!title) return;
+
+  const btn = document.getElementById('btnSubmitStory');
+  if (btn) btn.disabled = true;
+  try {
+    const isEdit = storyModalState.mode === 'edit' && storyModalState.storyId;
+    const url = isEdit
+      ? '/api/v1/stories/' + encodeURIComponent(storyModalState.storyId)
+      : '/api/v1/suites/' + encodeURIComponent(storyModalState.suiteId) + '/stories';
+    const method = isEdit ? 'PATCH' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ code, title, narrative })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showSnackbar({ type: 'error', title: 'Error', message: data.error || 'Failed to save User Story.' });
+      return;
+    }
+    const targetSuiteId = storyModalState.suiteId;
+    const savedStoryId = data.story ? data.story.id : storyModalState.storyId;
+    if (targetSuiteId) {
+      expandedSuites[targetSuiteId] = true;
+      if (savedStoryId) expandedStories[savedStoryId] = true;
+      await loadSuiteStories(targetSuiteId, true);
+      if ((document.getElementById('suiteSelect') || {}).value === targetSuiteId) {
+        await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+      }
+    }
+    closeStoryModal();
+    renderFolderTree();
+    renderHistoryTable();
+    showSnackbar({ type: 'success', title: t('modal_story_title'), message: t('snack_story_saved') });
+  } catch (err) {
+    showSnackbar({ type: 'error', title: 'Network Error', message: 'Failed to save User Story.' });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.deleteStoryPrompt = async function (storyId, suiteId, event) {
+  if (event) event.stopPropagation();
+  const resConfirm = await Swal.fire({
+    title: t('confirm_delete_story_title'),
+    text: t('confirm_delete_story_text'),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    confirmButtonText: t('btn_delete'),
+    cancelButtonText: t('btn_cancel')
+  });
+  if (!resConfirm.isConfirmed) return;
+  try {
+    const res = await fetch('/api/v1/stories/' + encodeURIComponent(storyId), {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showSnackbar({ type: 'error', title: 'Delete Failed', message: data.error || 'Failed to delete story.' });
+      return;
+    }
+    const prevStories = suiteStoriesCache.get(suiteId) || [];
+    const deletedStory = prevStories.find(st => st.id === storyId);
+    if (deletedStory && Array.isArray(deletedStory.criteria)) {
+      const removedAcIds = new Set(deletedStory.criteria.map(c => c.id));
+      allHistoryData.forEach(h => { if (h.acId && removedAcIds.has(h.acId)) h.acId = null; });
+    }
+    await loadSuiteStories(suiteId, true);
+    if ((document.getElementById('suiteSelect') || {}).value === suiteId) {
+      await onSuiteChange(null);
+    }
+    renderFolderTree();
+    renderHistoryTable();
+    showSnackbar({ type: 'success', title: t('btn_delete'), message: t('snack_story_deleted') });
+  } catch (err) {
+    showSnackbar({ type: 'error', title: 'Network Error', message: 'Failed to delete story.' });
+  }
+};
+
+window.openCreateCriterionModal = function (storyId, suiteId, event) {
+  if (event) event.stopPropagation();
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  const story = stories.find(st => st.id === storyId);
+  criterionModalState = { mode: 'create', suiteId, storyId, criterionId: null };
+  const targetEl = document.getElementById('acTargetStoryName');
+  if (targetEl) targetEl.textContent = story ? ((story.code ? story.code + ': ' : '') + story.title) : storyId;
+  const titleEl = document.getElementById('criterionFormModalTitle');
+  if (titleEl) titleEl.textContent = t('modal_ac_title');
+  document.getElementById('criterionCodeInput').value = '';
+  document.getElementById('criterionDescInput').value = '';
+  openAccessibleModal(document.getElementById('criterionFormModal'), document.getElementById('criterionDescInput'));
+};
+
+window.openEditCriterionModal = function (criterionId, suiteId, event) {
+  if (event) event.stopPropagation();
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  let foundStory = null;
+  let foundAc = null;
+  for (const st of stories) {
+    const ac = (st.criteria || []).find(c => c.id === criterionId);
+    if (ac) { foundStory = st; foundAc = ac; break; }
+  }
+  if (!foundAc || !foundStory) return;
+  criterionModalState = { mode: 'edit', suiteId, storyId: foundStory.id, criterionId };
+  const targetEl = document.getElementById('acTargetStoryName');
+  if (targetEl) targetEl.textContent = (foundStory.code ? foundStory.code + ': ' : '') + foundStory.title;
+  const titleEl = document.getElementById('criterionFormModalTitle');
+  if (titleEl) titleEl.textContent = t('modal_ac_edit_title');
+  document.getElementById('criterionCodeInput').value = foundAc.code || '';
+  document.getElementById('criterionDescInput').value = foundAc.description || '';
+  openAccessibleModal(document.getElementById('criterionFormModal'), document.getElementById('criterionDescInput'));
+};
+
+window.closeCriterionModal = function () {
+  closeAccessibleModal(document.getElementById('criterionFormModal'));
+  criterionModalState = { mode: 'create', suiteId: null, storyId: null, criterionId: null };
+};
+
+window.submitCriterionForm = async function (event) {
+  event.preventDefault();
+  const code = document.getElementById('criterionCodeInput').value.trim();
+  const description = document.getElementById('criterionDescInput').value.trim();
+  if (!description) return;
+
+  const btn = document.getElementById('btnSubmitCriterion');
+  if (btn) btn.disabled = true;
+  try {
+    const isEdit = criterionModalState.mode === 'edit' && criterionModalState.criterionId;
+    const url = isEdit
+      ? '/api/v1/acceptance-criteria/' + encodeURIComponent(criterionModalState.criterionId)
+      : '/api/v1/stories/' + encodeURIComponent(criterionModalState.storyId) + '/criteria';
+    const method = isEdit ? 'PATCH' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ code, description })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showSnackbar({ type: 'error', title: 'Error', message: data.error || 'Failed to save Acceptance Criteria.' });
+      return;
+    }
+    const targetSuiteId = criterionModalState.suiteId;
+    const targetStoryId = criterionModalState.storyId;
+    if (targetSuiteId) {
+      expandedSuites[targetSuiteId] = true;
+      if (targetStoryId) expandedStories[targetStoryId] = true;
+      await loadSuiteStories(targetSuiteId, true);
+      if ((document.getElementById('suiteSelect') || {}).value === targetSuiteId) {
+        await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+      }
+    }
+    closeCriterionModal();
+    renderFolderTree();
+    renderHistoryTable();
+    showSnackbar({ type: 'success', title: t('modal_ac_title'), message: t('snack_ac_saved') });
+  } catch (err) {
+    showSnackbar({ type: 'error', title: 'Network Error', message: 'Failed to save Acceptance Criteria.' });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.deleteCriterionPrompt = async function (criterionId, suiteId, event) {
+  if (event) event.stopPropagation();
+  const resConfirm = await Swal.fire({
+    title: t('confirm_delete_ac_title'),
+    text: t('confirm_delete_ac_text'),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    confirmButtonText: t('btn_delete'),
+    cancelButtonText: t('btn_cancel')
+  });
+  if (!resConfirm.isConfirmed) return;
+  try {
+    const res = await fetch('/api/v1/acceptance-criteria/' + encodeURIComponent(criterionId), {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showSnackbar({ type: 'error', title: 'Delete Failed', message: data.error || 'Failed to delete AC.' });
+      return;
+    }
+    allHistoryData.forEach(h => { if (h.acId === criterionId) h.acId = null; });
+    await loadSuiteStories(suiteId, true);
+    if ((document.getElementById('suiteSelect') || {}).value === suiteId) {
+      await onSuiteChange(null);
+    }
+    renderFolderTree();
+    renderHistoryTable();
+    showSnackbar({ type: 'success', title: t('btn_delete'), message: t('snack_ac_deleted') });
+  } catch (err) {
+    showSnackbar({ type: 'error', title: 'Network Error', message: 'Failed to delete AC.' });
+  }
+};
+
+window.openEditTraceabilityModal = async function (historyId, event) {
+  if (event) event.stopPropagation();
+  const record = allHistoryData.find(h => h.id === historyId) ||
+    (currentViewedHistory && currentViewedHistory.id === historyId ? currentViewedHistory : null);
+  if (!record) return;
+  editTraceHistoryId = historyId;
+  const nameEl = document.getElementById('traceScenarioName');
+  if (nameEl) nameEl.textContent = record.testSuite || 'Untitled Scenario';
+  document.getElementById('editTraceTcIdInput').value = record.testCaseId || '';
+
+  const acSel = document.getElementById('editTraceAcSelect');
+  const hintEl = document.getElementById('editTraceAcHint');
+  if (record.suiteId) {
+    await loadSuiteStories(record.suiteId);
+    populateAcSelect(acSel, record.suiteId, record.acId || null, record.testSuite);
+    if (hintEl) hintEl.textContent = (suiteStoriesCache.get(record.suiteId) || []).length === 0 ? t('hint_trace_no_stories') : '';
+  } else {
+    populateAcSelect(acSel, '', null, record.testSuite);
+    if (hintEl) hintEl.textContent = t('hint_trace_need_suite');
+  }
+  openAccessibleModal(document.getElementById('editTraceabilityModal'), document.getElementById('editTraceTcIdInput'));
+};
+
+window.openCurrentHistoryTraceabilityModal = function () {
+  if (!currentViewedHistory) return;
+  openEditTraceabilityModal(currentViewedHistory.id);
+};
+
+window.closeEditTraceabilityModal = function () {
+  closeAccessibleModal(document.getElementById('editTraceabilityModal'));
+  editTraceHistoryId = null;
+};
+
+window.submitEditTraceability = async function (event) {
+  event.preventDefault();
+  if (!editTraceHistoryId) return;
+  const testCaseId = document.getElementById('editTraceTcIdInput').value.trim() || null;
+  const acSel = document.getElementById('editTraceAcSelect');
+  const acId = (acSel && !acSel.disabled) ? (acSel.value.trim() || null) : undefined;
+
+  const body = { testCaseId };
+  if (acId !== undefined) body.acId = acId;
+
+  const btn = document.getElementById('btnSubmitTraceability');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/v1/history/' + encodeURIComponent(editTraceHistoryId) + '/traceability', {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showSnackbar({ type: 'error', title: 'Error', message: data.error || 'Failed to update traceability.' });
+      return;
+    }
+    const updated = data.data || {};
+    const rec = allHistoryData.find(h => h.id === editTraceHistoryId);
+    if (rec) {
+      rec.testCaseId = updated.testCaseId ?? null;
+      rec.acId = updated.acId ?? null;
+    }
+    if (currentViewedHistory && currentViewedHistory.id === editTraceHistoryId) {
+      currentViewedHistory.testCaseId = updated.testCaseId ?? null;
+      currentViewedHistory.acId = updated.acId ?? null;
+      renderViewedHistoryTraceability(currentViewedHistory);
+    }
+    if (rec && rec.suiteId && (document.getElementById('suiteSelect') || {}).value === rec.suiteId) {
+      await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+    }
+    closeEditTraceabilityModal();
+    renderFolderTree();
+    renderHistoryTable();
+    showSnackbar({ type: 'success', title: t('modal_trace_title'), message: t('snack_trace_saved') });
+  } catch (err) {
+    showSnackbar({ type: 'error', title: 'Network Error', message: 'Failed to update traceability.' });
+  } finally {
+    if (btn) btn.disabled = false;
   }
 };
 
@@ -4025,13 +4668,24 @@ function renderHistoryTable() {
     filtered = filtered.filter(h => h.folderId === historyProjectFilter);
   }
 
-  // Then by search query
+  // Then by search query (including Test Case ID, Story, and AC code/text)
+  const critDisplayMap = getCriterionDisplayMap();
   if (historySearchQuery) {
-    filtered = filtered.filter(h =>
-      (h.testSuite || '').toLowerCase().includes(historySearchQuery) ||
-      (h.targetUrl || '').toLowerCase().includes(historySearchQuery) ||
-      (h.status || '').toLowerCase().includes(historySearchQuery)
-    );
+    filtered = filtered.filter(h => {
+      const acMeta = h.acId ? critDisplayMap.get(h.acId) : null;
+      return (
+        (h.testSuite || '').toLowerCase().includes(historySearchQuery) ||
+        (h.targetUrl || '').toLowerCase().includes(historySearchQuery) ||
+        (h.status || '').toLowerCase().includes(historySearchQuery) ||
+        (h.testCaseId || '').toLowerCase().includes(historySearchQuery) ||
+        (acMeta && (
+          (acMeta.acCode || '').toLowerCase().includes(historySearchQuery) ||
+          (acMeta.acDescription || '').toLowerCase().includes(historySearchQuery) ||
+          (acMeta.storyCode || '').toLowerCase().includes(historySearchQuery) ||
+          (acMeta.storyTitle || '').toLowerCase().includes(historySearchQuery)
+        ))
+      );
+    });
   }
 
   // Sort
@@ -4115,6 +4769,19 @@ function renderHistoryTable() {
       ? `<div style="font-size: 11px; color: var(--slate); margin-top: 2px;">${escapeHtml(project.name)}${suiteName ? ' &nbsp;›&nbsp; ' + escapeHtml(suiteName) : ''}</div>`
       : `<div style="font-size: 11px; color: var(--slate); margin-top: 2px; font-style: italic;">${escapeHtml(t('tree_uncategorized'))}</div>`;
 
+    const acMeta = h.acId ? critDisplayMap.get(h.acId) : null;
+    const tracePills = [];
+    if (h.testCaseId) {
+      tracePills.push(`<span class="trace-pill tc">${escapeHtml(h.testCaseId)}</span>`);
+    }
+    if (acMeta) {
+      const acTag = acMeta.acCode || acMeta.acDescription.slice(0, 24);
+      tracePills.push(`<span class="trace-pill ac" title="${escapeHtml((acMeta.storyCode ? acMeta.storyCode + ': ' : '') + acMeta.storyTitle)}">${escapeHtml(acTag)}</span>`);
+    }
+    const traceLine = tracePills.length > 0
+      ? `<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">${tracePills.join('')}</div>`
+      : '';
+
     const tr = document.createElement('tr');
     const isChecked = selectedHistoryIds.has(h.id) ? ' checked' : '';
     tr.innerHTML = `
@@ -4123,11 +4790,13 @@ function renderHistoryTable() {
           <td data-label="Scenario Name" style="vertical-align: middle;">
             <div style="font-weight: 500;">${escapeHtml(h.testSuite || 'Untitled Scenario')}</div>
             ${locationTag}
+            ${traceLine}
           </td>
           <td data-label="Target URL" style="vertical-align: middle;"><span style="font-family: var(--font-mono); font-size: 11px; word-break: break-all;">${escapeHtml(h.targetUrl || '-')}</span></td>
           <td data-label="Status" style="text-align: center; vertical-align: middle;"><span class="${badgeClass}">${h.status}</span></td>
           <td data-label="Action" style="text-align: center; vertical-align: middle;">
-            <div style="display: flex; gap: 8px; justify-content: center; align-items: center;">
+            <div style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap;">
+              <button class="btn-pill-outline" onclick="openEditTraceabilityModal('${h.id}')" style="padding: 4px 8px; font-size: 11px; min-height: unset; height: auto;">${escapeHtml(t('btn_edit_trace'))}</button>
               <button class="btn-pill-outline" onclick="viewHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">${escapeHtml(t('btn_view'))}</button>
               <button class="btn-pill-outline" onclick="deleteHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_delete'))}</button>
             </div>
@@ -4321,6 +4990,28 @@ window.handleBulkMove = async function (targetValue) {
   }
 };
 
+function renderViewedHistoryTraceability(h) {
+  const box = document.getElementById('histTraceBadges');
+  if (!box) return;
+  const pills = [];
+  if (h && h.testCaseId) {
+    pills.push('<span class="trace-pill tc">' + escapeHtml(h.testCaseId) + '</span>');
+  }
+  const critMap = getCriterionDisplayMap();
+  const acMeta = (h && h.acId) ? critMap.get(h.acId) : null;
+  if (acMeta) {
+    const storyPrefix = acMeta.storyCode ? acMeta.storyCode + ': ' : '';
+    pills.push('<span class="trace-pill story">' + escapeHtml(storyPrefix + acMeta.storyTitle) + '</span>');
+    const acPrefix = acMeta.acCode ? acMeta.acCode + ' - ' : '';
+    pills.push('<span class="trace-pill ac">' + escapeHtml(acPrefix + acMeta.acDescription) + '</span>');
+  }
+  if (pills.length === 0) {
+    box.innerHTML = '<span style="font-size:12px; color:var(--slate); font-style:italic;">' + escapeHtml(t('hist_trace_none')) + '</span>';
+  } else {
+    box.innerHTML = pills.join('');
+  }
+}
+
 async function viewHistory(id) {
   try {
     const response = await fetch(`/api/v1/history/${id}`, { headers: getAuthHeaders() });
@@ -4332,10 +5023,12 @@ async function viewHistory(id) {
 
     const h = data.data;
     currentViewedHistory = h;
+    if (h.suiteId) await loadSuiteStories(h.suiteId);
 
     document.getElementById('histSuite').textContent = h.testSuite;
     document.getElementById('histUrl').textContent = h.targetUrl;
     document.getElementById('histDate').textContent = new Date(h.timestamp).toLocaleString();
+    renderViewedHistoryTraceability(h);
 
     let modalBadgeClass = 'status-badge-pill';
     if (h.status === 'SUCCESS') modalBadgeClass += ' status-badge-success';
@@ -4483,6 +5176,8 @@ async function loadHistoryToBuilder() {
   // Populate basic info
   document.getElementById('testSuite').value = h.testSuite || '';
   document.getElementById('targetUrl').value = h.targetUrl || '';
+  const tcEl = document.getElementById('testCaseId');
+  if (tcEl) tcEl.value = h.testCaseId || '';
 
   if (h.rawDsl) {
     if (h.rawDsl.framework) document.getElementById('framework').value = h.rawDsl.framework;
@@ -4515,7 +5210,11 @@ async function loadHistoryToBuilder() {
   const folderSelect = document.getElementById('folderSelect');
   if (folderSelect && h.folderId && userFolders.some(f => f.id === h.folderId)) {
     folderSelect.value = h.folderId;
-    await loadSuites(h.folderId, h.suiteId);
+    const suiteSelect = document.getElementById('suiteSelect');
+    const btnNewSuite = document.getElementById('btnNewSuite');
+    if (suiteSelect) suiteSelect.disabled = false;
+    if (btnNewSuite) btnNewSuite.disabled = false;
+    await loadSuites(h.folderId, h.suiteId, h.acId || null);
   }
 
   // Populate Code output
@@ -5633,6 +6332,9 @@ document.addEventListener('keydown', (event) => {
     ['recorderModal', closeRecorderModal],
     ['createFolderModal', closeCreateFolderModal],
     ['createSuiteModal', closeCreateSuiteModal],
+    ['storyFormModal', typeof closeStoryModal === 'function' ? closeStoryModal : null],
+    ['criterionFormModal', typeof closeCriterionModal === 'function' ? closeCriterionModal : null],
+    ['editTraceabilityModal', typeof closeEditTraceabilityModal === 'function' ? closeEditTraceabilityModal : null],
     ['historyDetailModal', typeof closeHistoryModal === 'function' ? closeHistoryModal : null]
   ];
   for (const [id, closeFn] of openIds) {
