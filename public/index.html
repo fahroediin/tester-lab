@@ -241,15 +241,24 @@
       </div>
 
       <div class="grid-2">
-        <div class="form-group">
-          <label for="testCaseId" data-i18n="lbl_tc_id_opt">Test Case ID (optional)</label>
-          <input type="text" id="testCaseId" maxlength="64" placeholder="e.g. TC-001" data-i18n-placeholder="ph_tc_id" oninput="resetGeneratedState()">
+        <div class="form-group" id="storySelectGroup">
+          <label for="storySelect" data-i18n="lbl_story_opt">User Story (optional)</label>
+          <div class="field-with-action">
+            <select id="storySelect" onchange="onStoryChange(); resetGeneratedState();" disabled>
+              <option value="" data-i18n="opt_select_suite_first">Select a suite first...</option>
+            </select>
+            <button type="button" class="btn-pill-outline" id="btnNewStory" data-i18n="btn_new_story" onclick="openBuilderCreateStoryModal(event)" disabled>+ New Story</button>
+          </div>
         </div>
+
         <div class="form-group" id="acSelectGroup">
           <label for="acSelect" data-i18n="lbl_ac_opt">Acceptance Criteria (optional)</label>
-          <select id="acSelect" onchange="resetGeneratedState()" disabled>
-            <option value="" data-i18n="opt_no_ac">None (No Acceptance Criteria)</option>
-          </select>
+          <div class="field-with-action">
+            <select id="acSelect" onchange="onAcChange(); resetGeneratedState();" disabled>
+              <option value="" data-i18n="opt_no_ac">None (No Acceptance Criteria)</option>
+            </select>
+            <button type="button" class="btn-pill-outline" id="btnNewAc" data-i18n="btn_new_ac" onclick="openBuilderCreateCriterionModal(event)" disabled>+ New AC</button>
+          </div>
         </div>
       </div>
 
@@ -281,6 +290,13 @@
             <option value="typescript">TypeScript (.spec.ts)</option>
             <option value="javascript">JavaScript (.spec.js)</option>
           </select>
+        </div>
+      </div>
+
+      <div class="grid-2" id="testCaseIdRow">
+        <div class="form-group" id="testCaseIdGroup">
+          <label for="testCaseId" data-i18n="lbl_tc_id_opt">Test Case ID (optional)</label>
+          <input type="text" id="testCaseId" maxlength="64" placeholder="e.g. TC-001" data-i18n-placeholder="ph_tc_id" oninput="resetGeneratedState()">
         </div>
       </div>
 

@@ -226,7 +226,7 @@ async function onProjectChange() {
     if (btnNewSuite) btnNewSuite.disabled = true;
     suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>';
     currentProjectSuites = [];
-    populateAcSelect(document.getElementById('acSelect'), '', null, '');
+    refreshBuilderTraceabilityControls('', null, null);
     return;
   }
   suiteSelect.disabled = false;
@@ -291,12 +291,57 @@ async function loadSuiteStories(suiteId, forceReload) {
   return suiteStoriesCache.get(suiteId) || [];
 }
 
-function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName) {
+function findStoryIdForAc(suiteId, acId) {
+  if (!suiteId || !acId) return '';
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  for (const st of stories) {
+    if ((st.criteria || []).some(ac => ac.id === acId)) return st.id;
+  }
+  return '';
+}
+
+function populateStorySelect(selectEl, suiteId, currentStoryId) {
   if (!selectEl) return;
   const stories = suiteId ? (suiteStoriesCache.get(suiteId) || []) : [];
+  if (!suiteId) {
+    selectEl.innerHTML = '<option value="">' + escapeHtml(t('opt_select_suite_first')) + '</option>';
+    selectEl.value = '';
+    selectEl.disabled = true;
+    return;
+  }
+  if (stories.length === 0) {
+    selectEl.innerHTML = '<option value="">' + escapeHtml(t('opt_no_story_in_suite')) + '</option>';
+    selectEl.value = '';
+    selectEl.disabled = true;
+    return;
+  }
+
+  selectEl.disabled = false;
+  let html = '<option value="">' + escapeHtml(t('opt_all_stories')) + '</option>';
+  stories.forEach(st => {
+    const storyLabel = (st.code ? st.code + ': ' : '') + (st.title || '');
+    html += '<option value="' + escapeHtml(st.id) + '">' + escapeHtml(storyLabel) + '</option>';
+  });
+  selectEl.innerHTML = html;
+  if (currentStoryId && stories.some(st => st.id === currentStoryId)) {
+    selectEl.value = currentStoryId;
+  } else {
+    selectEl.value = '';
+  }
+}
+
+function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName, filterStoryId) {
+  if (!selectEl) return;
+  const allStories = suiteId ? (suiteStoriesCache.get(suiteId) || []) : [];
+  const stories = filterStoryId ? allStories.filter(st => st.id === filterStoryId) : allStories;
   const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
   if (!suiteId || totalAcs === 0) {
-    const emptyText = suiteId ? t('opt_no_ac_in_suite') : t('opt_no_ac');
+    let emptyText = t('opt_no_ac');
+    if (suiteId) {
+      emptyText = (filterStoryId || allStories.length > 0)
+        ? t('opt_no_ac_in_story')
+        : t('opt_no_ac_in_suite');
+    }
     selectEl.innerHTML = '<option value="">' + escapeHtml(emptyText) + '</option>';
     selectEl.value = '';
     selectEl.disabled = true;
@@ -335,13 +380,107 @@ function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName) {
   }
 }
 
-async function onSuiteChange(preselectedAcId) {
-  const suiteSelect = document.getElementById('suiteSelect');
+function refreshBuilderTraceabilityControls(suiteId, preselectedStoryId, preselectedAcId) {
+  const storySelect = document.getElementById('storySelect');
   const acSelect = document.getElementById('acSelect');
-  if (!suiteSelect || !acSelect) return;
+  const btnNewStory = document.getElementById('btnNewStory');
+  const btnNewAc = document.getElementById('btnNewAc');
+  const nameEl = document.getElementById('testSuite');
+  const stories = suiteId ? (suiteStoriesCache.get(suiteId) || []) : [];
+  const resolvedStoryId = preselectedStoryId || (preselectedAcId ? findStoryIdForAc(suiteId, preselectedAcId) : '');
+
+  populateStorySelect(storySelect, suiteId, resolvedStoryId);
+  const activeStoryId = storySelect ? storySelect.value : '';
+  populateAcSelect(acSelect, suiteId, preselectedAcId || null, nameEl ? nameEl.value : '', activeStoryId);
+
+  if (btnNewStory) btnNewStory.disabled = !suiteId;
+  if (btnNewAc) btnNewAc.disabled = !suiteId || stories.length === 0;
+}
+
+function onStoryChange() {
+  const suiteSelect = document.getElementById('suiteSelect');
+  const storySelect = document.getElementById('storySelect');
+  const acSelect = document.getElementById('acSelect');
+  const suiteId = suiteSelect ? suiteSelect.value : '';
+  const storyId = storySelect ? storySelect.value : '';
+  const currentAcId = acSelect ? acSelect.value : '';
+  const keepAcId = (!storyId || findStoryIdForAc(suiteId, currentAcId) === storyId) ? currentAcId : null;
+  const nameEl = document.getElementById('testSuite');
+  populateAcSelect(acSelect, suiteId, keepAcId, nameEl ? nameEl.value : '', storyId);
+}
+window.onStoryChange = onStoryChange;
+
+function onAcChange() {
+  const suiteSelect = document.getElementById('suiteSelect');
+  const storySelect = document.getElementById('storySelect');
+  const acSelect = document.getElementById('acSelect');
+  const suiteId = suiteSelect ? suiteSelect.value : '';
+  const acId = acSelect ? acSelect.value : '';
+  if (!suiteId || !acId || !storySelect) return;
+  const parentStoryId = findStoryIdForAc(suiteId, acId);
+  if (parentStoryId && storySelect.value !== parentStoryId) {
+    storySelect.value = parentStoryId;
+    const nameEl = document.getElementById('testSuite');
+    populateAcSelect(acSelect, suiteId, acId, nameEl ? nameEl.value : '', parentStoryId);
+  }
+}
+window.onAcChange = onAcChange;
+
+function openBuilderCreateStoryModal(event) {
+  if (event) event.stopPropagation();
+  if (!authToken) {
+    showSnackbar({ type: 'warning', title: 'Authentication Required', message: 'Please sign in first.' });
+    return;
+  }
+  const suiteId = (document.getElementById('suiteSelect') || {}).value || '';
+  if (!suiteId) {
+    showSnackbar({ type: 'warning', title: t('lbl_suite'), message: t('opt_select_suite') });
+    return;
+  }
+  openCreateStoryModal(suiteId);
+}
+window.openBuilderCreateStoryModal = openBuilderCreateStoryModal;
+
+function openBuilderCreateCriterionModal(event) {
+  if (event) event.stopPropagation();
+  if (!authToken) {
+    showSnackbar({ type: 'warning', title: 'Authentication Required', message: 'Please sign in first.' });
+    return;
+  }
+  const suiteId = (document.getElementById('suiteSelect') || {}).value || '';
+  if (!suiteId) {
+    showSnackbar({ type: 'warning', title: t('lbl_suite'), message: t('opt_select_suite') });
+    return;
+  }
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  if (stories.length === 0) {
+    openCreateStoryModal(suiteId);
+    return;
+  }
+  const storySelect = document.getElementById('storySelect');
+  let storyId = storySelect ? storySelect.value : '';
+  if (!storyId && stories.length === 1) {
+    storyId = stories[0].id;
+    if (storySelect) {
+      storySelect.value = storyId;
+      onStoryChange();
+    }
+  }
+  if (!storyId) {
+    showSnackbar({ type: 'warning', title: t('lbl_user_story'), message: t('warn_select_story_first') });
+    if (storySelect) storySelect.focus();
+    return;
+  }
+  openCreateCriterionModal(storyId, suiteId);
+}
+window.openBuilderCreateCriterionModal = openBuilderCreateCriterionModal;
+
+async function onSuiteChange(preselectedAcId, preselectedStoryId) {
+  const suiteSelect = document.getElementById('suiteSelect');
+  if (!suiteSelect) return;
   const suiteId = suiteSelect.value;
   if (!suiteId) {
-    populateAcSelect(acSelect, '', null, '');
+    refreshBuilderTraceabilityControls('', null, null);
     return;
   }
   const tasks = [loadSuiteStories(suiteId)];
@@ -354,8 +493,7 @@ async function onSuiteChange(preselectedAcId) {
     );
   }
   await Promise.all(tasks);
-  const nameEl = document.getElementById('testSuite');
-  populateAcSelect(acSelect, suiteId, preselectedAcId || null, nameEl ? nameEl.value : '');
+  refreshBuilderTraceabilityControls(suiteId, preselectedStoryId || null, preselectedAcId || null);
 }
 window.onSuiteChange = onSuiteChange;
 
@@ -396,7 +534,7 @@ async function loadSuites(projectId, preselectedSuiteId, preselectedAcId) {
     const data = await res.json();
     if (!data.success) {
       suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
-      populateAcSelect(document.getElementById('acSelect'), '', null, '');
+      refreshBuilderTraceabilityControls('', null, null);
       return;
     }
     currentProjectSuites = data.suites || [];
@@ -417,7 +555,7 @@ async function loadSuites(projectId, preselectedSuiteId, preselectedAcId) {
     await onSuiteChange(preselectedAcId);
   } catch (err) {
     suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
-    populateAcSelect(document.getElementById('acSelect'), '', null, '');
+    refreshBuilderTraceabilityControls('', null, null);
   }
 }
 window.loadSuites = loadSuites;
@@ -441,16 +579,10 @@ function refreshProjectAndSuitePlaceholders() {
       }
     }
   }
-  const acSelect = document.getElementById('acSelect');
-  if (acSelect) {
-    const firstAcOpt = acSelect.querySelector('option[value=""]');
-    if (firstAcOpt) {
-      const sid = suiteSelect ? suiteSelect.value : '';
-      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
-      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
-      firstAcOpt.textContent = (sid && totalAcs === 0) ? t('opt_no_ac_in_suite') : t('opt_no_ac');
-    }
-  }
+  const sid = suiteSelect ? suiteSelect.value : '';
+  const curStoryId = (document.getElementById('storySelect') || {}).value || '';
+  const curAcId = (document.getElementById('acSelect') || {}).value || '';
+  refreshBuilderTraceabilityControls(sid, curStoryId || null, curAcId || null);
 }
 
 function openCreateFolderModal() {
@@ -2256,7 +2388,7 @@ async function generateScript() {
   if (btnAddStep) btnAddStep.disabled = true;
   document.querySelectorAll('.step-item').forEach(el => el.setAttribute('draggable', 'false'));
 
-  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #acSelect, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #storySelect, #btnNewStory, #acSelect, #btnNewAc, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
   generalInputs.forEach(el => el.disabled = true);
   const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
   topButtons.forEach(el => el.disabled = true);
@@ -2355,11 +2487,11 @@ async function generateScript() {
         .then(histData => {
           if (histData && histData.success && Array.isArray(histData.history)) {
             allHistoryData = histData.history;
-            populateAcSelect(
-              document.getElementById('acSelect'),
+            const selectedStoryId = ((document.getElementById('storySelect') || {}).value || '').trim() || null;
+            refreshBuilderTraceabilityControls(
               selectedSuiteId,
-              data.acId ?? selectedAcId,
-              dslPayload.testSuite
+              selectedStoryId,
+              data.acId ?? selectedAcId
             );
           }
         })
@@ -2431,13 +2563,10 @@ async function generateScript() {
 
     const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
     generalInputs.forEach(el => el.disabled = false);
+    const sid = (document.getElementById('suiteSelect') || {}).value || '';
+    const stEl = document.getElementById('storySelect');
     const acEl = document.getElementById('acSelect');
-    if (acEl) {
-      const sid = (document.getElementById('suiteSelect') || {}).value || '';
-      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
-      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
-      acEl.disabled = !sid || totalAcs === 0;
-    }
+    refreshBuilderTraceabilityControls(sid, stEl ? stEl.value : '', acEl ? acEl.value : '');
     const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
     topButtons.forEach(el => el.disabled = false);
 
@@ -2602,7 +2731,7 @@ async function runGeneratedTest() {
   // Disable Execution Steps so they cannot be changed during run
   const stepListInputs = document.querySelectorAll('#stepList input, #stepList select, #stepList button');
   stepListInputs.forEach(el => el.disabled = true);
-  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #acSelect, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
+  const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #storySelect, #btnNewStory, #acSelect, #btnNewAc, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
   generalInputs.forEach(el => el.disabled = true);
   const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
   topButtons.forEach(el => el.disabled = true);
@@ -2749,13 +2878,10 @@ async function runGeneratedTest() {
     stepListInputs.forEach(el => el.disabled = false);
     const generalInputs = document.querySelectorAll('#testSuite, #testCaseId, #targetUrl, #framework, #language, #dryRun, #btnGenerate');
     generalInputs.forEach(el => el.disabled = false);
+    const sid = (document.getElementById('suiteSelect') || {}).value || '';
+    const stEl = document.getElementById('storySelect');
     const acEl = document.getElementById('acSelect');
-    if (acEl) {
-      const sid = (document.getElementById('suiteSelect') || {}).value || '';
-      const stories = sid ? (suiteStoriesCache.get(sid) || []) : [];
-      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
-      acEl.disabled = !sid || totalAcs === 0;
-    }
+    refreshBuilderTraceabilityControls(sid, stEl ? stEl.value : '', acEl ? acEl.value : '');
     const topButtons = document.querySelectorAll('#scenarioBuilderCard .card-header button');
     topButtons.forEach(el => el.disabled = false);
     const btnAddStep = document.getElementById('btnAddStep');
@@ -3175,6 +3301,14 @@ async function loadHistory() {
     allHistoryData = data.history || [];
     historyCurrentPage = 1;
     await loadAllProjectSuites();
+    const activeSid = (document.getElementById('suiteSelect') || {}).value || '';
+    if (activeSid) {
+      refreshBuilderTraceabilityControls(
+        activeSid,
+        (document.getElementById('storySelect') || {}).value || null,
+        (document.getElementById('acSelect') || {}).value || null
+      );
+    }
     renderFolderTree();
     renderHistoryTable();
   } catch (err) {
@@ -3858,6 +3992,9 @@ window.deleteSuitePrompt = async function (suiteId, event) {
       });
       suiteStoriesCache.delete(suiteId);
       await loadAllProjectSuites();
+      if ((document.getElementById('suiteSelect') || {}).value === suiteId) {
+        await onProjectChange();
+      }
       renderFolderTree();
       renderHistoryTable();
       showSnackbar({ type: 'success', title: 'Suite Deleted', message: 'Scenarios remain in project as unassigned.' });
@@ -3879,7 +4016,7 @@ function findSuiteByIdFromCache(suiteId) {
     const found = (suites || []).find(s => s.id === suiteId);
     if (found) return found;
   }
-  return null;
+  return (currentProjectSuites || []).find(s => s.id === suiteId) || null;
 }
 
 window.openCreateStoryModal = function (suiteId, event) {
@@ -3951,7 +4088,9 @@ window.submitStoryForm = async function (event) {
       if (savedStoryId) expandedStories[savedStoryId] = true;
       await loadSuiteStories(targetSuiteId, true);
       if ((document.getElementById('suiteSelect') || {}).value === targetSuiteId) {
-        await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+        const nextAcId = isEdit ? ((document.getElementById('acSelect') || {}).value || null) : null;
+        const nextStoryId = isEdit ? ((document.getElementById('storySelect') || {}).value || savedStoryId) : savedStoryId;
+        await onSuiteChange(nextAcId, nextStoryId);
       }
     }
     closeStoryModal();
@@ -4070,12 +4209,14 @@ window.submitCriterionForm = async function (event) {
     }
     const targetSuiteId = criterionModalState.suiteId;
     const targetStoryId = criterionModalState.storyId;
+    const savedCriterionId = (data.criterion && data.criterion.id) || criterionModalState.criterionId;
     if (targetSuiteId) {
       expandedSuites[targetSuiteId] = true;
       if (targetStoryId) expandedStories[targetStoryId] = true;
       await loadSuiteStories(targetSuiteId, true);
       if ((document.getElementById('suiteSelect') || {}).value === targetSuiteId) {
-        await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+        const nextAcId = !isEdit && savedCriterionId ? savedCriterionId : ((document.getElementById('acSelect') || {}).value || null);
+        await onSuiteChange(nextAcId, targetStoryId);
       }
     }
     closeCriterionModal();
@@ -4114,7 +4255,7 @@ window.deleteCriterionPrompt = async function (criterionId, suiteId, event) {
     allHistoryData.forEach(h => { if (h.acId === criterionId) h.acId = null; });
     await loadSuiteStories(suiteId, true);
     if ((document.getElementById('suiteSelect') || {}).value === suiteId) {
-      await onSuiteChange(null);
+      await onSuiteChange(null, (document.getElementById('storySelect') || {}).value || null);
     }
     renderFolderTree();
     renderHistoryTable();
@@ -4192,7 +4333,10 @@ window.submitEditTraceability = async function (event) {
       renderViewedHistoryTraceability(currentViewedHistory);
     }
     if (rec && rec.suiteId && (document.getElementById('suiteSelect') || {}).value === rec.suiteId) {
-      await onSuiteChange((document.getElementById('acSelect') || {}).value || null);
+      await onSuiteChange(
+        (document.getElementById('acSelect') || {}).value || null,
+        (document.getElementById('storySelect') || {}).value || null
+      );
     }
     closeEditTraceabilityModal();
     renderFolderTree();
@@ -6119,9 +6263,17 @@ const APP_I18N = {
     hist_no_steps: 'No steps recorded',
     lbl_tc_id_opt: 'Test Case ID (optional)',
     ph_tc_id: 'e.g. TC-001',
+    lbl_story_opt: 'User Story (optional)',
+    btn_new_story: '+ New Story',
+    btn_new_ac: '+ New AC',
+    opt_select_suite_first: 'Select a suite first...',
+    opt_all_stories: 'All User Stories (Optional)',
+    opt_no_story_in_suite: 'None (Add via + New Story)',
     lbl_ac_opt: 'Acceptance Criteria (optional)',
     opt_no_ac: 'None (No Acceptance Criteria)',
-    opt_no_ac_in_suite: 'None (Add User Story / AC in Suite tree)',
+    opt_no_ac_in_suite: 'None (Add User Story / AC via + buttons)',
+    opt_no_ac_in_story: 'None (No AC in this Story yet)',
+    warn_select_story_first: 'Please select or create a User Story first.',
     ac_claimed_by: 'Used by: {name}',
     snack_ac_prefilled: 'Project, Suite, and Acceptance Criteria have been preselected.',
     tree_btn_add_story: '+ User Story',
@@ -6410,9 +6562,17 @@ const APP_I18N = {
     hist_no_steps: 'Tidak ada langkah terekam',
     lbl_tc_id_opt: 'Test Case ID (opsional)',
     ph_tc_id: 'cth. TC-001',
+    lbl_story_opt: 'User Story (opsional)',
+    btn_new_story: '+ Story Baru',
+    btn_new_ac: '+ AC Baru',
+    opt_select_suite_first: 'Pilih suite dulu...',
+    opt_all_stories: 'Semua User Story (Opsional)',
+    opt_no_story_in_suite: 'Belum ada (Tambah via + Story Baru)',
     lbl_ac_opt: 'Acceptance Criteria (opsional)',
     opt_no_ac: 'Tanpa Acceptance Criteria (Opsional)',
-    opt_no_ac_in_suite: 'Belum ada (Tambah User Story / AC di pohon Suite)',
+    opt_no_ac_in_suite: 'Belum ada (Tambah User Story / AC lewat tombol +)',
+    opt_no_ac_in_story: 'Belum ada AC di User Story ini',
+    warn_select_story_first: 'Pilih atau buat User Story terlebih dahulu.',
     ac_claimed_by: 'Dipakai: {name}',
     snack_ac_prefilled: 'Project, Suite, dan Acceptance Criteria sudah dipilih otomatis.',
     tree_btn_add_story: '+ User Story',

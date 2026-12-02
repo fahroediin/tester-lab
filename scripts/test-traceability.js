@@ -340,5 +340,47 @@ function ok(name, cond) {
     appSrc.slice(appSrc.indexOf('async function startScenarioFromCriterion'), appSrc.indexOf('async function loadSuites')).includes('resetGeneratedState()') &&
     appSrc.slice(appSrc.indexOf('window.deleteProjectPrompt'), appSrc.indexOf('window.deleteFolderPrompt')).includes('h.acId = null'));
 
+  console.log('\n[9] Builder Hierarchy UX (Project -> Suite -> User Story -> AC -> Scenario -> TC ID)');
+  ok('index.html has #storySelect, #btnNewStory, and #btnNewAc inside Builder',
+    htmlSrc.includes('id="storySelect"') &&
+    htmlSrc.includes('id="btnNewStory"') &&
+    htmlSrc.includes('id="btnNewAc"'));
+
+  const builderSlice = htmlSrc.slice(htmlSrc.indexOf('id="scenarioBuilderCard"'), htmlSrc.indexOf('id="stepList"'));
+  const orderIds = [
+    'id="folderSelect"',
+    'id="suiteSelect"',
+    'id="storySelect"',
+    'id="acSelect"',
+    'id="testSuite"',
+    'id="framework"',
+    'id="targetUrl"',
+    'id="language"',
+    'id="testCaseId"',
+    'class="steps-header"'
+  ];
+  const indices = orderIds.map((tok) => builderSlice.indexOf(tok));
+  ok('Scenario Builder form follows hierarchy top-to-bottom with testCaseId at bottom before steps',
+    indices.every((idx, i) => idx !== -1 && (i === 0 || idx > indices[i - 1])));
+
+  const builderI18nKeys = [
+    'lbl_story_opt', 'btn_new_story', 'btn_new_ac',
+    'opt_select_suite_first', 'opt_all_stories',
+    'opt_no_story_in_suite', 'opt_no_ac_in_story',
+    'warn_select_story_first'
+  ];
+  for (const key of builderI18nKeys) {
+    ok('APP_I18N.en & APP_I18N.id both define ' + key,
+      enSlice.includes(key + ':') && idSlice.includes(key + ':'));
+  }
+
+  ok('app.js defines Builder User Story / AC cascade and quick-create handlers',
+    appSrc.includes('function populateStorySelect(') &&
+    appSrc.includes('function refreshBuilderTraceabilityControls(') &&
+    appSrc.includes('function onStoryChange(') &&
+    appSrc.includes('function onAcChange(') &&
+    appSrc.includes('openBuilderCreateStoryModal') &&
+    appSrc.includes('openBuilderCreateCriterionModal'));
+
   console.log('\nTotal passed: ' + passed);
 })();
