@@ -9,6 +9,7 @@ import { resolveAttachmentUrl } from '../services/attachment-service.js';
 import { loadSmtpCreds, loadEmailConfigPublic } from '../email-config-store.js';
 import { sendEmail, renderTemplate } from '../services/email-service.js';
 import { logEvent } from '../lib/event-logger.js';
+import { resolvePublicBaseUrl } from '../lib/public-url.js';
 
 export const adminRoutes = Router();
 
@@ -163,7 +164,7 @@ adminRoutes.post('/users/:id/approve', authenticateJWT, requireAdmin, async (req
     } else {
       const cfg = await loadEmailConfigPublic();
       const tempPassword: string = req.body.password || '';
-      const loginUrl = `${req.protocol}://${req.get('host')}/`;
+      const loginUrl = `${resolvePublicBaseUrl(req)}/`;
       const body = renderTemplate(cfg.approveBody, {
         name: updated.username,
         email: updated.email,

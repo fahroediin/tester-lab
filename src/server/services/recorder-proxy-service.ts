@@ -146,7 +146,7 @@ export async function handleRecorderProxy(req: Request, res: Response): Promise<
       `${PROXY_GRANT_COOKIE}=${encodeURIComponent(grantToken)}; Path=/; HttpOnly; SameSite=Lax`
     );
     stripFrameHeaders(res);
-    res.setHeader('X-Frame-Options', 'ALLOWALL');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Access-Control-Allow-Origin', '*');
 
     if (contentType.includes('text/html')) {

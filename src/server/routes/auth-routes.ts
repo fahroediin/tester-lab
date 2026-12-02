@@ -1,34 +1,58 @@
 import { Router, Request, Response } from 'express';
-import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import {
   findUserByUsernameAsync,
   addUser,
-  findUserByEmailAsync,
-  setResetToken,
-  findUserByResetHash,
-  consumeResetToken
+  findUserByEmailAsync
 } from '../auth-store.js';
 import { addLog } from '../activity-log-store.js';
-import { authenticateJWT, JWT_SECRET } from '../auth-middleware.js';
+import {
+  authenticateJWT,
+  requireApprovedUser,
+  requireJwtOnly,
+  signMediaAccessToken,
+  JWT_SECRET
+} from '../auth-middleware.js';
 import type { AuthenticatedRequest } from '../auth-middleware.js';
-import { loadSmtpCreds, loadEmailConfigPublic } from '../email-config-store.js';
-import { sendEmail, renderTemplate, hashResetToken, isResetTokenUsable } from '../services/email-service.js';
 import { checkRegistrationConflict } from '../services/registration-service.js';
 import { logEvent } from '../lib/event-logger.js';
+import { getEffectivePasswordChangedAt } from '../lib/auth-cache.js';
+import { createRateLimiter } from '../../security/rate-limiter.js';
+import { passwordResetRoutes } from './password-reset-routes.js';
 
 export const authRoutes = Router();
+
+const registerRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 15,
+  keyPrefix: 'auth:register',
+  message: 'Too many registration requests. Please try again later.'
+});
+
+const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  keyPrefix: 'auth:login',
+  message: 'Too many login attempts. Please wait 15 minutes before trying again.'
+});
 
 /**
  * POST /api/v1/auth/register
  * Register new user account (defaults to status 'pending' for admin approval)
  */
-authRoutes.post('/register', async (req: Request, res: Response) => {
+authRoutes.post('/register', registerRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password } = req.body || {};
 
-    if (!username || !email || !password) {
+    if (
+      typeof username !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !username.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       res.status(400).json({
         success: false,
         error: 'Username, email, and password are required.'
@@ -91,7 +115,7 @@ authRoutes.post('/register', async (req: Request, res: Response) => {
   } catch (err: unknown) {
     const error = err as Error;
     await addLog({
-      username: req.body.username || 'System',
+      username: typeof req.body?.username === 'string' ? req.body.username : 'System',
       action: 'Register Failed',
       details: error.message || 'Internal Server Error'
     });
@@ -106,11 +130,11 @@ authRoutes.post('/register', async (req: Request, res: Response) => {
  * POST /api/v1/auth/login
  * Log in with username and password, returns JWT token
  */
-authRoutes.post('/login', async (req: Request, res: Response) => {
+authRoutes.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
 
-    if (!username || !password) {
+    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
       res.status(400).json({
         success: false,
         error: 'Username and password are required.'
@@ -180,7 +204,8 @@ authRoutes.post('/login', async (req: Request, res: Response) => {
         userId: user.id,
         username: user.username,
         role: user.role,
-        status: user.status
+        status: user.status,
+        pwdAt: getEffectivePasswordChangedAt(user.id, user.passwordChangedAt) || ''
       },
       JWT_SECRET,
       { expiresIn: '7d' }
@@ -214,84 +239,15 @@ authRoutes.post('/login', async (req: Request, res: Response) => {
   }
 });
 
-/**
- * POST /api/v1/auth/forgot-password
- * Request a password-reset link. Always returns the same generic message so the
- * response does not reveal whether the email is registered (US-C / AC-C.01/02).
- */
-authRoutes.post('/forgot-password', async (req: Request, res: Response) => {
-  const generic = 'If the email is registered, a reset link has been sent.';
-  try {
-    const { email } = req.body || {};
-    if (!email) {
-      res.status(400).json({ success: false, error: 'Email is required.' });
-      return;
-    }
-    const user = await findUserByEmailAsync(email);
-    if (user && user.status === 'approved') {
-      const creds = await loadSmtpCreds();
-      if (creds) {
-        const raw = crypto.randomBytes(32).toString('hex');
-        const hash = hashResetToken(raw);
-        const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-        await setResetToken(user.id, hash, expires);
-        const cfg = await loadEmailConfigPublic();
-        const url = `${req.protocol}://${req.get('host')}/reset-password?token=${raw}`;
-        const body = renderTemplate(cfg.resetBody, { name: user.username, email: user.email, url });
-        const sent = await sendEmail(creds, cfg.smtpFromName, { to: user.email, subject: cfg.resetSubject, body });
-        if (!sent.sent) {
-          console.error('[Email] Failed to send password reset email:', sent.error);
-          logEvent({ action: 'forgot_password_email', user: user.username, result: 'error', msg: sent.error });
-        } else {
-          logEvent({ action: 'forgot_password_email', user: user.username, result: 'ok' });
-        }
-      }
-    }
-    res.json({ success: true, message: generic });
-  } catch (err: unknown) {
-    console.error('[Auth] forgot-password error:', err);
-    logEvent({ action: 'forgot_password', result: 'error', msg: err instanceof Error ? err.message : String(err) });
-    // Keep the response generic even on internal error (no enumeration).
-    res.json({ success: true, message: generic });
-  }
-});
+authRoutes.use(passwordResetRoutes);
 
 /**
- * POST /api/v1/auth/reset-password
- * Set a new password using a reset token. Token is matched by hash, single-use,
- * and expires after 60 minutes (US-C / AC-C.03/04/05/06).
+ * POST /api/v1/auth/media-token
+ * Mint a short-lived (5m) scoped token solely for iframe/media query-string auth.
  */
-authRoutes.post('/reset-password', async (req: Request, res: Response) => {
-  try {
-    const { token, password } = req.body || {};
-    if (!token || !password) {
-      res.status(400).json({ success: false, error: 'Token and password are required.' });
-      return;
-    }
-    if (password.length < 6) {
-      res.status(400).json({ success: false, error: 'Password must be at least 6 characters long.' });
-      return;
-    }
-    const rec = await findUserByResetHash(hashResetToken(token));
-    if (!rec) {
-      res.status(400).json({ success: false, error: 'This reset link is invalid. Please request a new one.' });
-      return;
-    }
-    if (rec.used) {
-      res.status(400).json({ success: false, error: 'This reset link has already been used. Please request a new one.' });
-      return;
-    }
-    if (!isResetTokenUsable({ expires: rec.expires, used: rec.used })) {
-      res.status(400).json({ success: false, error: 'This reset link has expired. Please request a new one.' });
-      return;
-    }
-    await consumeResetToken(rec.id, bcrypt.hashSync(password, 10));
-    logEvent({ action: 'reset_password', user: rec.id, result: 'ok' });
-    res.json({ success: true, message: 'Your password has been reset. Please log in with your new password.' });
-  } catch (err: unknown) {
-    logEvent({ action: 'reset_password', result: 'error', msg: (err as Error).message });
-    res.status(500).json({ success: false, error: (err as Error).message || 'Internal Server Error' });
-  }
+authRoutes.post('/media-token', authenticateJWT, requireApprovedUser, requireJwtOnly, (req: AuthenticatedRequest, res: Response) => {
+  const token = signMediaAccessToken(req.user!.id);
+  res.json({ success: true, token, expiresInSeconds: 300 });
 });
 
 /**

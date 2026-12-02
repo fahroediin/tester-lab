@@ -63,10 +63,25 @@ export function invalidateSuiteCache(suiteId: string): void {
   suiteByIdCache.delete(suiteId);
 }
 
+/** Track password reset timestamps in-memory so prior JWTs revoke even without DB migration. */
+export const passwordChangeCache = new Map<string, string>();
+
+export function recordPasswordChange(userId: string, changedAtIso: string): void {
+  if (!userId || !changedAtIso) return;
+  passwordChangeCache.set(userId, changedAtIso);
+}
+
+export function getEffectivePasswordChangedAt(userId: string, dbChangedAt?: string): string | undefined {
+  const mem = passwordChangeCache.get(userId);
+  if (mem && dbChangedAt) return mem > dbChangedAt ? mem : dbChangedAt;
+  return mem || dbChangedAt;
+}
+
 export function clearAllAuthCaches(): void {
   userByIdCache.clear();
   apiKeyAuthCache.clear();
   lastUsedWriteLimiter.clear();
   projectByIdCache.clear();
   suiteByIdCache.clear();
+  passwordChangeCache.clear();
 }

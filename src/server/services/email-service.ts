@@ -8,6 +8,16 @@
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 
+/** Escape HTML special characters for interpolated email variables in HTML part. */
+export function escapeEmailHtml(val: string): string {
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 /** Replace {{key}} with vars[key]; unknown keys are left as-is. Pure. */
 export function renderTemplate(tpl: string, vars: Record<string, string>): string {
   return (tpl || '').replace(/\{\{(\w+)\}\}/g, (m, k) => {
@@ -23,14 +33,18 @@ export interface SmtpCreds {
   pass: string;
 }
 
-/** nodemailer transport options; secure only on port 465 (matches ba-handbook). Pure. */
+/**
+ * nodemailer transport options; secure only on port 465.
+ * Verifies TLS certificates by default; set SMTP_TLS_INSECURE=true only for
+ * self-signed internal relays.
+ */
 export function transportOptions(cfg: SmtpCreds) {
   return {
     host: cfg.host,
     port: cfg.port,
     secure: cfg.port === 465,
     auth: { user: cfg.user, pass: cfg.pass },
-    tls: { rejectUnauthorized: false }
+    tls: { rejectUnauthorized: process.env.SMTP_TLS_INSECURE !== 'true' }
   };
 }
 
@@ -49,6 +63,11 @@ export function isResetTokenUsable(
   return now < Date.parse(row.expires);
 }
 
+/** Render plain text as HTML-safe body with line breaks. */
+export function formatEmailHtmlBody(plainBody: string): string {
+  return escapeEmailHtml(plainBody || '').replace(/\n/g, '<br>');
+}
+
 /** Send one email best-effort. Never throws; returns {sent, error?}. */
 export async function sendEmail(
   creds: SmtpCreds,
@@ -58,14 +77,14 @@ export async function sendEmail(
   try {
     const transporter = nodemailer.createTransport(transportOptions(creds));
     await transporter.sendMail({
-      from: `"${fromName}" <${creds.user}>`,
+      from: `"${fromName.replace(/[\r\n"]/g, '')}" <${creds.user}>`,
       to: msg.to,
       subject: msg.subject,
       text: msg.body,
-      html: msg.body.replace(/\n/g, '<br>')
+      html: formatEmailHtmlBody(msg.body)
     });
     return { sent: true };
-  } catch (err) {
+  } catch (err: unknown) {
     return { sent: false, error: (err as Error).message };
   }
 }
@@ -76,7 +95,7 @@ export async function testConnection(creds: SmtpCreds): Promise<{ ok: boolean; e
     const transporter = nodemailer.createTransport(transportOptions(creds));
     await transporter.verify();
     return { ok: true };
-  } catch (err) {
+  } catch (err: unknown) {
     return { ok: false, error: (err as Error).message };
   }
 }

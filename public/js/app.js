@@ -4897,7 +4897,19 @@ async function handleDeleteApiKey(id) {
 // --- INTERACTIVE STEP RECORDER LOGIC ---
 let recordedStepsBuffer = [];
 
-function openRecorderModal() {
+async function fetchScopedMediaToken() {
+  try {
+    const res = await fetch('/api/v1/auth/media-token', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    if (data && data.success && data.token) return data.token;
+  } catch { /* fall through */ }
+  return '';
+}
+
+async function openRecorderModal() {
   const targetUrlInput = document.getElementById('targetUrl');
   const targetUrl = targetUrlInput ? targetUrlInput.value.trim() : '';
 
@@ -4933,8 +4945,16 @@ function openRecorderModal() {
     latestEl.textContent = 'Ready. Interact with the target page below to capture test steps automatically.';
   }
 
-  const token = localStorage.getItem('tester_jwt_token') || (typeof authToken !== 'undefined' ? authToken : '') || localStorage.getItem('token') || '';
-  const proxyUrl = `/api/v1/recorder/proxy?url=${encodeURIComponent(targetUrl)}&token=${encodeURIComponent(token)}`;
+  const mediaToken = await fetchScopedMediaToken();
+  if (!mediaToken) {
+    showSnackbar({
+      type: 'error',
+      title: 'Session Required',
+      message: 'Unable to obtain a recorder session token. Please sign in again.'
+    });
+    return;
+  }
+  const proxyUrl = `/api/v1/recorder/proxy?url=${encodeURIComponent(targetUrl)}&token=${encodeURIComponent(mediaToken)}`;
   const iframe = document.getElementById('recorderIframe');
   if (iframe) {
     iframe.src = proxyUrl;

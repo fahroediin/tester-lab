@@ -1855,10 +1855,13 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         const ts = new Date(f.timestamp).toLocaleString();
 
         let fileCol = '<span style="color:var(--slate); font-style:italic;">No File</span>';
-        const rawFileUrl = f.attachmentUrl || (f.attachment ? (f.attachment.startsWith('http') ? f.attachment : `/feedbacks/attachments/${encodeURIComponent(f.attachment)}?token=${encodeURIComponent(authToken)}`) : null);
-        const safeFileUrl = safeHref(rawFileUrl);
-        if (safeFileUrl) {
-          fileCol = `<a href="${escapeHtml(safeFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">View File ↗</a>`;
+        if (f.attachmentUrl) {
+          const safeFileUrl = safeHref(f.attachmentUrl);
+          if (safeFileUrl) {
+            fileCol = `<a href="${escapeHtml(safeFileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--action-blue); text-decoration:none; font-weight:500;">View File ↗</a>`;
+          }
+        } else if (f.attachment) {
+          fileCol = `<button type="button" class="btn-pill-outline" data-attachment="${escapeHtml(f.attachment)}" onclick="openFeedbackAttachment(this.dataset.attachment)" style="padding:3px 10px; font-size:11px; color:var(--action-blue); border-color:var(--action-blue);">View File ↗</button>`;
         }
 
         tr.innerHTML = `
@@ -1880,6 +1883,21 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
       });
 
       renderPagination('feedbacksPagination', currentFeedbacksPage, allFeedbacks.length, 'feedbacks');
+    }
+
+    async function openFeedbackAttachment(filename) {
+      if (!filename) return;
+      try {
+        const res = await fetch('/api/v1/auth/media-token', { method: 'POST', headers: getAuthHeaders() });
+        const data = await res.json();
+        if (!data.success || !data.token) {
+          Swal.fire({ icon: 'error', title: 'Error', text: 'Unable to authorize attachment view.' });
+          return;
+        }
+        window.open(`/feedbacks/attachments/${encodeURIComponent(filename)}?token=${encodeURIComponent(data.token)}`, '_blank', 'noopener,noreferrer');
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Error', text: err.message || 'Failed to open attachment.' });
+      }
     }
 
     async function deleteFeedback(id) {
