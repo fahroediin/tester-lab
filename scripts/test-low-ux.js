@@ -312,6 +312,22 @@ Module._load = realLoad;
       landingHtml.includes('--bg:#000000') &&
       portfolioHtml.includes('--surface:#000000')
     );
+
+    ok(
+      'full ID/EN post-login i18n coverage across /app and /admin',
+      indexHtml.includes('data-i18n="builder_title"') &&
+      indexHtml.includes('data-i18n="output_spec_title"') &&
+      indexHtml.includes('data-i18n="hist_card_title"') &&
+      indexHtml.includes('data-i18n="ak_title"') &&
+      indexHtml.includes('data-i18n="modal_fb_title"') &&
+      appJs.includes('function t(key, vars)') &&
+      appJs.includes('renderSteps(true)') &&
+      appJs.includes('refreshProjectAndSuitePlaceholders') &&
+      adminHtml.includes('id="adminLangId"') &&
+      adminHtml.includes('id="adminLangEn"') &&
+      adminHtml.includes('window.setAdminLang') &&
+      adminHtml.includes('ADMIN_I18N')
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);
