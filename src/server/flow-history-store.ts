@@ -10,6 +10,8 @@ export interface FlowHistory {
   username: string;
   folderId?: string | null; // project_id
   suiteId?: string | null;
+  acId?: string | null;
+  testCaseId?: string | null;
   timestamp: string;
   testSuite: string;
   targetUrl: string;
@@ -28,6 +30,8 @@ interface FlowHistoryRow {
   username: string;
   folder_id: string | null;
   suite_id: string | null;
+  ac_id?: string | null;
+  test_case_id?: string | null;
   timestamp: string;
   test_suite: string;
   target_url: string;
@@ -47,6 +51,8 @@ function rowToFlowHistory(row: FlowHistoryRow): FlowHistory {
     username: row.username,
     folderId: row.folder_id || undefined,
     suiteId: row.suite_id || undefined,
+    acId: row.ac_id ?? null,
+    testCaseId: row.test_case_id ?? null,
     timestamp: row.timestamp,
     testSuite: row.test_suite,
     targetUrl: row.target_url,
@@ -126,6 +132,8 @@ export async function addHistory(record: Omit<FlowHistory, 'id' | 'timestamp'>):
       username: record.username,
       folder_id: record.folderId || null,
       suite_id: record.suiteId || null,
+      ac_id: record.acId ?? null,
+      test_case_id: record.testCaseId ?? null,
       test_suite: record.testSuite,
       target_url: record.targetUrl,
       status: record.status,
@@ -169,6 +177,8 @@ export interface FlowHistorySummary {
   id: string;
   folderId: string | null;
   suiteId: string | null;
+  acId: string | null;
+  testCaseId: string | null;
   timestamp: string;
   testSuite: string;
   targetUrl: string;
@@ -180,7 +190,7 @@ export interface FlowHistorySummary {
 export async function getUserHistorySummaries(userId: string): Promise<FlowHistorySummary[]> {
   const { data, error } = await supabase
     .from('flow_history')
-    .select('id, folder_id, suite_id, timestamp, test_suite, target_url, status, duration_ms, video_url')
+    .select('id, folder_id, suite_id, ac_id, test_case_id, timestamp, test_suite, target_url, status, duration_ms, video_url')
     .eq('user_id', userId)
     .order('timestamp', { ascending: false });
 
@@ -192,6 +202,7 @@ export async function getUserHistorySummaries(userId: string): Promise<FlowHisto
   return (data || []).map((row) => {
     const r = row as {
       id: string; folder_id: string | null; suite_id: string | null;
+      ac_id?: string | null; test_case_id?: string | null;
       timestamp: string; test_suite: string; target_url: string;
       status: string; duration_ms: number | null; video_url: string | null;
     };
@@ -199,6 +210,8 @@ export async function getUserHistorySummaries(userId: string): Promise<FlowHisto
       id: r.id,
       folderId: r.folder_id,
       suiteId: r.suite_id,
+      acId: r.ac_id ?? null,
+      testCaseId: r.test_case_id ?? null,
       timestamp: r.timestamp,
       testSuite: r.test_suite,
       targetUrl: r.target_url,
@@ -273,10 +286,10 @@ export async function getScenarioCountsBySuite(
 export async function getRunnableScenariosBySuite(
   userId: string,
   suiteId: string
-): Promise<Array<{ id: string; testSuite: string; timestamp: string; generatedCode: string; language?: string; framework?: string }>> {
+): Promise<Array<{ id: string; testSuite: string; timestamp: string; generatedCode: string; language?: string; framework?: string; acId?: string | null; testCaseId?: string | null }>> {
   const { data, error } = await supabase
     .from('flow_history')
-    .select('id, test_suite, timestamp, generated_code, raw_dsl')
+    .select('id, test_suite, timestamp, generated_code, raw_dsl, ac_id, test_case_id')
     .eq('user_id', userId)
     .eq('suite_id', suiteId)
     .order('timestamp', { ascending: false });
@@ -286,7 +299,10 @@ export async function getRunnableScenariosBySuite(
     return [];
   }
   return (data || []).map((r) => {
-    const row = r as { id: string; test_suite: string; timestamp: string; generated_code: string | null; raw_dsl: Record<string, unknown> | null };
+    const row = r as {
+      id: string; test_suite: string; timestamp: string; generated_code: string | null;
+      raw_dsl: Record<string, unknown> | null; ac_id?: string | null; test_case_id?: string | null;
+    };
     const dsl = (row.raw_dsl || {}) as { language?: string; framework?: string };
     return {
       id: row.id,
@@ -294,7 +310,9 @@ export async function getRunnableScenariosBySuite(
       timestamp: row.timestamp,
       generatedCode: row.generated_code || '',
       language: dsl.language,
-      framework: dsl.framework
+      framework: dsl.framework,
+      acId: row.ac_id ?? null,
+      testCaseId: row.test_case_id ?? null
     };
   });
 }
@@ -320,6 +338,9 @@ export async function updateHistory(id: string, updates: Partial<FlowHistory>): 
   if ('folderId' in updates) updatePayload.folder_id = updates.folderId ?? null;
   // suiteId is nullable: pass null explicitly to move a scenario out of a suite.
   if ('suiteId' in updates) updatePayload.suite_id = updates.suiteId ?? null;
+  // acId and testCaseId are optional nullable traceability fields.
+  if ('acId' in updates) updatePayload.ac_id = updates.acId ?? null;
+  if ('testCaseId' in updates) updatePayload.test_case_id = updates.testCaseId ?? null;
   if (updates.generatedCode !== undefined) updatePayload.generated_code = updates.generatedCode;
   if (updates.rawDsl !== undefined) updatePayload.raw_dsl = updates.rawDsl;
   if (updates.videoUrl !== undefined) updatePayload.video_url = updates.videoUrl;
