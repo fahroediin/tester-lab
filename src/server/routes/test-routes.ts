@@ -4,7 +4,8 @@ import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { addLog } from '../activity-log-store.js';
 import { sanitizeCode } from '../../security/code-sanitizer.js';
 import { globalTestRunnerQueue, globalTestGeneratorQueue, isQueueFullError } from '../queue-manager.js';
-import { addHistory, updateHistory, findScenarioByIdentity } from '../flow-history-store.js';
+import { addHistory, updateHistory, findScenarioByIdentity, getHistoryById } from '../flow-history-store.js';
+import { isRecordOwnerOrAdmin } from '../services/history-edit-service.js';
 import { getFolderById } from '../folder-store.js';
 import { getSuiteById } from '../suite-store.js';
 import { TestScriptGenerator } from '../../index.js';
@@ -12,6 +13,8 @@ import { DOMExtractor } from '../../crawler/dom-extractor.js';
 import { recordApiKeyUsage } from '../api-key-usage-store.js';
 import { executePlaywrightTest } from '../services/test-runner-service.js';
 import { checkRunnerSupport } from '../../security/runner-guard.js';
+import { resolveAndAssertSafeUrl } from '../../security/url-guard.js';
+import { isRunnerPrivateNetworkAllowed } from '../../security/runner-sandbox-config.js';
 import { logEvent } from '../lib/event-logger.js';
 
 export const testRoutes = Router();
@@ -25,8 +28,16 @@ const extractor = new DOMExtractor();
  */
 testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { dsl, dryRun, outPath, suiteId } = req.body;
+    const { dsl, dryRun, suiteId } = req.body;
     const folderId = req.body.projectId || req.body.folderId;
+
+    if (req.body.outPath !== undefined) {
+      res.status(400).json({
+        success: false,
+        error: 'The outPath parameter is not permitted on the HTTP API.'
+      });
+      return;
+    }
 
     if (!dsl) {
       res.status(400).json({
@@ -69,10 +80,20 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
       return;
     }
 
+    if (typeof (dsl as { targetUrl?: unknown }).targetUrl === 'string') {
+      const targetCheck = await resolveAndAssertSafeUrl(
+        (dsl as { targetUrl: string }).targetUrl,
+        { allowPrivateNetwork: isRunnerPrivateNetworkAllowed() }
+      );
+      if (!targetCheck.ok) {
+        res.status(400).json({ success: false, error: `Target URL rejected: ${targetCheck.reason}` });
+        return;
+      }
+    }
+
     const result = await globalTestGeneratorQueue.enqueue(async () => {
       return generator.generate(dsl, {
-        dryRun: !!dryRun,
-        outPath
+        dryRun: !!dryRun
       });
     });
 
@@ -200,10 +221,21 @@ testRoutes.post('/inspect-dom', authenticateJWT, requireApprovedUser, async (req
   try {
     const { url, viewport } = req.body;
 
-    if (!url) {
+    if (!url || typeof url !== 'string') {
       res.status(400).json({
         success: false,
         error: 'Missing required field: url'
+      });
+      return;
+    }
+
+    const urlSafety = await resolveAndAssertSafeUrl(url, {
+      allowPrivateNetwork: isRunnerPrivateNetworkAllowed()
+    });
+    if (!urlSafety.ok) {
+      res.status(400).json({
+        success: false,
+        error: `Target URL rejected: ${urlSafety.reason}`
       });
       return;
     }
@@ -299,6 +331,23 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
       return;
     }
 
+    // Verify history record ownership BEFORE checking queue capacity or mutating state
+    if (!saveAsNewHistory && historyId !== undefined && historyId !== null && historyId !== '') {
+      if (typeof historyId !== 'string') {
+        res.status(400).json({ success: false, error: 'Invalid historyId' });
+        return;
+      }
+      const existingHistory = await getHistoryById(historyId);
+      if (!existingHistory) {
+        res.status(404).json({ success: false, error: 'History record not found' });
+        return;
+      }
+      if (!isRecordOwnerOrAdmin(existingHistory.userId, req.user!)) {
+        res.status(403).json({ success: false, error: 'Unauthorized to modify this history record' });
+        return;
+      }
+    }
+
     // Backpressure: if the runner queue is full, reject BEFORE creating or
     // flipping any history record, so a rejected run never strands a record in
     // RUNNING. (A free slot or room in the queue still proceeds normally.)
@@ -319,14 +368,22 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
       let keepSuiteId: string | undefined;
       if (folderId && typeof folderId === 'string') {
         const folder = await getFolderById(folderId);
-        if (folder && (folder.userId === userId || req.user!.role === 'admin')) {
+        if (folder && isRecordOwnerOrAdmin(folder.userId, req.user!)) {
           keepFolderId = folder.id;
         }
       }
       if (suiteId && typeof suiteId === 'string') {
         const suite = await getSuiteById(suiteId);
-        if (suite && (!keepFolderId || suite.projectId === keepFolderId)) {
-          keepSuiteId = suite.id;
+        if (suite) {
+          if (keepFolderId) {
+            if (suite.projectId === keepFolderId) keepSuiteId = suite.id;
+          } else {
+            const suiteFolder = await getFolderById(suite.projectId);
+            if (suiteFolder && isRecordOwnerOrAdmin(suiteFolder.userId, req.user!)) {
+              keepFolderId = suiteFolder.id;
+              keepSuiteId = suite.id;
+            }
+          }
         }
       }
       const newRecord = await addHistory({

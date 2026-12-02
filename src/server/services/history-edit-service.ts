@@ -21,6 +21,7 @@
  */
 
 import { sanitizeCode } from '../../security/code-sanitizer.js';
+import { checkRunnerSupport } from '../../security/runner-guard.js';
 
 export interface CodeEditValidation {
   /** True when the edit is accepted and safe to persist. */
@@ -48,7 +49,8 @@ export function validateCodeEdit(code: unknown): CodeEditValidation {
   }
 
   const trimmed = code.trim();
-  const sanitizeResult = sanitizeCode(trimmed);
+  const isRunnablePlaywright = checkRunnerSupport({ code: trimmed }).allowed;
+  const sanitizeResult = sanitizeCode(trimmed, { requireAst: isRunnablePlaywright });
   if (!sanitizeResult.safe) {
     return {
       ok: false,
@@ -76,4 +78,13 @@ export function validateCodeEdit(code: unknown): CodeEditValidation {
  */
 export function resolveSuiteOnProjectMove(): null {
   return null;
+}
+
+/** True when the requesting user owns the record or holds admin privileges. */
+export function isRecordOwnerOrAdmin(
+  ownerUserId: string | null | undefined,
+  requester: { id: string; role?: string }
+): boolean {
+  if (!ownerUserId) return false;
+  return ownerUserId === requester.id || requester.role === 'admin';
 }

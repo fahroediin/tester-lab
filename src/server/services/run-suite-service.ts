@@ -13,6 +13,7 @@ import { getRunnableScenariosBySuite } from '../flow-history-store.js';
 import { getScenarioOrderMap } from '../suite-store.js';
 import { executePlaywrightTest } from './test-runner-service.js';
 import { checkRunnerSupport } from '../../security/runner-guard.js';
+import { sanitizeCode } from '../../security/code-sanitizer.js';
 
 /** Per-scenario execution outcome within a suite run. */
 export type ScenarioRunStatus = 'SUCCESS' | 'FAILED' | 'SKIPPED';
@@ -293,21 +294,31 @@ export async function runScenariosWithProgress(
       if (!guard.allowed) {
         result = { id: s.id, name: s.testSuite, status: 'SKIPPED', reason: guard.reason };
       } else {
-        try {
-          const exec = await execute(s);
+        const scan = sanitizeCode(s.generatedCode);
+        if (!scan.safe) {
           result = {
             id: s.id,
             name: s.testSuite,
-            status: exec.success ? 'SUCCESS' : 'FAILED',
-            error: exec.success ? undefined : extractErrorSnippet(exec.logs),
-            // Snapshot now exists for both outcomes: success = the highlighted
-            // match, failure = the on-failure capture (Opsi A).
-            screenshotUrl: exec.screenshotUrl,
-            stepShots: exec.stepShots,
-            steps: parseStepList(s.generatedCode, exec.logs)
+            status: 'FAILED',
+            error: `Execution blocked by security sanitizer: ${scan.violations.join('; ')}`
           };
-        } catch (err) {
-          result = { id: s.id, name: s.testSuite, status: 'FAILED', reason: err instanceof Error ? err.message : String(err) };
+        } else {
+          try {
+            const exec = await execute(s);
+            result = {
+              id: s.id,
+              name: s.testSuite,
+              status: exec.success ? 'SUCCESS' : 'FAILED',
+              error: exec.success ? undefined : extractErrorSnippet(exec.logs),
+              // Snapshot now exists for both outcomes: success = the highlighted
+              // match, failure = the on-failure capture (Opsi A).
+              screenshotUrl: exec.screenshotUrl,
+              stepShots: exec.stepShots,
+              steps: parseStepList(s.generatedCode, exec.logs)
+            };
+          } catch (err: unknown) {
+            result = { id: s.id, name: s.testSuite, status: 'FAILED', reason: err instanceof Error ? err.message : String(err) };
+          }
         }
       }
     }

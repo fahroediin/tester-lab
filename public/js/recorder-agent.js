@@ -9,8 +9,9 @@
   const inputTimers = new Map();
   let localStepCount = 0;
 
-  // Extract session ID and backend API origin
+  // Extract session ID, write token, and backend API origin
   let currentSessionId = '';
+  let currentWriteToken = '';
   let apiBaseUrl = window.location.origin;
 
   try {
@@ -18,14 +19,16 @@
     if (currentScript && currentScript.src) {
       const scriptUrl = new URL(currentScript.src, window.location.href);
       currentSessionId = scriptUrl.searchParams.get('session') || '';
+      currentWriteToken = scriptUrl.searchParams.get('writeToken') || '';
       apiBaseUrl = scriptUrl.searchParams.get('api') || scriptUrl.origin;
     }
   } catch {}
 
-  if (!currentSessionId) {
+  if (!currentSessionId || !currentWriteToken) {
     try {
       const pageUrl = new URL(window.location.href);
-      currentSessionId = pageUrl.searchParams.get('session') || '';
+      if (!currentSessionId) currentSessionId = pageUrl.searchParams.get('session') || '';
+      if (!currentWriteToken) currentWriteToken = pageUrl.searchParams.get('writeToken') || '';
     } catch {}
   }
 
@@ -119,12 +122,12 @@
     };
 
     // 1. Send via HTTP Ingest API
-    if (currentSessionId && apiBaseUrl) {
+    if (currentSessionId && currentWriteToken && apiBaseUrl) {
       try {
         fetch(`${apiBaseUrl.replace(/\/$/, '')}/api/v1/recorder/ingest`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId: currentSessionId, step: payload }),
+          body: JSON.stringify({ sessionId: currentSessionId, writeToken: currentWriteToken, step: payload }),
           mode: 'cors'
         }).catch(() => {});
       } catch {}

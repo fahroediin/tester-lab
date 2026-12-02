@@ -1,7 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import type { Request, Response, NextFunction } from 'express';
-import { assertSafeProxyUrl, isValidHttpUrl } from '../../security/url-guard.js';
+import { assertSafeProxyUrl, isValidHttpUrl, resolveAndAssertSafeUrl } from '../../security/url-guard.js';
+import { PROXY_GRANT_COOKIE, createProxyGrant, verifyProxyGrant } from '../../security/proxy-grant.js';
+import { fetchSafeWithRedirects } from '../../security/safe-fetch.js';
+import { JWT_SECRET } from '../auth-middleware.js';
 import { diagnoseProxyPage } from './proxy-diagnose.js';
 
 /** Extract a cookie by name from a raw cookie header string. */
@@ -109,41 +112,41 @@ export async function handleRecorderProxy(req: Request, res: Response): Promise<
     return;
   }
 
-  const safety = assertSafeProxyUrl(targetUrl);
+  const safety = await resolveAndAssertSafeUrl(targetUrl, { allowPrivateNetwork: false });
   if (!safety.ok) {
     res.status(400).send(`Target URL rejected: ${safety.reason}`);
     return;
   }
 
   try {
-    const upstreamResponse = await fetch(targetUrl, {
-      method: 'GET',
-      headers: {
-        'User-Agent': req.headers['user-agent'] || UPSTREAM_UA,
-        'Accept': req.headers['accept'] || 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        'Accept-Language': (req.headers['accept-language'] as string) || 'en-US,en;q=0.9',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'cross-site'
+    const { response: upstreamResponse, finalUrl } = await fetchSafeWithRedirects(
+      targetUrl,
+      {
+        method: 'GET',
+        headers: {
+          'User-Agent': req.headers['user-agent'] || UPSTREAM_UA,
+          'Accept': req.headers['accept'] || 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept-Language': (req.headers['accept-language'] as string) || 'en-US,en;q=0.9',
+          'Sec-Fetch-Dest': 'document',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'cross-site'
+        }
       },
-      redirect: 'follow'
-    });
+      { allowPrivateNetwork: false }
+    );
 
     const contentType = upstreamResponse.headers.get('content-type') || '';
-    const finalUrl = upstreamResponse.url || targetUrl;
-
-    // A redirect must not land on an internal address either.
-    const finalSafety = assertSafeProxyUrl(finalUrl);
-    if (!finalSafety.ok) {
-      res.status(400).send(`Target URL rejected after redirect: ${finalSafety.reason}`);
-      return;
-    }
-
     const origin = new URL(finalUrl).origin;
+    const authedUserId = (req as { user?: { id?: string } }).user?.id || 'recorder-user';
+    const grantToken = createProxyGrant(authedUserId, origin, JWT_SECRET);
+
     res.status(upstreamResponse.status);
-    res.setHeader('Set-Cookie', `__tl_proxy_origin=${encodeURIComponent(origin)}; Path=/; SameSite=Lax`);
+    res.setHeader(
+      'Set-Cookie',
+      `${PROXY_GRANT_COOKIE}=${encodeURIComponent(grantToken)}; Path=/; HttpOnly; SameSite=Lax`
+    );
     stripFrameHeaders(res);
-    res.setHeader('X-Frame-Options', 'ALLOWALL');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Access-Control-Allow-Origin', '*');
 
     if (contentType.includes('text/html')) {
@@ -184,46 +187,29 @@ export async function handleAssetProxy(req: Request, res: Response, next: NextFu
     return;
   }
 
-  let proxyOrigin: string | null = null;
-  const referer = req.headers.referer || (req.headers.referrer as string | undefined);
-  if (referer && referer.includes('/recorder/proxy?url=')) {
-    try {
-      const rawTarget = new URL(referer).searchParams.get('url');
-      if (rawTarget) proxyOrigin = new URL(rawTarget).origin;
-    } catch {
-      /* ignore malformed referer */
-    }
-  }
-
-  if (!proxyOrigin) {
-    proxyOrigin = getCookieValue(req.headers.cookie, '__tl_proxy_origin');
-  }
-
-  if (!proxyOrigin || assertSafeProxyUrl(proxyOrigin).ok === false) {
+  const rawGrant = getCookieValue(req.headers.cookie, PROXY_GRANT_COOKIE);
+  const verifiedGrant = verifyProxyGrant(rawGrant, JWT_SECRET);
+  if (!verifiedGrant || assertSafeProxyUrl(verifiedGrant.origin).ok === false) {
     next();
     return;
   }
 
+  const proxyOrigin = verifiedGrant.origin;
+
   try {
     const upstreamAssetUrl = `${proxyOrigin.replace(/\/$/, '')}${req.originalUrl}`;
-    const upstreamResponse = await fetch(upstreamAssetUrl, {
-      method: req.method,
-      headers: {
-        'User-Agent': req.headers['user-agent'] || UPSTREAM_UA,
-        'Accept': req.headers['accept'] || '*/*',
-        'Accept-Language': (req.headers['accept-language'] as string) || 'en-US,en;q=0.9'
-      }
-    });
-
-    // A redirect must not land on an internal address either — mirror the
-    // final-url re-check that handleRecorderProxy does (AC-09.03). Without this,
-    // a public origin could 30x a sub-resource to an internal/metadata host and
-    // have its body proxied back to the client.
-    const finalAssetUrl = upstreamResponse.url || upstreamAssetUrl;
-    if (assertSafeProxyUrl(finalAssetUrl).ok === false) {
-      next();
-      return;
-    }
+    const { response: upstreamResponse } = await fetchSafeWithRedirects(
+      upstreamAssetUrl,
+      {
+        method: req.method,
+        headers: {
+          'User-Agent': req.headers['user-agent'] || UPSTREAM_UA,
+          'Accept': req.headers['accept'] || '*/*',
+          'Accept-Language': (req.headers['accept-language'] as string) || 'en-US,en;q=0.9'
+        }
+      },
+      { allowPrivateNetwork: false }
+    );
 
     const contentType = upstreamResponse.headers.get('content-type') || 'application/octet-stream';
     res.status(upstreamResponse.status);

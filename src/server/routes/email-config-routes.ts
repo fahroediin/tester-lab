@@ -12,7 +12,7 @@ export const emailConfigRoutes = Router();
 emailConfigRoutes.get('/', authenticateJWT, requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
   try {
     res.json({ success: true, data: await loadEmailConfigPublic() });
-  } catch (err) {
+  } catch (err: unknown) {
     res.status(500).json({ success: false, error: (err as Error).message });
   }
 });
@@ -46,7 +46,7 @@ emailConfigRoutes.post('/', authenticateJWT, requireAdmin, async (req: Authentic
     });
     logEvent({ action: 'email_config_update', user: req.user?.username, result: 'ok', host: String(b.smtpHost) });
     res.json({ success: true, message: 'Email configuration saved successfully.' });
-  } catch (err) {
+  } catch (err: unknown) {
     logEvent({ action: 'email_config_update', user: req.user?.username, result: 'error', msg: (err as Error).message });
     res.status(500).json({ success: false, error: (err as Error).message });
   }

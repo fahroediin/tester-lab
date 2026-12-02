@@ -14,6 +14,8 @@
  * resources or cloud metadata endpoints.
  */
 
+import dns from 'node:dns/promises';
+
 export function isValidHttpUrl(target: string): boolean {
   try {
     const parsed = new URL(target);
@@ -84,6 +86,66 @@ export interface UrlSafetyResult {
   reason?: string;
 }
 
+const CLOUD_METADATA_HOSTS = new Set([
+  'metadata.google.internal',
+  'metadata.goog',
+  '100.100.100.200'
+]);
+
+/** Decode dotted or hex IPv4-mapped IPv6 addresses into 4 IPv4 octets, if present. */
+function extractMappedIpv4(host: string): number[] | null {
+  let h = host.toLowerCase();
+  if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
+
+  const dotted = h.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dotted && dotted[1]) {
+    const octets = parseIpv4(dotted[1]);
+    if (octets) return octets;
+  }
+
+  const mapped = h.match(/::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (mapped && mapped[1] && mapped[2]) {
+    const hi = parseInt(mapped[1], 16);
+    const lo = parseInt(mapped[2], 16);
+    return [(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff];
+  }
+  return null;
+}
+
+/** True when a hostname/IP targets link-local or cloud instance metadata endpoints. */
+export function isCloudMetadataHost(rawHost: string): boolean {
+  let h = rawHost.toLowerCase();
+  if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
+  if (CLOUD_METADATA_HOSTS.has(h)) return true;
+
+  const ipv4 = parseIpv4(h) ?? extractMappedIpv4(h);
+  if (ipv4 && ipv4[0] === 169 && ipv4[1] === 254) return true;
+  if (h.startsWith('fe80')) return true;
+  return false;
+}
+
+function checkInternalHostname(host: string): UrlSafetyResult {
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return { ok: false, reason: 'Access to internal hostnames is not allowed' };
+  }
+
+  const ipv4 = parseIpv4(host);
+  if (ipv4 && isPrivateIpv4(ipv4)) {
+    return { ok: false, reason: 'Access to private / reserved IP ranges is not allowed' };
+  }
+
+  if (host.includes(':') && isPrivateIpv6(host)) {
+    return { ok: false, reason: 'Access to internal IPv6 ranges is not allowed' };
+  }
+
+  return { ok: true };
+}
+
 /**
  * Reject non-http(s) URLs and any host that resolves to an internal name or a
  * private/reserved IP literal. Hostname-based (does not perform DNS resolution),
@@ -101,24 +163,96 @@ export function assertSafeProxyUrl(target: string): UrlSafetyResult {
     return { ok: false, reason: 'Only http and https protocols are allowed' };
   }
 
+  return checkInternalHostname(parsed.hostname.toLowerCase());
+}
+
+/**
+ * Validate Playwright runner navigation targets. Always blocks non-http(s)
+ * schemes (such as file://) and cloud metadata endpoints even when private
+ * staging networks are explicitly enabled via RUNNER_ALLOW_PRIVATE_NETWORK.
+ */
+export function assertSafeRunnerUrl(target: string, allowPrivateNetwork = false): UrlSafetyResult {
+  if (target === 'about:blank') return { ok: true };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(target);
+  } catch {
+    return { ok: false, reason: 'Invalid URL' };
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, reason: `Protocol ${parsed.protocol} is not allowed in test runner` };
+  }
+
   const host = parsed.hostname.toLowerCase();
-
-  if (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal')
-  ) {
-    return { ok: false, reason: 'Access to internal hostnames is not allowed' };
+  if (isCloudMetadataHost(host)) {
+    return { ok: false, reason: 'Access to cloud metadata / link-local hosts is not allowed' };
   }
 
-  const ipv4 = parseIpv4(host);
-  if (ipv4 && isPrivateIpv4(ipv4)) {
-    return { ok: false, reason: 'Access to private / reserved IP ranges is not allowed' };
+  if (!allowPrivateNetwork) {
+    return checkInternalHostname(host);
   }
 
-  if (host.includes(':') && isPrivateIpv6(host)) {
-    return { ok: false, reason: 'Access to internal IPv6 ranges is not allowed' };
+  return { ok: true };
+}
+
+export interface DnsLookupEntry {
+  address: string;
+  family: number;
+}
+
+export type DnsLookupFn = (hostname: string, options: { all: true }) => Promise<DnsLookupEntry[]>;
+
+export interface ResolveSafetyOptions {
+  allowPrivateNetwork?: boolean;
+  lookup?: DnsLookupFn;
+}
+
+function isRestrictedIpAddress(address: string, allowPrivateNetwork: boolean): boolean {
+  if (isCloudMetadataHost(address)) return true;
+  if (allowPrivateNetwork) return false;
+
+  const ipv4 = parseIpv4(address);
+  if (ipv4) return isPrivateIpv4(ipv4);
+  if (address.includes(':')) return isPrivateIpv6(address);
+  return false;
+}
+
+/**
+ * Validate a URL syntactically and verify resolved DNS records do not point to
+ * cloud metadata or (when allowPrivateNetwork is false) private/loopback IPs.
+ */
+export async function resolveAndAssertSafeUrl(
+  target: string,
+  options: ResolveSafetyOptions = {}
+): Promise<UrlSafetyResult> {
+  const allowPrivateNetwork = options.allowPrivateNetwork ?? false;
+  const syntaxCheck = assertSafeRunnerUrl(target, allowPrivateNetwork);
+  if (!syntaxCheck.ok) return syntaxCheck;
+
+  let host: string;
+  try {
+    host = new URL(target).hostname.toLowerCase();
+  } catch {
+    return { ok: false, reason: 'Invalid URL' };
+  }
+
+  const normalized = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (parseIpv4(normalized) !== null || normalized.includes(':')) {
+    return { ok: true };
+  }
+
+  const lookupFn: DnsLookupFn = options.lookup || ((h, opts) => dns.lookup(h, opts));
+  try {
+    const records = await lookupFn(normalized, { all: true });
+    for (const rec of records) {
+      if (isRestrictedIpAddress(rec.address, allowPrivateNetwork)) {
+        return { ok: false, reason: 'Target hostname resolved to a restricted or private IP address' };
+      }
+    }
+  } catch {
+    // Allow unresolvable hosts (e.g., offline unit tests with mocked fetch) to fail at transport layer
   }
 
   return { ok: true };

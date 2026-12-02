@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { supabase } from './supabase-client.js';
-import { userByIdCache, invalidateUserAuthCache } from './lib/auth-cache.js';
+import { userByIdCache, invalidateUserAuthCache, recordPasswordChange } from './lib/auth-cache.js';
+import { escapeLikePattern } from './activity-log-store.js';
 
 dotenv.config();
 
@@ -13,6 +14,7 @@ export interface User {
   role: 'admin' | 'user';
   status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
+  passwordChangedAt?: string;
 }
 
 interface UserRow {
@@ -23,6 +25,7 @@ interface UserRow {
   role: string;
   status: string;
   created_at: string;
+  password_changed_at?: string | null;
 }
 
 function rowToUser(row: UserRow): User {
@@ -33,7 +36,8 @@ function rowToUser(row: UserRow): User {
     passwordHash: row.password_hash,
     role: row.role as 'admin' | 'user',
     status: row.status as 'pending' | 'approved' | 'rejected',
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    passwordChangedAt: row.password_changed_at || undefined
   };
 }
 
@@ -41,7 +45,7 @@ function getAdminConfig(): { username: string; email: string; password: string }
   return {
     username: process.env.ADMIN_USERNAME || 'admin',
     email: process.env.ADMIN_EMAIL || 'admin@testerlab.com',
-    password: process.env.ADMIN_PASSWORD || 'AdminPassword123!'
+    password: process.env.ADMIN_PASSWORD?.trim() || ''
   };
 }
 
@@ -51,11 +55,15 @@ function getAdminConfig(): { username: string; email: string; password: string }
  */
 export async function ensureAdminUser(): Promise<void> {
   const { username, email, password } = getAdminConfig();
+  if (!password) {
+    console.warn('[Auth] ADMIN_PASSWORD is not configured; skipping default admin seeding.');
+    return;
+  }
 
   const { data: existingAdmin } = await supabase
     .from('users')
     .select('*')
-    .or(`username.ilike.${username},role.eq.admin`)
+    .or(`username.ilike.${escapeLikePattern(username)},role.eq.admin`)
     .limit(1)
     .single();
 
@@ -105,7 +113,7 @@ export async function findUserByUsernameAsync(username: string): Promise<User | 
   const { data, error } = await supabase
     .from('users')
     .select('*')
-    .ilike('username', username)
+    .ilike('username', escapeLikePattern(username))
     .limit(1)
     .single();
 
@@ -151,7 +159,7 @@ export async function findUserByEmailAsync(email: string): Promise<User | undefi
   const { data, error } = await supabase
     .from('users')
     .select('*')
-    .ilike('email', email)
+    .ilike('email', escapeLikePattern(email))
     .limit(1)
     .single();
 
@@ -182,12 +190,21 @@ export async function findUserByResetHash(
   return { id: data.id, expires: data.reset_token_expires, used: !!data.reset_token_used };
 }
 
-/** Apply a new password hash and burn the reset token (single use). */
+/** Apply a new password hash, burn the reset token, and revoke prior JWTs. */
 export async function consumeResetToken(userId: string, newPasswordHash: string): Promise<void> {
-  await supabase
+  const changedAt = new Date().toISOString();
+  const { error } = await supabase
     .from('users')
-    .update({ password_hash: newPasswordHash, reset_token_used: true })
+    .update({ password_hash: newPasswordHash, reset_token_used: true, password_changed_at: changedAt })
     .eq('id', userId);
+  if (error) {
+    // Graceful fallback if optional password_changed_at migration has not been applied yet
+    await supabase
+      .from('users')
+      .update({ password_hash: newPasswordHash, reset_token_used: true })
+      .eq('id', userId);
+  }
+  recordPasswordChange(userId, changedAt);
   invalidateUserAuthCache(userId);
 }
 

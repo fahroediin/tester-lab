@@ -32,6 +32,17 @@ app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '10mb' }));
 
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  if (req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
 // Log failed API responses (4xx/5xx) as single-line [EVENT] entries without
 // logging query strings (which may carry ?token=) or health/asset traffic.
 app.use((req: Request, res: Response, next: express.NextFunction) => {

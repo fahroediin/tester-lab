@@ -60,17 +60,24 @@ const BLOCKED_PATTERNS: { pattern: RegExp; reason: string }[] = [
   { pattern: /\bimport\s+['"](?!@playwright)[^'"]+['"]/gi, reason: 'Only side-effect imports from "@playwright/..." are permitted' },
 ];
 
+import { scanCodeAst } from './ast-sanitizer.js';
+
 export interface SanitizeResult {
   safe: boolean;
   violations: string[];
 }
 
+export interface SanitizeOptions {
+  /** Parse and enforce TypeScript/JavaScript AST restrictions (default: true). */
+  requireAst?: boolean;
+}
+
 /**
- * Scan submitted code for dangerous patterns.
+ * Scan submitted code for dangerous patterns (regex pre-filter + AST analysis).
  * Returns { safe: true } if no violations found,
  * or { safe: false, violations: [...] } with human-readable reasons.
  */
-export function sanitizeCode(code: string): SanitizeResult {
+export function sanitizeCode(code: string, options: SanitizeOptions = {}): SanitizeResult {
   const violations: string[] = [];
 
   for (const { pattern, reason } of BLOCKED_PATTERNS) {
@@ -79,6 +86,10 @@ export function sanitizeCode(code: string): SanitizeResult {
     if (pattern.test(code)) {
       violations.push(reason);
     }
+  }
+
+  if (options.requireAst !== false) {
+    violations.push(...scanCodeAst(code));
   }
 
   // Deduplicate violations

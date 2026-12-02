@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticateJWT, requireAdmin } from '../auth-middleware.js';
+import { authenticateJWT, requireApprovedUser, requireAdmin } from '../auth-middleware.js';
 import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { loadConfig, saveConfig } from '../config-store.js';
 import { addLog } from '../activity-log-store.js';
@@ -11,7 +11,7 @@ export const configRoutes = Router();
  * GET /api/v1/config
  * Get application configuration
  */
-configRoutes.get('/', authenticateJWT, async (req: Request, res: Response) => {
+configRoutes.get('/', authenticateJWT, requireApprovedUser, async (req: Request, res: Response) => {
   try {
     const config = await loadConfig();
     res.json({

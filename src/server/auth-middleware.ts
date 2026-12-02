@@ -3,10 +3,35 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { findUserByIdAsync } from './auth-store.js';
 import { validateApiKey } from './api-key-store.js';
+import { getEffectivePasswordChangedAt } from './lib/auth-cache.js';
 import type { User } from './auth-store.js';
 import type { ApiKeyRecord } from './api-key-store.js';
 
+interface JwtTokenClaims {
+  userId: string;
+  scope?: string;
+  pwdAt?: string;
+}
+
+/** Issue a short-lived single-purpose token solely for iframe/media routes. */
+export function signMediaAccessToken(userId: string): string {
+  return jwt.sign({ userId, scope: 'media' }, JWT_SECRET, { expiresIn: '5m' });
+}
+
+function isMediaQueryTokenRoute(req: Request): boolean {
+  const pathOnly = ((req.originalUrl || req.path || '').split('?')[0]) || '';
+  return pathOnly === '/api/v1/recorder/proxy' || pathOnly.startsWith('/feedbacks/attachments/');
+}
+
+function isTokenRevokedByPasswordChange(user: User, decoded: JwtTokenClaims): boolean {
+  const effectiveChangedAt = getEffectivePasswordChangedAt(user.id, user.passwordChangedAt);
+  return !!effectiveChangedAt && decoded.pwdAt !== effectiveChangedAt;
+}
+
 export const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('[FATAL] JWT_SECRET environment variable must be configured in production.');
+  }
   console.warn('[SECURITY WARNING] JWT_SECRET not set in environment. Using auto-generated secret (sessions will NOT persist across restarts).');
   return crypto.randomBytes(32).toString('hex');
 })();
@@ -69,10 +94,14 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
 
     // 2b. Standard JWT Token
     try {
-      const decoded = jwt.verify(tokenOrKey, JWT_SECRET) as { userId: string };
+      const decoded = jwt.verify(tokenOrKey, JWT_SECRET) as JwtTokenClaims;
+      if (decoded.scope === 'media') {
+        res.status(401).json({ success: false, error: 'Media token is not permitted on API endpoints.' });
+        return;
+      }
       const user = await findUserByIdAsync(decoded.userId);
-      if (!user) {
-        res.status(401).json({ success: false, error: 'Invalid authentication token.' });
+      if (!user || isTokenRevokedByPasswordChange(user, decoded)) {
+        res.status(401).json({ success: false, error: 'Session expired or invalid token. Please log in again.' });
         return;
       }
 
@@ -86,17 +115,19 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
     }
   }
 
-  // 3. Check for Token in Query Parameter (for iframe embedding / media streaming)
+  // 3. Short-lived scoped token in Query Parameter (restricted to recorder iframe / attachment streaming)
   const queryToken = req.query?.token as string | undefined;
-  if (queryToken) {
+  if (queryToken && isMediaQueryTokenRoute(req)) {
     try {
-      const decoded = jwt.verify(queryToken, JWT_SECRET) as { userId: string };
-      const user = await findUserByIdAsync(decoded.userId);
-      if (user) {
-        req.user = user;
-        req.authMethod = 'jwt';
-        next();
-        return;
+      const decoded = jwt.verify(queryToken, JWT_SECRET) as JwtTokenClaims;
+      if (decoded.scope === 'media') {
+        const user = await findUserByIdAsync(decoded.userId);
+        if (user && !isTokenRevokedByPasswordChange(user, decoded)) {
+          req.user = user;
+          req.authMethod = 'jwt';
+          next();
+          return;
+        }
       }
     } catch {
       // Fall through to 401
