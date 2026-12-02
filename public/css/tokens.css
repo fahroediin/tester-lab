@@ -39,13 +39,13 @@
 }
 
 [data-theme="dark"] {
-  --canvas: #0f172a;
-  --card-bg: #1e293b;
-  --soft-stone: #1e293b;
-  --surface-2: #0f172a;
-  --surface: #0f172a;
-  --hairline: #334155;
-  --border-light: #334155;
+  --canvas: #000000;
+  --card-bg: #111114;
+  --soft-stone: #18181b;
+  --surface-2: #141418;
+  --surface: #09090b;
+  --hairline: #27272a;
+  --border-light: #27272a;
   --ink: #f8fafc;
   --primary: #f8fafc;
   --body-muted: #94a3b8;

@@ -303,6 +303,15 @@ Module._load = realLoad;
       portfolioHtml.includes('id="langBtnEn"') &&
       !portfolioHtml.includes('\u2014')
     );
+
+    ok(
+      'dark mode Pure Black canvas palette unified across all 4 pages without changing label tokens',
+      tokensCss.includes('--canvas: #000000') &&
+      styleCss.includes('--canvas: #000000') &&
+      adminHtml.includes('--canvas: #000000') &&
+      landingHtml.includes('--bg:#000000') &&
+      portfolioHtml.includes('--surface:#000000')
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);
