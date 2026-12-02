@@ -15,6 +15,7 @@ import type { DryRunResult, ResolvedStep, DSLConfig, SelectorType } from '../typ
 import { CodeGenerator } from '../generator/code-generator.js';
 import { getSanitizedEnv } from '../security/sanitized-env.js';
 import { sanitizeCode } from '../security/code-sanitizer.js';
+import { renderSandboxedPlaywrightConfig } from '../security/runner-sandbox-config.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -36,22 +37,13 @@ export function buildDryRunArgs(testFileName: string): string[] {
  * because Playwright 1.62+ fails to discover tests when given an absolute
  * temp path.
  */
-export function buildDryRunPlaywrightConfig(testFileName: string): string {
-  return `
-import { defineConfig } from '@playwright/test';
-export default defineConfig({
-  testDir: '.',
-  testMatch: '${testFileName}',
-  timeout: 60000,
-  use: {
+export function buildDryRunPlaywrightConfig(testFileName: string, allowPrivateNetwork?: boolean): string {
+  return renderSandboxedPlaywrightConfig({
+    testFileName,
+    timeout: 60000,
     headless: true,
-    launchOptions: {
-      args: ['--disable-dev-shm-usage']
-    },
-    viewport: { width: 1280, height: 720 },
-  },
-});
-`;
+    allowPrivateNetwork
+  });
 }
 
 async function runPlaywrightTest(tempDir: string, testFileName: string): Promise<{ stdout: string; stderr: string }> {

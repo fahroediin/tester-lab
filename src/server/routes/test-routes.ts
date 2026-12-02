@@ -25,8 +25,16 @@ const extractor = new DOMExtractor();
  */
 testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { dsl, dryRun, outPath, suiteId } = req.body;
+    const { dsl, dryRun, suiteId } = req.body;
     const folderId = req.body.projectId || req.body.folderId;
+
+    if (req.body.outPath !== undefined) {
+      res.status(400).json({
+        success: false,
+        error: 'The outPath parameter is not permitted on the HTTP API.'
+      });
+      return;
+    }
 
     if (!dsl) {
       res.status(400).json({
@@ -71,8 +79,7 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
 
     const result = await globalTestGeneratorQueue.enqueue(async () => {
       return generator.generate(dsl, {
-        dryRun: !!dryRun,
-        outPath
+        dryRun: !!dryRun
       });
     });
 

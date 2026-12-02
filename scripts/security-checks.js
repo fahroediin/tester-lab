@@ -8,15 +8,21 @@ process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'http://localhost';
 process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'dummy';
 
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { sanitizeCode } = require('../dist/security/code-sanitizer.js');
 const { CodeGenerator } = require('../dist/generator/code-generator.js');
-const { assertSafeProxyUrl, isValidHttpUrl } = require('../dist/security/url-guard.js');
+const { assertSafeProxyUrl, assertSafeRunnerUrl, isValidHttpUrl } = require('../dist/security/url-guard.js');
 const { validateDSL } = require('../dist/validator/dsl-validator.js');
 const { toVideoStoragePath } = require('../dist/server/lib/storage-url.js');
 const { checkRunnerSupport, RUNNER_NON_PLAYWRIGHT_MESSAGE } = require('../dist/security/runner-guard.js');
 const { validateCodeEdit, resolveSuiteOnProjectMove } = require('../dist/server/services/history-edit-service.js');
 const { checkRegistrationConflict, EMAIL_TAKEN_MESSAGE, USERNAME_TAKEN_MESSAGE } = require('../dist/server/services/registration-service.js');
 const { reduceRecorderStep } = require('../dist/server/services/recorder-dedupe.js');
+const { testRoutes } = require('../dist/server/routes/test-routes.js');
+const { runScenariosWithProgress } = require('../dist/server/services/run-suite-service.js');
+const { executePlaywrightTest } = require('../dist/server/services/test-runner-service.js');
 
 let passed = 0;
 function ok(name, cond) {
@@ -207,6 +213,92 @@ function ok(name, cond) {
     const orig = [];
     const b = reduceRecorderStep(orig, { stepId: 'a', action: 'click', targetLabel: 'L' });
     ok('fungsi murni — array asal tak berubah', orig.length === 0 && b.length === 1);
+  }
+
+  console.log('\n[13] HTTP POST /generate-script blocks arbitrary outPath file write');
+  {
+    const genLayer = testRoutes.stack.find((l) => l.route && l.route.path === '/generate-script' && l.route.methods.post);
+    const genHandler = genLayer.route.stack[genLayer.route.stack.length - 1].handle;
+    const targetOut = path.join(os.tmpdir(), `tl-outpath-regression-${Date.now()}.ts`);
+    if (fs.existsSync(targetOut)) fs.unlinkSync(targetOut);
+    const req = {
+      user: { id: 'u1', username: 'qa', role: 'user' },
+      body: {
+        projectId: 'p1',
+        suiteId: 's1',
+        outPath: targetOut,
+        dsl: { testSuite: 'T', targetUrl: 'https://example.com', steps: [{ step: 1, action: 'click', targetLabel: 'Login' }] }
+      }
+    };
+    const res = {
+      statusCode: 200,
+      body: null,
+      status(c) { this.statusCode = c; return this; },
+      json(b) { this.body = b; return this; }
+    };
+    await genHandler(req, res);
+    ok('rejects outPath with HTTP 400', res.statusCode === 400 && res.body && res.body.success === false);
+    ok('no file created on disk via outPath', !fs.existsSync(targetOut));
+  }
+
+  console.log('\n[14] AST code-sanitizer blocks obfuscated escapes and preserves generated Playwright scripts');
+  {
+    const attacks = [
+      ['alias process identifier', 'const p = process; console.log(p);'],
+      ['global bracket concatenation', 'const x = global["pro" + "cess"];'],
+      ['computed constructor call', '[].filter["con" + "structor"]("return 1")();'],
+      ['string literal constructor bracket', '(() => {})["constructor"]("return 1")();'],
+      ['destructure constructor', 'const { constructor: C } = () => {};'],
+      ['computed destructure', 'const { ["constructor"]: C } = () => {};'],
+      ['Object.getPrototypeOf', 'const proto = Object.getPrototypeOf(() => {});'],
+      ['Reflect.get bypass', 'Reflect.get({}, "constructor");'],
+      ['aliased require', 'const r = require; r("fs");'],
+      ['node:fs import', 'import * as fs from "node:fs";'],
+      ['TS wrapper global bypass', 'const g = (global as unknown);'],
+      ['Node global fetch SSRF', 'await fetch("http://127.0.0.1:3000/");'],
+      ['string timer eval', 'setTimeout("console.log(1)", 0);'],
+      ['file scheme goto literal', 'await page.goto("file:///etc/passwd");'],
+      ['file scheme goto concat', 'await page.goto("fi" + "le:///etc/passwd");'],
+      ['metadata IP goto', 'await page.goto("http://169.254.169.254/latest/meta-data/");'],
+      ['malformed TS/JS payload', 'function ((( {']
+    ];
+    for (const [label, payload] of attacks) {
+      ok('blocks ' + label, sanitizeCode(payload).safe === false);
+    }
+
+    // Full generated Playwright TS and JS scripts must pass strict AST check.
+    for (const lang of ['typescript', 'javascript']) {
+      const fullCfg = { testSuite: 'Full Flow', targetUrl: 'https://example.com', framework: 'playwright', language: lang, viewport: { width: 1280, height: 720 } };
+      const fullSteps = [
+        { step: 1, action: 'fill', selectorType: 'getByLabel', selectorValue: 'Email', value: 'user@example.com', targetLabel: 'Email', matchScore: 90 },
+        { step: 2, action: 'click', selectorType: 'getByRole', selectorValue: 'button', roleName: 'Save', targetLabel: 'Save', matchScore: 88, options: { within: 'Row 1' } },
+        { step: 3, action: 'assert_visible', selectorType: 'pageText', selectorValue: 'Saved', expected: 'Saved', targetLabel: 'Saved', matchScore: 70 },
+        { step: 4, action: 'assert_value', selectorType: 'getByPlaceholder', selectorValue: 'Total', expected: '500', targetLabel: 'Total', matchScore: 80 },
+        { step: 5, action: 'wait', selectorType: 'locator', selectorValue: '250', targetLabel: '', matchScore: 100 }
+      ];
+      const genOut = await gen.generateScript(fullCfg, fullSteps);
+      ok('allows generated Playwright ' + lang + ' script', sanitizeCode(genOut.code).safe === true);
+    }
+  }
+
+  console.log('\n[15] Runner URL guard & suite/executor defense-in-depth');
+  {
+    ok('runner blocks file:// protocol', assertSafeRunnerUrl('file:///etc/passwd', true).ok === false);
+    ok('runner blocks metadata IP even with allowPrivateNetwork', assertSafeRunnerUrl('http://169.254.169.254/latest/meta-data/', true).ok === false);
+    ok('runner blocks metadata hostname with allowPrivateNetwork', assertSafeRunnerUrl('http://metadata.google.internal/', true).ok === false);
+    ok('runner blocks 127.0.0.1 by default', assertSafeRunnerUrl('http://127.0.0.1:3000/', false).ok === false);
+    ok('runner allows 127.0.0.1 when allowPrivateNetwork=true', assertSafeRunnerUrl('http://127.0.0.1:3000/', true).ok === true);
+    ok('runner allows public https target', assertSafeRunnerUrl('https://example.com/login', false).ok === true);
+
+    let executedBypass = false;
+    const suiteRes = await runScenariosWithProgress(
+      [{ id: 'bad1', testSuite: 'Malicious Stored Scenario', generatedCode: 'const g = global;', language: 'typescript', framework: 'playwright' }],
+      async () => { executedBypass = true; return { success: true }; }
+    );
+    ok('runScenariosWithProgress blocks stored unsafe code without executing', !executedBypass && suiteRes.results[0].status === 'FAILED');
+
+    const directExec = await executePlaywrightTest({ code: 'const p = process;', userId: 'u1' });
+    ok('executePlaywrightTest rejects unsafe code defensively', directExec.success === false && /security sanitizer/i.test(directExec.logs));
   }
 
   console.log('\nALL SECURITY CHECKS PASSED (' + passed + ' assertions)\n');

@@ -4,6 +4,8 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { getSanitizedEnv, findAllVideoFiles, findScreenshotFile, collectStepScreenshots } from '../../security/sanitized-env.js';
+import { sanitizeCode } from '../../security/code-sanitizer.js';
+import { renderSandboxedPlaywrightConfig } from '../../security/runner-sandbox-config.js';
 import { signVideoUrl } from '../lib/storage-url.js';
 import { mergeVideos } from './video-merge.js';
 import { supabase } from '../supabase-client.js';
@@ -69,40 +71,31 @@ export interface RunnerPlaywrightConfigOptions {
   manualTimeout: number;
   isHeaded: boolean;
   slowMo: number;
+  allowPrivateNetwork?: boolean;
 }
 
 /** Build the temporary Playwright config for run-test / run-suite execution. */
 export function buildRunnerPlaywrightConfig(opts: RunnerPlaywrightConfigOptions): string {
-  return `
-import { defineConfig } from '@playwright/test';
-export default defineConfig({
-  testDir: '.',
-  // Only the generated spec is a test; without this Playwright also tries to
-  // load playwright.config.ts as a test file ("test() called here").
-  testMatch: '${opts.testFileName}',
-  outputDir: './results',
-  timeout: ${opts.manualTimeout},
-  use: {
-    headless: ${!opts.isHeaded},
-    video: '${opts.isHeaded ? 'on' : 'off'}',
+  return renderSandboxedPlaywrightConfig({
+    testFileName: opts.testFileName,
+    outputDir: './results',
+    timeout: opts.manualTimeout,
+    headless: !opts.isHeaded,
+    video: opts.isHeaded ? 'on' : 'off',
     screenshot: 'only-on-failure',
-    launchOptions: {
-      slowMo: ${opts.slowMo},
-      args: ['--disable-dev-shm-usage']
-    },
-    viewport: { width: 1280, height: 720 },
-  },
-});
-`;
+    slowMo: opts.slowMo,
+    allowPrivateNetwork: opts.allowPrivateNetwork
+  });
 }
 
-/**
- * Executes a Playwright test script in a temporary isolated environment,
- * captures execution logs, and uploads any recorded video artifact to Supabase Storage.
- */
+/** Executes a Playwright spec in an isolated temp dir, returning logs and artifacts. */
 export async function executePlaywrightTest(options: ExecuteTestOptions): Promise<ExecuteTestResult> {
   const { code, mode = 'headless', language = 'typescript', userId } = options;
   const startTime = Date.now();
+  const initialScan = sanitizeCode(code);
+  if (!initialScan.safe) {
+    return { success: false, logs: `Execution blocked by security sanitizer: ${initialScan.violations.join('; ')}`, durationMs: 0 };
+  }
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-ui-run-'));
   const fileExt = language === 'javascript' ? '.spec.js' : '.spec.ts';
   const testFileName = `manual_run${fileExt}`;

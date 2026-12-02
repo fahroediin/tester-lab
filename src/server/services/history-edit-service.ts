@@ -21,6 +21,7 @@
  */
 
 import { sanitizeCode } from '../../security/code-sanitizer.js';
+import { checkRunnerSupport } from '../../security/runner-guard.js';
 
 export interface CodeEditValidation {
   /** True when the edit is accepted and safe to persist. */
@@ -48,7 +49,8 @@ export function validateCodeEdit(code: unknown): CodeEditValidation {
   }
 
   const trimmed = code.trim();
-  const sanitizeResult = sanitizeCode(trimmed);
+  const isRunnablePlaywright = checkRunnerSupport({ code: trimmed }).allowed;
+  const sanitizeResult = sanitizeCode(trimmed, { requireAst: isRunnablePlaywright });
   if (!sanitizeResult.safe) {
     return {
       ok: false,
