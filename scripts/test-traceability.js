@@ -103,5 +103,86 @@ function ok(name, cond) {
     hierarchicalPlan.scenarioMetaById.get('sc-c').storyTitle === 'Authentication' &&
     !hierarchicalPlan.scenarioMetaById.has('sc-a'));
 
+  console.log('\n[5] Task 3 Route validation, move reset, & replay inheritance');
+  const { storyRoutes, validateStoryInput, validateCriterionInput } = require('../dist/server/routes/story-routes.js');
+  const { testRoutes, resolveTraceabilityForReplay, resolveGenerateTraceabilityUpdates } = require('../dist/server/routes/test-routes.js');
+  const { historyRoutes, resolveAcOnSuiteMove } = require('../dist/server/routes/history-routes.js');
+
+  ok('storyRoutes router is exported', typeof storyRoutes === 'function');
+  ok('testRoutes & historyRoutes routers are exported', typeof testRoutes === 'function' && typeof historyRoutes === 'function');
+
+  const validStory = validateStoryInput({ code: ' US-01 ', title: ' Auth ', narrative: ' As a user ' });
+  ok('validateStoryInput trims valid fields',
+    validStory.ok === true && validStory.code === 'US-01' && validStory.title === 'Auth' && validStory.narrative === 'As a user');
+  ok('validateStoryInput rejects blank title', validateStoryInput({ title: '   ' }).ok === false);
+  ok('validateStoryInput rejects >200 char title', validateStoryInput({ title: 'T'.repeat(201) }).ok === false);
+  ok('validateStoryInput rejects >40 char code', validateStoryInput({ code: 'C'.repeat(41), title: 'Ok' }).ok === false);
+
+  const validAc = validateCriterionInput({ code: ' AC-01.01 ', description: ' Can sign in ' });
+  ok('validateCriterionInput trims valid fields',
+    validAc.ok === true && validAc.code === 'AC-01.01' && validAc.description === 'Can sign in');
+  ok('validateCriterionInput rejects blank description', validateCriterionInput({ description: '' }).ok === false);
+  ok('validateCriterionInput rejects >500 char description', validateCriterionInput({ description: 'D'.repeat(501) }).ok === false);
+  ok('validateCriterionInput rejects >40 char code', validateCriterionInput({ code: 'C'.repeat(41), description: 'Ok' }).ok === false);
+
+  // resolveAcOnSuiteMove
+  ok('resolveAcOnSuiteMove keeps acId when suiteId unchanged',
+    resolveAcOnSuiteMove('suite-1', 'suite-1', 'ac-1') === 'ac-1');
+  ok('resolveAcOnSuiteMove clears acId when moving to different suite',
+    resolveAcOnSuiteMove('suite-1', 'suite-2', 'ac-1') === null);
+  ok('resolveAcOnSuiteMove clears acId when moving out to project level (null)',
+    resolveAcOnSuiteMove('suite-1', null, 'ac-1') === null);
+
+  // resolveTraceabilityForReplay
+  const inherited = resolveTraceabilityForReplay({
+    reqAcId: undefined,
+    reqTestCaseId: undefined,
+    existingAcId: 'ac-1',
+    existingTestCaseId: 'TC-001',
+    keepSuiteId: 'suite-1',
+    acSuiteId: 'suite-1'
+  });
+  ok('replay inherits acId & testCaseId when omitted and in same suite',
+    inherited.acId === 'ac-1' && inherited.testCaseId === 'TC-001');
+
+  const crossSuiteReplay = resolveTraceabilityForReplay({
+    reqAcId: undefined,
+    reqTestCaseId: undefined,
+    existingAcId: 'ac-1',
+    existingTestCaseId: 'TC-001',
+    keepSuiteId: 'suite-2',
+    acSuiteId: 'suite-1'
+  });
+  ok('replay drops acId across suites while keeping testCaseId',
+    crossSuiteReplay.acId === null && crossSuiteReplay.testCaseId === 'TC-001');
+
+  const clearedReplay = resolveTraceabilityForReplay({
+    reqAcId: null,
+    reqTestCaseId: '',
+    existingAcId: 'ac-1',
+    existingTestCaseId: 'TC-001',
+    keepSuiteId: 'suite-1',
+    acSuiteId: 'suite-1'
+  });
+  ok('replay explicitly clears acId & testCaseId when passed null/empty',
+    clearedReplay.acId === null && clearedReplay.testCaseId === null);
+
+  // resolveGenerateTraceabilityUpdates: undefined fields omitted so legacy callers do not wipe tags
+  const omittedGen = resolveGenerateTraceabilityUpdates(undefined, undefined);
+  ok('generate preserves existing acId/testCaseId when both omitted',
+    !('acId' in omittedGen) && !('testCaseId' in omittedGen));
+  const explicitGen = resolveGenerateTraceabilityUpdates('ac-9', '  TC-09  ');
+  ok('generate includes normalized acId & testCaseId when provided',
+    explicitGen.acId === 'ac-9' && explicitGen.testCaseId === 'TC-09');
+  const clearedGen = resolveGenerateTraceabilityUpdates(null, '   ');
+  ok('generate clears acId & testCaseId when explicitly null/blank',
+    clearedGen.acId === null && clearedGen.testCaseId === null);
+
+  // Verify PATCH /:id/traceability route is registered on historyRoutes
+  const hasTraceRoute = (historyRoutes.stack || []).some(
+    (layer) => layer.route && layer.route.path === '/:id/traceability' && layer.route.methods && layer.route.methods.patch
+  );
+  ok('PATCH /:id/traceability route registered on historyRoutes', hasTraceRoute);
+
   console.log('\nTotal passed: ' + passed);
 })();

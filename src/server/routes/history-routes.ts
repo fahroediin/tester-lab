@@ -1,15 +1,34 @@
 import { Router, Response } from 'express';
 import { authenticateJWT, requireApprovedUser } from '../auth-middleware.js';
 import type { AuthenticatedRequest } from '../auth-middleware.js';
-import { getUserHistorySummaries, getHistoryById, deleteHistory, updateHistory } from '../flow-history-store.js';
+import { getUserHistorySummaries, getHistoryById, deleteHistory, updateHistory, getRunnableScenariosBySuite } from '../flow-history-store.js';
 import { getProjectById } from '../folder-store.js';
 import { getSuiteById } from '../suite-store.js';
+import { getCriterionWithSuite, findActiveAcConflict, normalizeOptionalTag } from '../story-store.js';
+import { dedupeLatestByName } from '../services/run-suite-service.js';
 import { signVideoUrl } from '../lib/storage-url.js';
 import { validateCodeEdit, resolveSuiteOnProjectMove } from '../services/history-edit-service.js';
 import { addLog } from '../activity-log-store.js';
 import { logEvent } from '../lib/event-logger.js';
 
 export const historyRoutes = Router();
+
+/**
+ * Resolve a scenario's AC link when it moves across suites (or out to project level).
+ * Staying in the exact same suite preserves `acId`; moving anywhere else clears it
+ * so cross-suite dangling AC references cannot exist. Pure.
+ */
+export function resolveAcOnSuiteMove(
+  currentSuiteId: string | null | undefined,
+  targetSuiteId: string | null | undefined,
+  currentAcId: string | null | undefined
+): string | null {
+  if (!currentAcId) return null;
+  if ((currentSuiteId ?? null) === (targetSuiteId ?? null) && targetSuiteId) {
+    return currentAcId;
+  }
+  return null;
+}
 
 /**
  * GET /api/v1/history
@@ -46,6 +65,8 @@ historyRoutes.get('/', authenticateJWT, requireApprovedUser, async (req: Authent
       folderId: h.folderId || null,
       projectId: h.folderId || null,
       suiteId: h.suiteId || null,
+      acId: h.acId || null,
+      testCaseId: h.testCaseId || null,
       timestamp: h.timestamp,
       testSuite: h.testSuite,
       targetUrl: h.targetUrl,
@@ -131,7 +152,8 @@ historyRoutes.patch(['/:id/folder', '/:id/project'], authenticateJWT, requireApp
 
     const updated = await updateHistory(record.id, {
       folderId: folderId ?? null,
-      suiteId
+      suiteId,
+      acId: null
     });
 
     if (!updated) {
@@ -183,9 +205,11 @@ historyRoutes.patch('/:id/suite', authenticateJWT, requireApprovedUser, async (r
       targetProjectId = suite.projectId;
     }
 
+    const nextAcId = resolveAcOnSuiteMove(record.suiteId, suiteId, record.acId);
     const updated = await updateHistory(record.id, {
       suiteId: suiteId ?? null,
-      folderId: targetProjectId ?? null
+      folderId: targetProjectId ?? null,
+      ...(nextAcId !== (record.acId ?? null) ? { acId: nextAcId } : {})
     });
 
     if (!updated) {
@@ -251,6 +275,96 @@ historyRoutes.patch('/:id/code', authenticateJWT, requireApprovedUser, async (re
   } catch (err: unknown) {
     const error = err as Error;
     res.status(500).json({ success: false, error: error.message || 'Failed to save edited code' });
+  }
+});
+
+/**
+ * PATCH /api/v1/history/:id/traceability
+ * Update optional Test Case ID and/or link/unlink Acceptance Criterion on an existing scenario.
+ */
+historyRoutes.patch('/:id/traceability', authenticateJWT, requireApprovedUser, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const record = await getHistoryById(req.params.id || '');
+    if (!record) {
+      res.status(404).json({ success: false, error: 'History record not found' });
+      return;
+    }
+    if (record.userId !== userId && req.user!.role !== 'admin') {
+      res.status(403).json({ success: false, error: 'Unauthorized to modify this record' });
+      return;
+    }
+
+    const updates: { acId?: string | null; testCaseId?: string | null } = {};
+    if (req.body?.testCaseId !== undefined) {
+      if (req.body.testCaseId !== null && typeof req.body.testCaseId !== 'string') {
+        res.status(400).json({ success: false, error: 'testCaseId must be a string or null' });
+        return;
+      }
+      if (typeof req.body.testCaseId === 'string' && req.body.testCaseId.trim().length > 64) {
+        res.status(400).json({ success: false, error: 'Test Case ID must be 64 characters or fewer' });
+        return;
+      }
+      updates.testCaseId = normalizeOptionalTag(req.body.testCaseId, 64);
+    }
+
+    if (req.body?.acId !== undefined) {
+      if (req.body.acId !== null && typeof req.body.acId !== 'string') {
+        res.status(400).json({ success: false, error: 'acId must be a string or null' });
+        return;
+      }
+      const nextAcId = normalizeOptionalTag(req.body.acId, 100);
+      if (nextAcId) {
+        if (!record.suiteId) {
+          res.status(400).json({ success: false, error: 'Assign this scenario to a suite before linking an Acceptance Criterion.' });
+          return;
+        }
+        const critInfo = await getCriterionWithSuite(nextAcId);
+        if (!critInfo || critInfo.suiteId !== record.suiteId) {
+          res.status(400).json({ success: false, error: 'Invalid Acceptance Criterion for this suite.' });
+          return;
+        }
+        const suiteScenarios = dedupeLatestByName(await getRunnableScenariosBySuite(record.userId, record.suiteId));
+        const conflict = findActiveAcConflict(suiteScenarios, nextAcId, record.testSuite);
+        if (conflict) {
+          res.status(409).json({
+            success: false,
+            error: `Acceptance Criterion is already linked to scenario "${conflict.testSuite}".`
+          });
+          return;
+        }
+      }
+      updates.acId = nextAcId;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({ success: false, error: 'Provide acId and/or testCaseId to update' });
+      return;
+    }
+
+    const updated = await updateHistory(record.id, updates);
+    if (!updated) {
+      res.status(500).json({ success: false, error: 'Failed to update scenario traceability' });
+      return;
+    }
+
+    await addLog({
+      userId,
+      username: req.user!.username,
+      action: 'Update Scenario Traceability',
+      details: `Updated scenario "${record.testSuite}" (tc=${updated.testCaseId || '-'}, ac=${updated.acId || '-'})`
+    });
+    res.json({
+      success: true,
+      data: {
+        id: updated.id,
+        acId: updated.acId ?? null,
+        testCaseId: updated.testCaseId ?? null
+      }
+    });
+  } catch (err: unknown) {
+    const error = err as Error;
+    res.status(500).json({ success: false, error: error.message || 'Failed to update traceability' });
   }
 });
 

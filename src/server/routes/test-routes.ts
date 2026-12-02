@@ -4,10 +4,13 @@ import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { addLog } from '../activity-log-store.js';
 import { sanitizeCode } from '../../security/code-sanitizer.js';
 import { globalTestRunnerQueue, globalTestGeneratorQueue, isQueueFullError } from '../queue-manager.js';
-import { addHistory, updateHistory, findScenarioByIdentity, getHistoryById } from '../flow-history-store.js';
+import { addHistory, updateHistory, findScenarioByIdentity, getHistoryById, getRunnableScenariosBySuite } from '../flow-history-store.js';
+import type { FlowHistory } from '../flow-history-store.js';
 import { isRecordOwnerOrAdmin } from '../services/history-edit-service.js';
 import { getFolderById } from '../folder-store.js';
 import { getSuiteById } from '../suite-store.js';
+import { getCriterionWithSuite, findActiveAcConflict, normalizeOptionalTag } from '../story-store.js';
+import { dedupeLatestByName } from '../services/run-suite-service.js';
 import { TestScriptGenerator } from '../../index.js';
 import { DOMExtractor } from '../../crawler/dom-extractor.js';
 import { recordApiKeyUsage } from '../api-key-usage-store.js';
@@ -18,6 +21,52 @@ import { isRunnerPrivateNetworkAllowed } from '../../security/runner-sandbox-con
 import { logEvent } from '../lib/event-logger.js';
 
 export const testRoutes = Router();
+
+/**
+ * Resolve optional traceability updates during POST /generate-script.
+ * Omitted (`undefined`) fields are left out so legacy API/CLI callers updating an
+ * existing scenario do not accidentally clear previously saved AC or TC ID tags. Pure.
+ */
+export function resolveGenerateTraceabilityUpdates(
+  reqAcId: unknown,
+  reqTestCaseId: unknown
+): { acId?: string | null; testCaseId?: string | null } {
+  const out: { acId?: string | null; testCaseId?: string | null } = {};
+  if (reqAcId !== undefined) {
+    out.acId = normalizeOptionalTag(reqAcId, 100);
+  }
+  if (reqTestCaseId !== undefined) {
+    out.testCaseId = normalizeOptionalTag(reqTestCaseId, 64);
+  }
+  return out;
+}
+
+/**
+ * Resolve traceability tags when re-running a loaded scenario with `saveAsNewHistory: true`.
+ * Inherits `existingAcId` (only when it still belongs to `keepSuiteId`) and
+ * `existingTestCaseId` unless explicitly overridden or cleared. Pure.
+ */
+export function resolveTraceabilityForReplay(input: {
+  reqAcId?: unknown;
+  reqTestCaseId?: unknown;
+  existingAcId?: string | null;
+  existingTestCaseId?: string | null;
+  keepSuiteId?: string;
+  acSuiteId?: string | null;
+}): { acId: string | null; testCaseId: string | null } {
+  let acId: string | null = null;
+  if (input.reqAcId !== undefined) {
+    acId = normalizeOptionalTag(input.reqAcId, 100);
+  } else if (input.existingAcId && input.keepSuiteId && input.acSuiteId === input.keepSuiteId) {
+    acId = input.existingAcId;
+  }
+
+  const testCaseId = input.reqTestCaseId !== undefined
+    ? normalizeOptionalTag(input.reqTestCaseId, 64)
+    : normalizeOptionalTag(input.existingTestCaseId, 64);
+
+  return { acId, testCaseId };
+}
 
 const generator = new TestScriptGenerator();
 const extractor = new DOMExtractor();
@@ -91,6 +140,36 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
       }
     }
 
+    if (req.body.testCaseId !== undefined && req.body.testCaseId !== null) {
+      if (typeof req.body.testCaseId !== 'string' || req.body.testCaseId.trim().length > 64) {
+        res.status(400).json({ success: false, error: 'Test Case ID must be a string (max 64 characters)' });
+        return;
+      }
+    }
+    if (req.body.acId !== undefined && req.body.acId !== null && typeof req.body.acId !== 'string') {
+      res.status(400).json({ success: false, error: 'acId must be a string or null' });
+      return;
+    }
+
+    const traceUpdates = resolveGenerateTraceabilityUpdates(req.body.acId, req.body.testCaseId);
+    const scenarioName = (typeof (dsl as { testSuite?: unknown }).testSuite === 'string' && (dsl as { testSuite: string }).testSuite) || 'Unknown Test Suite';
+    if (traceUpdates.acId) {
+      const critInfo = await getCriterionWithSuite(traceUpdates.acId);
+      if (!critInfo || critInfo.suiteId !== suite.id) {
+        res.status(400).json({ success: false, error: 'Invalid Acceptance Criterion for the selected suite.' });
+        return;
+      }
+      const suiteScenarios = dedupeLatestByName(await getRunnableScenariosBySuite(req.user!.id, suite.id));
+      const conflict = findActiveAcConflict(suiteScenarios, traceUpdates.acId, scenarioName);
+      if (conflict) {
+        res.status(409).json({
+          success: false,
+          error: `Acceptance Criterion is already linked to scenario "${conflict.testSuite}".`
+        });
+        return;
+      }
+    }
+
     const result = await globalTestGeneratorQueue.enqueue(async () => {
       return generator.generate(dsl, {
         dryRun: !!dryRun
@@ -154,7 +233,6 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
     // evidence (video, logs, duration) is left untouched so an edit does not
     // erase the last run's proof. Changing the name (or project/suite) yields a
     // new record, which starts from the current DSL/targetUrl as its basis.
-    const scenarioName = dsl.testSuite || 'Unknown Test Suite';
     const existing = await findScenarioByIdentity(req.user!.id, {
       testSuite: scenarioName,
       folderId: folder.id,
@@ -169,7 +247,8 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
         status: 'GENERATED',
         generatedCode: result.code,
         resolvedSteps: result.resolvedSteps,
-        rawDsl: dsl
+        rawDsl: dsl,
+        ...traceUpdates
         // videoUrl / runLogs / durationMs intentionally omitted: keep last run's evidence.
       });
       historyRecord = updated || existing;
@@ -179,6 +258,8 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
         username: req.user!.username,
         folderId: folder.id,
         suiteId: suite.id,
+        acId: traceUpdates.acId ?? null,
+        testCaseId: traceUpdates.testCaseId ?? null,
         testSuite: scenarioName,
         targetUrl: dsl.targetUrl || '',
         status: 'GENERATED',
@@ -191,6 +272,8 @@ testRoutes.post('/generate-script', authenticateJWT, requireApprovedUser, async 
     res.json({
       success: true,
       historyId: historyRecord.id,
+      acId: historyRecord.acId ?? null,
+      testCaseId: historyRecord.testCaseId ?? null,
       code: result.code,
       resolvedSteps: result.resolvedSteps,
       warnings: result.warnings,
@@ -332,20 +415,36 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
     }
 
     // Verify history record ownership BEFORE checking queue capacity or mutating state
-    if (!saveAsNewHistory && historyId !== undefined && historyId !== null && historyId !== '') {
+    let loadedSourceHistory: FlowHistory | undefined;
+    if (historyId !== undefined && historyId !== null && historyId !== '') {
       if (typeof historyId !== 'string') {
         res.status(400).json({ success: false, error: 'Invalid historyId' });
         return;
       }
       const existingHistory = await getHistoryById(historyId);
       if (!existingHistory) {
-        res.status(404).json({ success: false, error: 'History record not found' });
+        if (!saveAsNewHistory) {
+          res.status(404).json({ success: false, error: 'History record not found' });
+          return;
+        }
+      } else {
+        if (!isRecordOwnerOrAdmin(existingHistory.userId, req.user!)) {
+          res.status(403).json({ success: false, error: 'Unauthorized to modify this history record' });
+          return;
+        }
+        loadedSourceHistory = existingHistory;
+      }
+    }
+
+    if (req.body.testCaseId !== undefined && req.body.testCaseId !== null) {
+      if (typeof req.body.testCaseId !== 'string' || req.body.testCaseId.trim().length > 64) {
+        res.status(400).json({ success: false, error: 'Test Case ID must be a string (max 64 characters)' });
         return;
       }
-      if (!isRecordOwnerOrAdmin(existingHistory.userId, req.user!)) {
-        res.status(403).json({ success: false, error: 'Unauthorized to modify this history record' });
-        return;
-      }
+    }
+    if (req.body.acId !== undefined && req.body.acId !== null && typeof req.body.acId !== 'string') {
+      res.status(400).json({ success: false, error: 'acId must be a string or null' });
+      return;
     }
 
     // Backpressure: if the runner queue is full, reject BEFORE creating or
@@ -386,11 +485,49 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
           }
         }
       }
+
+      const candidateAcId = req.body.acId !== undefined
+        ? normalizeOptionalTag(req.body.acId, 100)
+        : (loadedSourceHistory?.acId ?? null);
+      let acSuiteId: string | null = null;
+      if (candidateAcId) {
+        const critInfo = await getCriterionWithSuite(candidateAcId);
+        acSuiteId = critInfo ? critInfo.suiteId : null;
+      }
+
+      if (req.body.acId !== undefined && candidateAcId) {
+        if (!keepSuiteId || acSuiteId !== keepSuiteId) {
+          res.status(400).json({ success: false, error: 'Invalid Acceptance Criterion for this suite.' });
+          return;
+        }
+        const targetName = (typeof testSuite === 'string' && testSuite) || 'Automated Test Suite';
+        const suiteScenarios = dedupeLatestByName(await getRunnableScenariosBySuite(req.user!.id, keepSuiteId));
+        const conflict = findActiveAcConflict(suiteScenarios, candidateAcId, targetName);
+        if (conflict) {
+          res.status(409).json({
+            success: false,
+            error: `Acceptance Criterion is already linked to scenario "${conflict.testSuite}".`
+          });
+          return;
+        }
+      }
+
+      const replayTrace = resolveTraceabilityForReplay({
+        reqAcId: req.body.acId,
+        reqTestCaseId: req.body.testCaseId,
+        existingAcId: loadedSourceHistory?.acId ?? null,
+        existingTestCaseId: loadedSourceHistory?.testCaseId ?? null,
+        keepSuiteId,
+        acSuiteId
+      });
+
       const newRecord = await addHistory({
         userId: req.user!.id,
         username: req.user!.username,
         folderId: keepFolderId,
         suiteId: keepSuiteId,
+        acId: replayTrace.acId,
+        testCaseId: replayTrace.testCaseId,
         testSuite: (typeof testSuite === 'string' && testSuite) || 'Automated Test Suite',
         targetUrl: (typeof targetUrl === 'string' && targetUrl) || (rawDsl && rawDsl.targetUrl) || '',
         status: 'RUNNING',
