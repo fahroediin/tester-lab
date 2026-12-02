@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
   <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -892,6 +893,107 @@
       color: var(--body-muted);
       cursor: pointer;
     }
+
+    @media (max-width: 768px) {
+      .announcement-bar {
+        padding: 8px 14px;
+        font-size: 11px;
+        gap: 6px;
+        flex-wrap: wrap;
+        line-height: 1.4;
+      }
+      .summary-table,
+      .summary-table tbody,
+      .summary-table tr,
+      .summary-table td {
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+      .summary-table,
+      .summary-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .summary-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .summary-table tr {
+        display: block;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        background: var(--card-bg);
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+      .summary-table td[data-label] {
+        display: block;
+        position: relative;
+        padding: 8px 0 8px 116px !important;
+        min-height: 36px;
+        border-bottom: 1px solid var(--border-light, var(--hairline)) !important;
+        text-align: right !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        max-width: none !important;
+        width: 100%;
+      }
+      .summary-table td:last-child {
+        border-bottom: none !important;
+        padding-bottom: 2px !important;
+      }
+      .summary-table td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 104px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--body-muted);
+        text-align: left;
+        line-height: 1.3;
+      }
+      .summary-table td[data-label] * {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .summary-table td[colspan] {
+        display: block;
+        text-align: center !important;
+        padding: 18px 8px !important;
+      }
+      .summary-table td[colspan]::before {
+        display: none;
+      }
+      .summary-table td[data-label="Status"] > div,
+      .summary-table td[data-label="Attached File"] > div,
+      .summary-table td[data-label="API Key Token"] > div,
+      .summary-table td[data-label="Action"] > div,
+      .summary-table td[data-label="Actions"] > div {
+        justify-content: flex-end !important;
+        flex-wrap: wrap;
+      }
+      .summary-table td[data-label] .btn-pill-outline {
+        min-height: 44px !important;
+        padding: 8px 14px !important;
+        font-size: 12px !important;
+      }
+      .summary-table td[data-label] .btn-icon {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+      }
+    }
   </style>
   <script>
     (function() {
@@ -1701,17 +1803,17 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         }
 
         tr.innerHTML = `
-          <td><strong>${escapeHtml(u.username)}</strong></td>
-          <td>${escapeHtml(u.email)}</td>
-          <td><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
-          <td>
+          <td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td>
+          <td data-label="Email">${escapeHtml(u.email)}</td>
+          <td data-label="Role"><span style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(u.role)}</span></td>
+          <td data-label="Status">
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="status-badge ${statusClass}">${escapeHtml(u.status)}</span>
               ${statusBtns}
             </div>
           </td>
-          <td><span style="font-size:12px;">${escapeHtml(new Date(u.createdAt).toLocaleString())}</span></td>
-          <td><div style="display:flex; align-items:center; justify-content:flex-start; gap:6px;">${actionBtns}</div></td>
+          <td data-label="Registered At"><span style="font-size:12px;">${escapeHtml(new Date(u.createdAt).toLocaleString())}</span></td>
+          <td data-label="Actions"><div style="display:flex; align-items:center; justify-content:flex-start; gap:6px;">${actionBtns}</div></td>
         `;
         tbody.appendChild(tr);
       });
@@ -1884,10 +1986,10 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         }
 
         tr.innerHTML = `
-          <td style="white-space: nowrap; font-family: var(--font-mono); font-size: 11px;">${escapeHtml(new Date(log.timestamp).toLocaleString())}</td>
-          <td><strong>${escapeHtml(log.username)}</strong></td>
-          <td><span style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; ${actionClass}">${escapeHtml(log.action)}</span></td>
-          <td style="color: var(--body-muted);">${escapeHtml(log.details)}</td>
+          <td data-label="Timestamp" style="white-space: nowrap; font-family: var(--font-mono); font-size: 11px;">${escapeHtml(new Date(log.timestamp).toLocaleString())}</td>
+          <td data-label="Username"><strong>${escapeHtml(log.username)}</strong></td>
+          <td data-label="Action"><span style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; ${actionClass}">${escapeHtml(log.action)}</span></td>
+          <td data-label="Details" style="color: var(--body-muted);">${escapeHtml(log.details)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1954,17 +2056,17 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
         }
 
         tr.innerHTML = `
-          <td>${escapeHtml(ts)}</td>
-          <td><span class="status-badge" style="background: var(--soft-stone); color: var(--ink); border: 1px solid var(--hairline);">${escapeHtml(f.type)}</span></td>
-          <td style="max-width:400px; white-space:normal; word-wrap:break-word; color:var(--body-muted);">
+          <td data-label="Timestamp">${escapeHtml(ts)}</td>
+          <td data-label="Type"><span class="status-badge" style="background: var(--soft-stone); color: var(--ink); border: 1px solid var(--hairline);">${escapeHtml(f.type)}</span></td>
+          <td data-label="Details" style="max-width:400px; white-space:normal; word-wrap:break-word; color:var(--body-muted);">
             ${escapeHtml(f.details)}
           </td>
-          <td>
+          <td data-label="Attached File">
             <div style="display: flex; align-items: center; justify-content: flex-start; gap: 12px;">
               ${fileCol}
             </div>
           </td>
-          <td>
+          <td data-label="Actions">
             <button class="btn-pill-outline" onclick="deleteFeedback('${escapeHtml(f.id)}')" style="padding:4px 10px; font-size:11px; color:#dc2626; border-color:#dc2626;">Delete</button>
           </td>
         `;
@@ -2206,8 +2308,8 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
           `;
 
           tr.innerHTML = `
-            <td><strong>${escapeHtml(k.name)}</strong></td>
-            <td>
+            <td data-label="Key Name"><strong>${escapeHtml(k.name)}</strong></td>
+            <td data-label="API Key Token">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <code style="font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hairline);">${escapeHtml(displayKey)}</code>
                 <button type="button" class="btn-icon" onclick="copyTableKeyAdmin('${escapeHtml(rawKey)}')" title="Copy API Key" aria-label="Copy API Key">
@@ -2218,11 +2320,11 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
                 </button>
               </div>
             </td>
-            <td>${usageHtml}</td>
-            <td><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
-            <td><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
-            <td><span class="status-badge ${statusClass}">${escapeHtml(k.status.toUpperCase())}</span></td>
-            <td>${actionBtn}</td>
+            <td data-label="Usage (Monthly)">${usageHtml}</td>
+            <td data-label="Created"><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
+            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
+            <td data-label="Status"><span class="status-badge ${statusClass}">${escapeHtml(k.status.toUpperCase())}</span></td>
+            <td data-label="Action">${actionBtn}</td>
           `;
           tbody.appendChild(tr);
         });
@@ -2503,12 +2605,12 @@ curl -X POST "https://tester-lab.devoutsys.com/api/v1/generate-script" \
           const endpointBadge = `<code style="font-family: var(--font-mono); font-size: 11px; background: var(--surface-2); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--hairline);">${escapeHtml(l.endpoint)}</code>`;
 
           tr.innerHTML = `
-            <td><span style="font-size: 12px;">${new Date(l.createdAt).toLocaleString()}</span></td>
-            <td><strong>${escapeHtml(l.keyName || 'Unknown')}</strong></td>
-            <td><span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(l.username || 'System')}</span></td>
-            <td>${endpointBadge}</td>
-            <td>${statusBadge}</td>
-            <td style="max-width: 320px; white-space: normal; word-wrap: break-word; font-size: 12px; color: var(--body-muted);">
+            <td data-label="Timestamp"><span style="font-size: 12px;">${new Date(l.createdAt).toLocaleString()}</span></td>
+            <td data-label="API Key Name"><strong>${escapeHtml(l.keyName || 'Unknown')}</strong></td>
+            <td data-label="User"><span style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(l.username || 'System')}</span></td>
+            <td data-label="Endpoint">${endpointBadge}</td>
+            <td data-label="Status">${statusBadge}</td>
+            <td data-label="Details" style="max-width: 320px; white-space: normal; word-wrap: break-word; font-size: 12px; color: var(--body-muted);">
               ${escapeHtml(l.details || '-')}
             </td>
           `;

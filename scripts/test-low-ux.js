@@ -264,6 +264,26 @@ Module._load = realLoad;
       adminHtml.includes('id="usersFilterQuery"') &&
       adminHtml.includes('function getFilteredUsers')
     );
+
+    const tokensCss = fs.readFileSync(P('public/css/tokens.css'), 'utf8');
+    ok(
+      'Tahap 2 revamp: shared tokens.css across 4 pages, mobile stacked-card tables, and tree action touch targets',
+      tokensCss.includes('--action-blue') &&
+      tokensCss.includes(':focus-visible') &&
+      tokensCss.includes('prefers-reduced-motion') &&
+      [indexHtml, adminHtml, landingHtml, portfolioHtml].every((h) => h.includes('href="/css/tokens.css"')) &&
+      styleCss.includes('.summary-table td[data-label]::before') &&
+      adminHtml.includes('.summary-table td[data-label]::before') &&
+      adminHtml.includes('data-label="Username"') &&
+      adminHtml.includes('data-label="API Key Name"') &&
+      appJs.includes('data-label="Matched Selector"') &&
+      appJs.includes('data-label="Scenario Name"') &&
+      appJs.includes('data-label="API Key Token"') &&
+      styleCss.includes('.btn-tree-action') &&
+      styleCss.includes('min-height: 44px !important') &&
+      appJs.includes('btn-tree-action') &&
+      appJs.includes('tree-move-select')
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);

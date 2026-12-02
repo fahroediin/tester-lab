@@ -2172,10 +2172,10 @@ async function generateScript() {
         ? `<span style="font-weight: 600; color: ${isPassScore ? 'var(--deep-green)' : 'var(--coral)'};">${s.matchScore}</span>`
         : `<span style="font-weight: 600; color: var(--slate);">N/A</span>`;
       tr.innerHTML = `
-            <td><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
-            <td><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
-            <td><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
-            <td>${scoreCell}</td>
+            <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
+            <td data-label="Action"><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
+            <td data-label="Matched Selector"><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
+            <td data-label="Score">${scoreCell}</td>
           `;
       summaryTableBody.appendChild(tr);
     });
@@ -3055,10 +3055,10 @@ function renderFolderTree() {
 
     const caret = '<span onclick="toggleProjectExpand(\'' + p.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isPExpanded ? '&#9662;' : '&#9656;') + '</span>';
     const actions =
-      '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
-      '<button class="btn-pill-outline" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto; color:var(--accent); border-color:var(--accent);" title="Create new suite in this project">+ Suite</button>' +
-      '<button class="btn-pill-outline" onclick="renameProjectPrompt(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto;">Rename</button>' +
-      '<button class="btn-pill-outline" onclick="deleteProjectPrompt(\'' + p.id + '\', event)" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>' +
+      '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" title="Create new suite in this project">+ Suite</button>' +
+      '<button class="btn-pill-outline btn-tree-action" onclick="renameProjectPrompt(\'' + p.id + '\', event)">Rename</button>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteProjectPrompt(\'' + p.id + '\', event)">Delete</button>' +
       '</span>';
 
     html += '<div class="folder-row" onclick="selectHistoryProject(\'' + p.id + '\')" ' +
@@ -3066,7 +3066,7 @@ function renderFolderTree() {
       (isPActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
       caret +
       '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(p.name) + '</span>' +
-      '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 8px; border-radius:20px; flex-shrink:0;">' + pCount + ' scenarios</span>' +
+      '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px; flex-shrink:0;">' + pCount + ' scenarios</span>' +
       actions +
       '</div>';
 
@@ -3084,11 +3084,11 @@ function renderFolderTree() {
           const sCaret = '<span onclick="toggleSuiteExpand(\'' + s.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isSExpanded ? '&#9662;' : '&#9656;') + '</span>';
           const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
           const sActions =
-            '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
-            '<button class="btn-suite-run" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)" style="padding:2px 8px; font-size:9.5px; min-height:unset; height:auto;"><span class="run-label">Run</span></button>' +
-            '<button class="btn-pill-outline" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto;">Run History</button>' +
-            '<button class="btn-pill-outline" onclick="renameSuitePrompt(\'' + s.id + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto;">Rename</button>' +
-            '<button class="btn-pill-outline" onclick="deleteSuitePrompt(\'' + s.id + '\', event)" style="padding:2px 6px; font-size:9.5px; min-height:unset; height:auto; color:var(--coral); border-color:var(--coral);">Delete</button>' +
+            '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
+            '<button class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">Run</span></button>' +
+            '<button class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">Run History</button>' +
+            '<button class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">Rename</button>' +
+            '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteSuitePrompt(\'' + s.id + '\', event)">Delete</button>' +
             '</span>';
 
           html += '<div class="suite-row" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)" ' +
@@ -3096,7 +3096,7 @@ function renderFolderTree() {
             (isSActive ? 'background: var(--accent-soft, rgba(37,99,168,.12));' : 'background: rgba(0,0,0,0.015);') + '">' +
             sCaret +
             '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13px; font-weight:500; color: var(--ink);">' + escapeHtml(s.name) + '</span>' +
-            '<span style="font-size:10.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 6px; border-radius:12px; flex-shrink:0;">' + sCount + '</span>' +
+            '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:12px; flex-shrink:0;">' + sCount + '</span>' +
             sActions +
             '</div>';
 
@@ -3185,9 +3185,9 @@ function scenarioRowHtml(h, indentLevel, reorder) {
     const upDisabled = reorder.index === 0 ? 'disabled' : '';
     const downDisabled = reorder.index === reorder.total - 1 ? 'disabled' : '';
     reorderCtrl =
-      '<span class="drag-handle" title="Seret untuk mengurutkan" style="cursor:grab; color:var(--slate); font-size:12px;">⠿</span>' +
-      '<button class="btn-pill-outline" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="Naik" style="padding:1px 6px; font-size:10px; min-height:unset; height:auto;">↑</button>' +
-      '<button class="btn-pill-outline" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="Turun" style="padding:1px 6px; font-size:10px; min-height:unset; height:auto;">↓</button>';
+      '<span class="drag-handle" title="Seret untuk mengurutkan" style="cursor:grab; color:var(--slate); font-size:13px; padding:4px 2px;">⠿</span>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="Naik">↑</button>' +
+      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="Turun">↓</button>';
     dragAttrs = ' draggable="true"' +
       ' ondragstart="handleScenarioDragStart(event, \'' + reorder.suiteId + '\', ' + reorder.index + ')"' +
       ' ondragover="event.preventDefault()"' +
@@ -3197,10 +3197,10 @@ function scenarioRowHtml(h, indentLevel, reorder) {
   return '<div' + dragAttrs + ' class="scenario-tree-row" style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px ' + padLeft + '; border-bottom:1px solid var(--hairline); background: var(--surface-2);">' +
     reorderCtrl +
     '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; color: var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
-    '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-shrink:0;">' +
-    '<span style="font-size:10px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
-    '<select aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)" style="font-size:11px; padding:2px 6px; max-width:140px;">' + moveOptions + '</select>' +
-    '<button class="btn-pill-outline" onclick="viewHistory(\'' + h.id + '\')" style="padding:2px 8px; font-size:10px; min-height:unset; height:auto;">View</button>' +
+    '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
+    '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
+    '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)">' + moveOptions + '</select>' +
+    '<button class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">View</button>' +
     '</span>' +
     '</div>';
 }
@@ -4091,15 +4091,15 @@ function renderHistoryTable() {
     const tr = document.createElement('tr');
     const isChecked = selectedHistoryIds.has(h.id) ? ' checked' : '';
     tr.innerHTML = `
-          <td style="text-align: center; vertical-align: middle;"><input type="checkbox" class="history-row-check" data-id="${h.id}" onclick="toggleHistoryRow('${h.id}', this.checked)"${isChecked} style="cursor: pointer;" /></td>
-          <td style="vertical-align: middle;"><span style="font-size: 11px; font-family: var(--font-mono); color: var(--slate);">${new Date(h.timestamp).toLocaleString()}</span></td>
-          <td style="vertical-align: middle;">
+          <td data-label="Select" style="text-align: center; vertical-align: middle;"><input type="checkbox" class="history-row-check" data-id="${h.id}" onclick="toggleHistoryRow('${h.id}', this.checked)"${isChecked} style="cursor: pointer;" /></td>
+          <td data-label="Date & Time" style="vertical-align: middle;"><span style="font-size: 11px; font-family: var(--font-mono); color: var(--slate);">${new Date(h.timestamp).toLocaleString()}</span></td>
+          <td data-label="Scenario Name" style="vertical-align: middle;">
             <div style="font-weight: 500;">${escapeHtml(h.testSuite || 'Untitled Scenario')}</div>
             ${locationTag}
           </td>
-          <td style="vertical-align: middle;"><span style="font-family: var(--font-mono); font-size: 11px; word-break: break-all;">${escapeHtml(h.targetUrl || '-')}</span></td>
-          <td style="text-align: center; vertical-align: middle;"><span class="${badgeClass}">${h.status}</span></td>
-          <td style="text-align: center; vertical-align: middle;">
+          <td data-label="Target URL" style="vertical-align: middle;"><span style="font-family: var(--font-mono); font-size: 11px; word-break: break-all;">${escapeHtml(h.targetUrl || '-')}</span></td>
+          <td data-label="Status" style="text-align: center; vertical-align: middle;"><span class="${badgeClass}">${h.status}</span></td>
+          <td data-label="Action" style="text-align: center; vertical-align: middle;">
             <div style="display: flex; gap: 8px; justify-content: center; align-items: center;">
               <button class="btn-pill-outline" onclick="viewHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">View</button>
               <button class="btn-pill-outline" onclick="deleteHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete</button>
@@ -4336,10 +4336,10 @@ async function viewHistory(id) {
           ? `<span style="font-weight: 600; color: ${isPassScore ? 'var(--deep-green)' : 'var(--coral)'};">${s.matchScore}</span>`
           : `<span style="font-weight: 600; color: var(--slate);">N/A</span>`;
         tr.innerHTML = `
-              <td><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
-              <td><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
-              <td><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
-              <td>${scoreCell}</td>
+              <td data-label="Step"><span style="font-family: var(--font-mono); font-weight: 500;">Step ${s.step}</span></td>
+              <td data-label="Action"><span style="font-family: var(--font-mono); color: var(--action-blue);">${s.action}</span></td>
+              <td data-label="Matched Selector"><span style="font-family: var(--font-mono);">${s.selectorType}('${s.selectorValue}')</span></td>
+              <td data-label="Score">${scoreCell}</td>
             `;
         stepsBody.appendChild(tr);
       });
@@ -4626,8 +4626,8 @@ async function loadUserApiKeys() {
           `;
 
       tr.innerHTML = `
-            <td><strong>${escapeHtml(k.name)}</strong></td>
-            <td>
+            <td data-label="Key Name"><strong>${escapeHtml(k.name)}</strong></td>
+            <td data-label="API Key Token">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <code style="font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hairline);">${escapeHtml(displayKey)}</code>
                 <button type="button" class="btn-icon" onclick="copyTableKey('${escapeHtml(rawKey)}')" title="Copy API Key" aria-label="Copy API Key">
@@ -4638,11 +4638,11 @@ async function loadUserApiKeys() {
                 </button>
               </div>
             </td>
-            <td>${usageHtml}</td>
-            <td><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
-            <td><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
-            <td>${statusBadge}</td>
-            <td>${actionBtn}</td>
+            <td data-label="Usage (Monthly)">${usageHtml}</td>
+            <td data-label="Created"><span style="font-size: 12px;">${new Date(k.createdAt).toLocaleDateString()}</span></td>
+            <td data-label="Last Used"><span style="font-size: 12px; color: var(--body-muted);">${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : 'Never'}</span></td>
+            <td data-label="Status">${statusBadge}</td>
+            <td data-label="Action">${actionBtn}</td>
           `;
       tbody.appendChild(tr);
     });
