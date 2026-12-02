@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tester Lab — Portfolio Produk</title>
+<title>Tester Lab - Portfolio Produk</title>
 <meta name="description" content="Tester Lab: alat pembuat test otomatis berbasis aturan (non-LLM). Rekam atau susun langkah sekali, hasilkan skrip untuk Playwright, Cypress, Selenium, Robot Framework, dan Katalon.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
   :root{
@@ -20,6 +20,7 @@
     --line:#e6e9ef; --line-soft:#eef1f6;
     --surface:#ffffff; --surface-1:#f7f9fc; --surface-2:#eef4fe;
     --radius:14px; --maxw:1080px;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
     --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
   }
   @media (prefers-color-scheme: dark){
@@ -51,41 +52,61 @@
   a{color:inherit; text-decoration:none;}
   h1,h2,h3{letter-spacing:-.02em; line-height:1.15; margin:0;}
   p{margin:0;}
+  :focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *, *::before, *::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+  }
 
   /* NAV */
-  .nav{position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--surface) 88%, transparent);
+  .nav{position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--surface) 90%, transparent);
     backdrop-filter:blur(10px); border-bottom:1px solid var(--line-soft);}
-  .nav .wrap{display:flex; align-items:center; gap:16px; height:62px;}
-  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:16px;}
+  .nav .wrap{display:flex; align-items:center; gap:14px; min-height:64px; padding-top:8px; padding-bottom:8px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:16px; min-height:44px; flex:0 0 auto;}
   .brand .logo{width:32px; height:32px; border-radius:8px; border:1px solid var(--line); background:#fff; object-fit:contain; display:block;}
-  .nav-links{margin-left:auto; display:flex; gap:26px; align-items:center;}
-  .nav-links a:not(.nav-cta){font-size:14px; color:var(--ink-soft); font-weight:500;}
+  .nav-links{margin-left:auto; display:flex; gap:16px; align-items:center; flex-wrap:wrap;}
+  .nav-links a:not(.nav-cta){font-size:14px; color:var(--ink-soft); font-weight:500; padding:6px 4px;}
   .nav-links a:not(.nav-cta):hover{color:var(--blue);}
-  .nav-links .nav-cta{display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--blue); color:#fff; padding:9px 16px; border-radius:10px; font-size:14px; font-weight:600;}
+  .lang-switch{display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--surface-1);}
+  .lang-btn{background:transparent; border:none; color:var(--ink-soft); font-family:var(--mono); font-size:11.5px; font-weight:600; padding:0 10px; min-height:38px; cursor:pointer;}
+  .lang-btn.active{background:var(--blue); color:#fff;}
+  .nav-links .nav-cta{display:inline-flex; align-items:center; justify-content:center; min-height:44px; background:var(--blue); color:#fff; padding:9px 16px; border-radius:10px; font-size:14px; font-weight:600; white-space:nowrap;}
   .nav-links .nav-cta:hover{background:var(--blue-deep); color:#fff;}
-  @media(max-width:720px){ .nav-links a:not(.nav-cta){display:none;} }
+  @media(max-width:860px){ .nav-links a:not(.nav-cta){display:none;} }
+  @media(max-width:640px){
+    .nav .wrap{gap:8px; padding:8px 16px;}
+    .nav-links{gap:8px;}
+    .lang-btn{min-height:44px; padding:0 9px;}
+    .theme-toggle{width:44px; height:44px;}
+    .nav-links .nav-cta{padding:8px 12px; font-size:13px;}
+  }
 
   /* HERO */
-  .hero{text-align:center; padding:clamp(48px,7vw,90px) 0 clamp(36px,5vw,60px);}
+  .hero{text-align:center; padding:clamp(44px,7vw,86px) 0 clamp(34px,5vw,56px);}
   .kicker{display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600;
     color:var(--blue-ink); background:var(--surface-2); border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);
     padding:6px 14px; border-radius:999px; margin-bottom:22px;}
   .kicker .dot{width:7px; height:7px; border-radius:50%; background:var(--mint); box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 22%,transparent);}
-  .hero h1{font-size:clamp(32px,6vw,58px); font-weight:800; max-width:17ch; margin:0 auto 20px; text-wrap:balance;}
+  .hero h1{font-size:clamp(32px,6vw,56px); font-weight:800; max-width:17ch; margin:0 auto 20px; text-wrap:balance;}
   .hero h1 .hl{color:var(--blue);}
-  .hero .lead{font-size:clamp(16px,2.2vw,20px); color:var(--ink-soft); max-width:60ch; margin:0 auto 30px; text-wrap:balance;}
+  .hero .lead{font-size:clamp(16px,2.2vw,19.5px); color:var(--ink-soft); max-width:60ch; margin:0 auto 30px; text-wrap:balance;}
   .actions{display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
-  .btn{padding:13px 24px; border-radius:11px; font-weight:600; font-size:15px; border:1px solid transparent; cursor:pointer;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:12px 24px; border-radius:11px; font-weight:600; font-size:15px; border:1px solid transparent; cursor:pointer;}
   .btn-primary{background:var(--blue); color:#fff;}
   .btn-primary:hover{background:var(--blue-deep);}
   .btn-ghost{background:transparent; color:var(--ink); border-color:var(--line);}
   .btn-ghost:hover{border-color:var(--blue); color:var(--blue);}
 
   /* generic section */
-  section{padding:clamp(44px,6vw,80px) 0;}
+  section{padding:clamp(44px,6vw,78px) 0; scroll-margin-top:70px;}
   .eyebrow{text-align:center; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); margin-bottom:12px;}
   .sec-title{text-align:center; font-size:clamp(24px,3.6vw,36px); font-weight:800; max-width:20ch; margin:0 auto 14px; text-wrap:balance;}
-  .sec-sub{text-align:center; color:var(--ink-soft); max-width:58ch; margin:0 auto 46px; font-size:clamp(15px,1.8vw,17px);}
+  .sec-sub{text-align:center; color:var(--ink-soft); max-width:58ch; margin:0 auto 44px; font-size:clamp(15px,1.8vw,17px);}
 
   /* PROBLEM/SOLUTION two-up */
   .twoup{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
@@ -97,9 +118,11 @@
   .panel ul{margin:0; padding:0; list-style:none; display:grid; gap:11px;}
   .panel li{display:flex; gap:10px; align-items:flex-start; font-size:15px; color:var(--ink-soft);}
   .panel li .mk{flex:none; width:20px; height:20px; border-radius:6px; display:grid; place-items:center; font-size:12px; font-weight:700; margin-top:2px;}
+  .panel li .mk svg{width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round;}
   .before .mk{background:#fbe6e4; color:#b5392f;}
   .after .mk{background:color-mix(in srgb,var(--mint) 18%,transparent); color:var(--mint);}
   @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .before .mk{background:#3a1f1d;} }
+  :root[data-theme="dark"] .before .mk{background:#3a1f1d;}
 
   /* STEPS */
   .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
@@ -120,15 +143,16 @@
   .feat p{font-size:14px; color:var(--ink-soft);}
 
   /* FRAMEWORK showcase */
-  .fw-wrap{background:var(--surface-1); border:1px solid var(--line); border-radius:18px; padding:clamp(24px,4vw,40px); display:grid; grid-template-columns:1fr 1fr; gap:34px; align-items:center;}
-  @media(max-width:820px){ .fw-wrap{grid-template-columns:1fr;} }
+  .fw-wrap{background:var(--surface-1); border:1px solid var(--line); border-radius:18px; padding:clamp(22px,4vw,40px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; align-items:center;}
+  @media(max-width:820px){ .fw-wrap{grid-template-columns:minmax(0,1fr);} }
   .fw-left h3{font-size:clamp(20px,2.6vw,26px); font-weight:800; margin-bottom:12px;}
   .fw-left p{color:var(--ink-soft); font-size:15.5px; margin-bottom:20px;}
   .chips{display:flex; flex-wrap:wrap; gap:9px;}
-  .chip{font-size:13.5px; font-weight:600; padding:8px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--line); color:var(--ink);}
+  .chip{font-size:13.5px; font-weight:600; padding:8px 14px; min-height:40px; border-radius:10px; background:var(--surface); border:1px solid var(--line); color:var(--ink); cursor:pointer;}
+  @media(max-width:640px){ .chip{min-height:44px;} }
   .chip.on{background:var(--blue); color:#fff; border-color:var(--blue);}
-  .code{background:#0d1526; border-radius:12px; padding:18px 18px; overflow:auto; border:1px solid #1d2a44;}
-  .code pre{margin:0; font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.7; color:#c7d3ea;}
+  .code{background:#0d1526; border-radius:12px; padding:18px; overflow-x:auto; border:1px solid #1d2a44; min-width:0; max-width:100%;}
+  .code pre{margin:0; font-family:var(--mono); font-size:12.5px; line-height:1.7; color:#c7d3ea; white-space:pre;}
   .code .kw{color:#7fb0ff;} .code .st{color:#7ee2b8;} .code .cm{color:#5f6b85;} .code .fn{color:#e3c07b;}
   .code-head{display:flex; gap:7px; margin-bottom:14px;}
   .code-head i{width:11px; height:11px; border-radius:50%; display:block;}
@@ -160,40 +184,44 @@
   footer .wrap{display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;}
   footer .muted{color:var(--ink-faint); font-size:13.5px;}
 
-  .theme-toggle{background:transparent; border:1px solid var(--line); border-radius:9px; width:36px; height:36px; cursor:pointer; display:grid; place-items:center; color:var(--ink-soft);}
+  .theme-toggle{background:transparent; border:1px solid var(--line); border-radius:9px; width:40px; height:40px; cursor:pointer; display:grid; place-items:center; color:var(--ink-soft);}
   .theme-toggle:hover{border-color:var(--blue); color:var(--blue);}
   .theme-toggle svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
 </style>
 </head>
 <body>
 
-<nav class="nav">
+<nav class="nav" aria-label="Navigasi utama">
   <div class="wrap">
     <a class="brand" href="#top">
       <img class="logo" src="/favicon.svg" alt="Tester Lab">
       <span>Tester Lab</span>
     </a>
     <div class="nav-links">
-      <a href="#masalah">Masalah</a>
-      <a href="#cara-kerja">Cara kerja</a>
-      <a href="#framework">Multi-framework</a>
-      <a href="#fitur">Fitur</a>
-      <button class="theme-toggle" id="themeToggle" aria-label="Ganti tema terang/gelap">
+      <a href="#masalah" data-i18n="nav_problem">Masalah</a>
+      <a href="#cara-kerja" data-i18n="nav_how">Cara kerja</a>
+      <a href="#framework" data-i18n="nav_fw">Multi-framework</a>
+      <a href="#fitur" data-i18n="nav_features">Fitur</a>
+      <div class="lang-switch" role="group" aria-label="Bahasa / Language">
+        <button type="button" class="lang-btn active" id="langBtnId" onclick="setPortfolioLang('id')" aria-pressed="true">ID</button>
+        <button type="button" class="lang-btn" id="langBtnEn" onclick="setPortfolioLang('en')" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti tema terang/gelap">
         <svg viewBox="0 0 24 24" id="themeIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
       </button>
-      <a class="nav-cta" href="#cta">Coba Tester Lab</a>
+      <a class="nav-cta" href="#cta" data-i18n="nav_cta">Coba Tester Lab</a>
     </div>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>Non-LLM &middot; Deterministik &middot; Multi-framework</span>
-    <h1>Buat <span class="hl">test otomatis</span> tanpa menulis kode</h1>
-    <p class="lead">Tester Lab mengubah langkah-langkah uji yang Anda rekam atau susun menjadi skrip test siap jalan — untuk lima framework sekaligus. Tanpa AI, tanpa tebakan: hasilnya selalu sama setiap kali dijalankan.</p>
+    <span class="kicker" data-i18n-html="hero_kicker"><span class="dot"></span>Non-LLM &middot; Deterministik &middot; Multi-framework</span>
+    <h1 data-i18n-html="hero_title">Buat <span class="hl">test otomatis</span> tanpa menulis kode</h1>
+    <p class="lead" data-i18n="hero_lead">Tester Lab mengubah langkah uji yang Anda rekam atau susun menjadi skrip siap jalan untuk lima framework sekaligus. Tanpa AI dan tanpa tebakan, sehingga hasilnya konsisten setiap kali dijalankan.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="#cta">Mulai sekarang</a>
-      <a class="btn btn-ghost" href="#cara-kerja">Lihat cara kerjanya</a>
+      <a class="btn btn-primary" href="#cta" data-i18n="hero_btn_start">Mulai sekarang</a>
+      <a class="btn btn-ghost" href="#cara-kerja" data-i18n="hero_btn_how">Lihat cara kerjanya</a>
     </div>
   </div>
 </header>
@@ -203,26 +231,26 @@
   <!-- MASALAH / SOLUSI -->
   <section id="masalah">
     <div class="wrap">
-      <div class="eyebrow">Kenapa Tester Lab</div>
-      <h2 class="sec-title">Menguji aplikasi tak harus rumit</h2>
-      <p class="sec-sub">Membuat test otomatis biasanya butuh programmer dan berjam-jam menulis kode. Tester Lab memangkas itu — bahkan untuk Anda yang bukan orang teknis.</p>
+      <div class="eyebrow" data-i18n="prob_eye">Kenapa Tester Lab</div>
+      <h2 class="sec-title" data-i18n="prob_title">Menguji aplikasi tak harus rumit</h2>
+      <p class="sec-sub" data-i18n="prob_sub">Membuat test otomatis biasanya menuntut keahlian koding dan waktu berminggu-minggu. Tester Lab memangkas alur itu bagi tim teknis maupun non-teknis.</p>
       <div class="twoup">
         <div class="panel before">
-          <h3>Cara lama</h3>
+          <h3 data-i18n="prob_old_t">Cara lama</h3>
           <ul>
-            <li><span class="mk">✕</span>Harus bisa koding untuk menulis setiap skenario test.</li>
-            <li><span class="mk">✕</span>Satu test hanya untuk satu framework; ganti alat berarti tulis ulang.</li>
-            <li><span class="mk">✕</span>Alat berbasis AI bisa memberi hasil berbeda tiap kali, dan butuh biaya token.</li>
-            <li><span class="mk">✕</span>Sulit menelusuri test mana membuktikan kebutuhan yang mana.</li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span><span data-i18n="prob_old_1">Harus bisa koding untuk menulis setiap skenario test.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span><span data-i18n="prob_old_2">Satu test hanya untuk satu framework; ganti alat berarti tulis ulang.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span><span data-i18n="prob_old_3">Alat berbasis AI memberi hasil berbeda tiap kali, serta butuh biaya token.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span><span data-i18n="prob_old_4">Sulit menelusuri test mana membuktikan kebutuhan yang mana.</span></li>
           </ul>
         </div>
         <div class="panel after">
-          <h3>Dengan Tester Lab</h3>
+          <h3 data-i18n="prob_new_t">Dengan Tester Lab</h3>
           <ul>
-            <li><span class="mk">✓</span>Rekam klik &amp; ketikan Anda, atau susun langkah lewat form — tanpa kode.</li>
-            <li><span class="mk">✓</span>Satu skenario menghasilkan skrip untuk 5 framework sekaligus.</li>
-            <li><span class="mk">✓</span>Berbasis aturan (non-LLM): hasil deterministik, konsisten, tanpa biaya token.</li>
-            <li><span class="mk">✓</span>Terorganisir rapi: Project → Suite → User Story → Acceptance Criteria.</li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span data-i18n="prob_new_1">Rekam klik dan ketikan Anda, atau susun langkah lewat form tanpa kode.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span data-i18n="prob_new_2">Satu skenario menghasilkan skrip untuk 5 framework sekaligus.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span data-i18n="prob_new_3">Berbasis aturan (non-LLM): hasil deterministik, konsisten, tanpa biaya token.</span></li>
+            <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span data-i18n="prob_new_4">Terorganisir rapi: Project ke Suite, User Story, hingga Acceptance Criteria.</span></li>
           </ul>
         </div>
       </div>
@@ -232,24 +260,24 @@
   <!-- CARA KERJA -->
   <section id="cara-kerja" style="background:var(--surface-1);">
     <div class="wrap">
-      <div class="eyebrow">Cara kerja</div>
-      <h2 class="sec-title">Tiga langkah, dari interaksi ke skrip</h2>
-      <p class="sec-sub">Tidak ada jargon yang perlu dipelajari. Anda cukup menunjukkan apa yang ingin diuji.</p>
+      <div class="eyebrow" data-i18n="how_eye">Cara kerja</div>
+      <h2 class="sec-title" data-i18n="how_title">Tiga langkah, dari interaksi ke skrip</h2>
+      <p class="sec-sub" data-i18n="how_sub">Tidak ada jargon teknis yang wajib dihafalkan. Anda cukup menunjukkan alur yang ingin diuji.</p>
       <div class="steps">
         <div class="step">
           <div class="num">1</div>
-          <h3>Rekam atau susun</h3>
-          <p>Buka situs target lewat perekam bawaan lalu klik dan ketik seperti pengguna biasa — atau susun langkah satu per satu lewat form. Setiap aksi tertangkap otomatis.</p>
+          <h3 data-i18n="step1_t">Rekam atau susun</h3>
+          <p data-i18n="step1_d">Buka situs target lewat perekam bawaan lalu klik dan ketik seperti pengguna biasa, atau susun langkah satu per satu lewat form. Setiap aksi tertangkap otomatis.</p>
         </div>
         <div class="step">
           <div class="num">2</div>
-          <h3>Tester Lab mencocokkan</h3>
-          <p>Mesin aturan 6-tingkat mengenali setiap elemen (ID, label, peran, teks, placeholder, kemiripan) tanpa AI — sehingga pilihannya bisa dijelaskan dan selalu sama.</p>
+          <h3 data-i18n="step2_t">Tester Lab mencocokkan</h3>
+          <p data-i18n="step2_d">Mesin aturan 6-tingkat mengenali setiap elemen (ID, label, peran, teks, placeholder, kemiripan) tanpa AI, sehingga pilihannya bisa dijelaskan dan selalu sama.</p>
         </div>
         <div class="step">
           <div class="num">3</div>
-          <h3>Dapatkan skrip &amp; jalankan</h3>
-          <p>Unduh skrip untuk framework pilihan Anda, atau jalankan langsung di Tester Lab dan tonton rekaman video beserta bukti tiap langkahnya.</p>
+          <h3 data-i18n="step3_t">Dapatkan skrip &amp; jalankan</h3>
+          <p data-i18n="step3_d">Unduh skrip untuk framework pilihan Anda, atau jalankan langsung di Tester Lab dan tonton rekaman video beserta bukti tiap langkahnya.</p>
         </div>
       </div>
     </div>
@@ -258,19 +286,19 @@
   <!-- MULTI-FRAMEWORK -->
   <section id="framework">
     <div class="wrap">
-      <div class="eyebrow">Multi-framework</div>
-      <h2 class="sec-title">Satu skenario, lima framework</h2>
-      <p class="sec-sub">Tim berbeda memakai alat berbeda. Tester Lab menghasilkan semuanya dari skenario yang sama — pilih saja, dan kodenya menyesuaikan.</p>
+      <div class="eyebrow" data-i18n="fw_eye">Multi-framework</div>
+      <h2 class="sec-title" data-i18n="fw_title">Satu skenario, lima framework</h2>
+      <p class="sec-sub" data-i18n="fw_sub">Tim berbeda memakai alat berbeda. Tester Lab menghasilkan semuanya dari skenario yang sama, sehingga kode langsung menyesuaikan.</p>
       <div class="fw-wrap">
         <div class="fw-left">
-          <h3>Pilih target, kode ikut berubah</h3>
-          <p>Klik framework untuk melihat skrip yang dihasilkan dari langkah yang persis sama. Tak ada yang perlu ditulis ulang saat tim berpindah alat.</p>
-          <div class="chips" id="fwChips">
-            <button class="chip on" data-fw="playwright">Playwright</button>
-            <button class="chip" data-fw="cypress">Cypress</button>
-            <button class="chip" data-fw="selenium">Selenium (Python)</button>
-            <button class="chip" data-fw="robot">Robot Framework</button>
-            <button class="chip" data-fw="katalon">Katalon</button>
+          <h3 data-i18n="fw_left_t">Pilih target, kode ikut berubah</h3>
+          <p data-i18n="fw_left_d">Klik framework untuk melihat skrip yang dihasilkan dari langkah yang persis sama. Tak ada yang perlu ditulis ulang saat tim berpindah alat.</p>
+          <div class="chips" id="fwChips" role="group" aria-label="Target Framework">
+            <button type="button" class="chip on" data-fw="playwright" aria-pressed="true">Playwright</button>
+            <button type="button" class="chip" data-fw="cypress" aria-pressed="false">Cypress</button>
+            <button type="button" class="chip" data-fw="selenium" aria-pressed="false">Selenium (Python)</button>
+            <button type="button" class="chip" data-fw="robot" aria-pressed="false">Robot Framework</button>
+            <button type="button" class="chip" data-fw="katalon" aria-pressed="false">Katalon</button>
           </div>
         </div>
         <div class="code" aria-live="polite">
@@ -285,10 +313,10 @@
   <section style="background:var(--surface-1);">
     <div class="wrap">
       <div class="stats">
-        <div class="stat"><div class="big">5</div><div class="lbl">Framework output</div></div>
-        <div class="stat"><div class="big">6</div><div class="lbl">Tingkat pencocokan elemen</div></div>
-        <div class="stat"><div class="big">0</div><div class="lbl">Biaya token AI</div></div>
-        <div class="stat"><div class="big">100%</div><div class="lbl">Hasil deterministik</div></div>
+        <div class="stat"><div class="big">5</div><div class="lbl" data-i18n="stat1">Framework output</div></div>
+        <div class="stat"><div class="big">6</div><div class="lbl" data-i18n="stat2">Tingkat pencocokan elemen</div></div>
+        <div class="stat"><div class="big">0</div><div class="lbl" data-i18n="stat3">Biaya token AI</div></div>
+        <div class="stat"><div class="big">100%</div><div class="lbl" data-i18n="stat4">Hasil deterministik</div></div>
       </div>
     </div>
   </section>
@@ -296,39 +324,39 @@
   <!-- FITUR -->
   <section id="fitur">
     <div class="wrap">
-      <div class="eyebrow">Fitur utama</div>
-      <h2 class="sec-title">Lengkap dari membuat sampai melaporkan</h2>
-      <p class="sec-sub">Semua yang dibutuhkan satu tim QA, dalam satu tempat.</p>
+      <div class="eyebrow" data-i18n="feat_eye">Fitur utama</div>
+      <h2 class="sec-title" data-i18n="feat_title">Lengkap dari membuat sampai melaporkan</h2>
+      <p class="sec-sub" data-i18n="feat_sub">Semua yang dibutuhkan satu tim QA, dalam satu tempat.</p>
       <div class="feats">
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div>
-          <h3>Mesin aturan non-LLM</h3>
-          <p>Pencocokan 6-tingkat yang deterministik — bisa dijelaskan dan diulang, bukan tebakan AI.</p>
+          <h3 data-i18n="f1_t">Mesin aturan non-LLM</h3>
+          <p data-i18n="f1_d">Pencocokan 6-tingkat yang deterministik: bisa dijelaskan dan diulang, bukan tebakan AI.</p>
         </div>
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
-          <h3>Transpiler multi-framework</h3>
-          <p>Playwright, Cypress, Selenium, Robot Framework, dan Katalon dari satu skenario.</p>
+          <h3 data-i18n="f2_t">Transpiler multi-framework</h3>
+          <p data-i18n="f2_d">Playwright, Cypress, Selenium, Robot Framework, dan Katalon dari satu skenario.</p>
         </div>
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 12a9 9 0 0118 0 9 9 0 01-18 0z"/></svg></div>
-          <h3>Perekam interaksi</h3>
-          <p>Rekam klik dan ketikan di situs target lewat proxy ber-pengaman, langsung jadi langkah.</p>
+          <h3 data-i18n="f3_t">Perekam interaksi</h3>
+          <p data-i18n="f3_d">Rekam klik dan ketikan di situs target lewat proxy aman, langsung menjadi daftar langkah.</p>
         </div>
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 7l3-3h12l3 3"/></svg></div>
-          <h3>Project → Suite → US/AC</h3>
-          <p>Kerja terorganisir dan tertelusur, dari proyek klien sampai kriteria penerimaan.</p>
+          <h3 data-i18n="f4_t">Project, Suite &amp; US/AC</h3>
+          <p data-i18n="f4_d">Kerja terorganisir dan tertelusur, dari proyek klien sampai kriteria penerimaan.</p>
         </div>
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z"/></svg></div>
-          <h3>Jalankan &amp; bukti otomatis</h3>
-          <p>Jalankan di server, tonton rekaman video, dan simpan screenshot bukti tiap langkah.</p>
+          <h3 data-i18n="f5_t">Jalankan &amp; bukti otomatis</h3>
+          <p data-i18n="f5_d">Jalankan di server, tonton rekaman video, dan simpan screenshot bukti tiap langkah.</p>
         </div>
         <div class="feat">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div>
-          <h3>Aman untuk tim</h3>
-          <p>Pelindung SSRF, enkripsi kredensial, peran Admin/User, dan API key yang bisa dicabut.</p>
+          <h3 data-i18n="f6_t">Aman untuk tim</h3>
+          <p data-i18n="f6_d">Pelindung SSRF, enkripsi kredensial, peran Admin/User, dan API key yang bisa dicabut.</p>
         </div>
       </div>
     </div>
@@ -337,13 +365,13 @@
   <!-- AUDIENCE -->
   <section id="untuk-siapa" style="background:var(--surface-1);">
     <div class="wrap">
-      <div class="eyebrow">Untuk siapa</div>
-      <h2 class="sec-title">Dibuat agar semua orang bisa menguji</h2>
-      <p class="sec-sub">Dari yang belum pernah menyentuh kode sampai tim rekayasa yang menuntut keandalan.</p>
+      <div class="eyebrow" data-i18n="aud_eye">Untuk siapa</div>
+      <h2 class="sec-title" data-i18n="aud_title">Dibuat agar semua orang bisa menguji</h2>
+      <p class="sec-sub" data-i18n="aud_sub">Dari yang belum pernah menyentuh kode sampai tim rekayasa yang menuntut keandalan.</p>
       <div class="aud">
-        <div class="card"><h3>Orang non-teknis</h3><p>Manajer produk, analis bisnis, atau pemilik usaha bisa membuat test sendiri hanya dengan merekam alur di aplikasinya.</p></div>
-        <div class="card"><h3>Tim QA</h3><p>Hasilkan test lintas framework, kelola skenario per suite, dan kirim laporan beserta bukti ke klien dalam satu klik.</p></div>
-        <div class="card"><h3>Developer</h3><p>Dapatkan kode bersih, deterministik, dan terintegrasi lewat API key — tanpa ketergantungan pada layanan AI eksternal.</p></div>
+        <div class="card"><h3 data-i18n="aud1_t">Orang non-teknis</h3><p data-i18n="aud1_d">Manajer produk, analis bisnis, atau pemilik usaha bisa membuat test sendiri hanya dengan merekam alur di aplikasinya.</p></div>
+        <div class="card"><h3 data-i18n="aud2_t">Tim QA</h3><p data-i18n="aud2_d">Hasilkan test lintas framework, kelola skenario per suite, dan kirim laporan beserta bukti ke klien dalam satu klik.</p></div>
+        <div class="card"><h3 data-i18n="aud3_t">Developer</h3><p data-i18n="aud3_d">Dapatkan kode bersih, deterministik, dan terintegrasi lewat API key tanpa ketergantungan pada layanan AI eksternal.</p></div>
       </div>
     </div>
   </section>
@@ -352,11 +380,11 @@
   <section id="cta">
     <div class="wrap">
       <div class="cta">
-        <h2>Siap menguji tanpa menulis kode?</h2>
-        <p>Rekam alur Anda sekali, dapatkan test untuk setiap framework. Hasil yang konsisten, tanpa biaya token AI.</p>
+        <h2 data-i18n="cta_title">Siap menguji tanpa menulis kode?</h2>
+        <p data-i18n="cta_sub">Rekam alur Anda sekali, dapatkan test untuk setiap framework. Hasil yang konsisten, tanpa biaya token AI.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="/app">Buka aplikasi</a>
-          <a class="btn btn-ghost" href="/">Pelajari lebih lanjut</a>
+          <a class="btn btn-primary" href="/app" data-i18n="cta_open">Buka aplikasi</a>
+          <a class="btn btn-ghost" href="/" data-i18n="cta_home">Halaman utama</a>
         </div>
       </div>
     </div>
@@ -372,16 +400,195 @@
 </footer>
 
 <script>
-  // Theme toggle (per-viewer convenience; falls back silently)
+  var PORTFOLIO_COPY = {
+    id: {
+      page_title: 'Tester Lab - Portfolio Produk',
+      nav_problem: 'Masalah',
+      nav_how: 'Cara kerja',
+      nav_fw: 'Multi-framework',
+      nav_features: 'Fitur',
+      nav_cta: 'Coba Tester Lab',
+      hero_kicker: '<span class="dot"></span>Non-LLM &middot; Deterministik &middot; Multi-framework',
+      hero_title: 'Buat <span class="hl">test otomatis</span> tanpa menulis kode',
+      hero_lead: 'Tester Lab mengubah langkah uji yang Anda rekam atau susun menjadi skrip siap jalan untuk lima framework sekaligus. Tanpa AI dan tanpa tebakan, sehingga hasilnya konsisten setiap kali dijalankan.',
+      hero_btn_start: 'Mulai sekarang',
+      hero_btn_how: 'Lihat cara kerjanya',
+      prob_eye: 'Kenapa Tester Lab',
+      prob_title: 'Menguji aplikasi tak harus rumit',
+      prob_sub: 'Membuat test otomatis biasanya menuntut keahlian koding dan waktu berminggu-minggu. Tester Lab memangkas alur itu bagi tim teknis maupun non-teknis.',
+      prob_old_t: 'Cara lama',
+      prob_old_1: 'Harus bisa koding untuk menulis setiap skenario test.',
+      prob_old_2: 'Satu test hanya untuk satu framework; ganti alat berarti tulis ulang.',
+      prob_old_3: 'Alat berbasis AI memberi hasil berbeda tiap kali, serta butuh biaya token.',
+      prob_old_4: 'Sulit menelusuri test mana membuktikan kebutuhan yang mana.',
+      prob_new_t: 'Dengan Tester Lab',
+      prob_new_1: 'Rekam klik dan ketikan Anda, atau susun langkah lewat form tanpa kode.',
+      prob_new_2: 'Satu skenario menghasilkan skrip untuk 5 framework sekaligus.',
+      prob_new_3: 'Berbasis aturan (non-LLM): hasil deterministik, konsisten, tanpa biaya token.',
+      prob_new_4: 'Terorganisir rapi: Project ke Suite, User Story, hingga Acceptance Criteria.',
+      how_eye: 'Cara kerja',
+      how_title: 'Tiga langkah, dari interaksi ke skrip',
+      how_sub: 'Tidak ada jargon teknis yang wajib dihafalkan. Anda cukup menunjukkan alur yang ingin diuji.',
+      step1_t: 'Rekam atau susun',
+      step1_d: 'Buka situs target lewat perekam bawaan lalu klik dan ketik seperti pengguna biasa, atau susun langkah satu per satu lewat form. Setiap aksi tertangkap otomatis.',
+      step2_t: 'Tester Lab mencocokkan',
+      step2_d: 'Mesin aturan 6-tingkat mengenali setiap elemen (ID, label, peran, teks, placeholder, kemiripan) tanpa AI, sehingga pilihannya bisa dijelaskan dan selalu sama.',
+      step3_t: 'Dapatkan skrip & jalankan',
+      step3_d: 'Unduh skrip untuk framework pilihan Anda, atau jalankan langsung di Tester Lab dan tonton rekaman video beserta bukti tiap langkahnya.',
+      fw_eye: 'Multi-framework',
+      fw_title: 'Satu skenario, lima framework',
+      fw_sub: 'Tim berbeda memakai alat berbeda. Tester Lab menghasilkan semuanya dari skenario yang sama, sehingga kode langsung menyesuaikan.',
+      fw_left_t: 'Pilih target, kode ikut berubah',
+      fw_left_d: 'Klik framework untuk melihat skrip yang dihasilkan dari langkah yang persis sama. Tak ada yang perlu ditulis ulang saat tim berpindah alat.',
+      stat1: 'Framework output',
+      stat2: 'Tingkat pencocokan elemen',
+      stat3: 'Biaya token AI',
+      stat4: 'Hasil deterministik',
+      feat_eye: 'Fitur utama',
+      feat_title: 'Lengkap dari membuat sampai melaporkan',
+      feat_sub: 'Semua yang dibutuhkan satu tim QA, dalam satu tempat.',
+      f1_t: 'Mesin aturan non-LLM',
+      f1_d: 'Pencocokan 6-tingkat yang deterministik: bisa dijelaskan dan diulang, bukan tebakan AI.',
+      f2_t: 'Transpiler multi-framework',
+      f2_d: 'Playwright, Cypress, Selenium, Robot Framework, dan Katalon dari satu skenario.',
+      f3_t: 'Perekam interaksi',
+      f3_d: 'Rekam klik dan ketikan di situs target lewat proxy aman, langsung menjadi daftar langkah.',
+      f4_t: 'Project, Suite & US/AC',
+      f4_d: 'Kerja terorganisir dan tertelusur, dari proyek klien sampai kriteria penerimaan.',
+      f5_t: 'Jalankan & bukti otomatis',
+      f5_d: 'Jalankan di server, tonton rekaman video, dan simpan screenshot bukti tiap langkah.',
+      f6_t: 'Aman untuk tim',
+      f6_d: 'Pelindung SSRF, enkripsi kredensial, peran Admin/User, dan API key yang bisa dicabut.',
+      aud_eye: 'Untuk siapa',
+      aud_title: 'Dibuat agar semua orang bisa menguji',
+      aud_sub: 'Dari yang belum pernah menyentuh kode sampai tim rekayasa yang menuntut keandalan.',
+      aud1_t: 'Orang non-teknis',
+      aud1_d: 'Manajer produk, analis bisnis, atau pemilik usaha bisa membuat test sendiri hanya dengan merekam alur di aplikasinya.',
+      aud2_t: 'Tim QA',
+      aud2_d: 'Hasilkan test lintas framework, kelola skenario per suite, dan kirim laporan beserta bukti ke klien dalam satu klik.',
+      aud3_t: 'Developer',
+      aud3_d: 'Dapatkan kode bersih, deterministik, dan terintegrasi lewat API key tanpa ketergantungan pada layanan AI eksternal.',
+      cta_title: 'Siap menguji tanpa menulis kode?',
+      cta_sub: 'Rekam alur Anda sekali, dapatkan test untuk setiap framework. Hasil yang konsisten, tanpa biaya token AI.',
+      cta_open: 'Buka aplikasi',
+      cta_home: 'Halaman utama'
+    },
+    en: {
+      page_title: 'Tester Lab - Product Portfolio',
+      nav_problem: 'Why Tester Lab',
+      nav_how: 'How it works',
+      nav_fw: 'Multi-framework',
+      nav_features: 'Features',
+      nav_cta: 'Try Tester Lab',
+      hero_kicker: '<span class="dot"></span>Non-LLM &middot; Deterministic &middot; Multi-framework',
+      hero_title: 'Build <span class="hl">automated tests</span> without writing code',
+      hero_lead: 'Tester Lab turns recorded actions or visual steps into runnable scripts across five standard test frameworks. No AI prompts and no guesswork, keeping every run consistent.',
+      hero_btn_start: 'Get started',
+      hero_btn_how: 'See how it works',
+      prob_eye: 'Why Tester Lab',
+      prob_title: 'Application testing does not need to stay slow',
+      prob_sub: 'Conventional test automation demands dedicated coding hours and framework lock-in. Tester Lab opens the workflow to both engineering and product teams.',
+      prob_old_t: 'Traditional workflow',
+      prob_old_1: 'Requires coding skills to author every automated test scenario.',
+      prob_old_2: 'Locks each script to a single framework; switching tools means rewriting everything.',
+      prob_old_3: 'AI-driven tools can produce varying selectors per run and add token bills.',
+      prob_old_4: 'Hard to trace which automated test verifies which business requirement.',
+      prob_new_t: 'With Tester Lab',
+      prob_new_1: 'Record real clicks and inputs or compose steps through forms with zero coding.',
+      prob_new_2: 'Compile one scenario into runnable scripts for 5 frameworks at once.',
+      prob_new_3: 'Rule-based matching (non-LLM): repeatable, auditable selectors with zero token fees.',
+      prob_new_4: 'Organized hierarchy from Project and Suite down to User Stories and Acceptance Criteria.',
+      how_eye: 'How it works',
+      how_title: 'Three steps from user flow to test script',
+      how_sub: 'No complex syntax to memorize. Show the flow once and let the rule engine resolve it.',
+      step1_t: 'Record or compose',
+      step1_d: 'Open the target app in the built-in recorder and interact like a real user, or assemble actions step by step in the Scenario Builder.',
+      step2_t: 'Tester Lab resolves selectors',
+      step2_d: 'Our 6-tier deterministic engine matches each target element (Test ID, label, ARIA role, text, placeholder, fuzzy match) without LLM inference.',
+      step3_t: 'Export scripts & run evidence',
+      step3_d: 'Download ready-to-run scripts for your chosen framework, or run directly inside Tester Lab with recorded video and per-step screenshots.',
+      fw_eye: 'Multi-framework',
+      fw_title: 'One scenario, five frameworks',
+      fw_sub: 'Different teams prefer different stacks. Pick a target tab to inspect the exported script generated from the exact same steps.',
+      fw_left_t: 'Pick a target, inspect live output',
+      fw_left_d: 'Switch frameworks anytime without rewriting scenarios when teams adopt Playwright, Cypress, Selenium, Robot, or Katalon.',
+      stat1: 'Output frameworks',
+      stat2: 'Element matching tiers',
+      stat3: 'AI token fees',
+      stat4: 'Deterministic output',
+      feat_eye: 'Key features',
+      feat_title: 'Complete flow from authoring to suite reports',
+      feat_sub: 'Everything a QA and delivery team needs inside one workspace.',
+      f1_t: 'Non-LLM rule engine',
+      f1_d: 'Deterministic 6-tier scoring: repeatable, explainable locator selection instead of AI guesses.',
+      f2_t: 'Multi-framework compiler',
+      f2_d: 'Generate Playwright, Cypress, Selenium, Robot Framework, and Katalon scripts from a single scenario.',
+      f3_t: 'Safe interaction recorder',
+      f3_d: 'Capture clicks and form fills over an SSRF-protected proxy straight into structured test steps.',
+      f4_t: 'Project, Suite & US/AC',
+      f4_d: 'Keep scenarios organized by project and suite for full requirement traceability.',
+      f5_t: 'Server runner & proof',
+      f5_d: 'Execute tests headless or headed on the server and archive video plus per-step screenshot evidence.',
+      f6_t: 'Built for team security',
+      f6_d: 'SSRF proxy guard, credential encryption, Admin/User RBAC roles, and revocable API keys.',
+      aud_eye: 'Who uses it',
+      aud_title: 'Designed for the whole delivery team',
+      aud_sub: 'From non-technical analysts to engineers enforcing CI quality gates.',
+      aud1_t: 'Business & Product',
+      aud1_d: 'Product managers and business analysts verify user flows quickly by recording paths directly against staging apps.',
+      aud2_t: 'QA Engineers',
+      aud2_d: 'Organize suites, run regression batches sequentially, and export clear HTML or PDF evidence reports for clients.',
+      aud3_t: 'Developers',
+      aud3_d: 'Integrate clean deterministic script generation via SHA-256 API keys without relying on external LLM providers.',
+      cta_title: 'Ready to automate tests without boilerplate?',
+      cta_sub: 'Capture the user journey once, compile for your target framework, and keep consistent results with zero token costs.',
+      cta_open: 'Open app',
+      cta_home: 'Back to home'
+    }
+  };
+
+  var currentPortfolioLang = 'id';
+  try {
+    var savedLang = localStorage.getItem('tester_lab_lang');
+    if (savedLang === 'en' || savedLang === 'id') currentPortfolioLang = savedLang;
+  } catch (e) {}
+
+  function setPortfolioLang(lang) {
+    currentPortfolioLang = (lang === 'en') ? 'en' : 'id';
+    try { localStorage.setItem('tester_lab_lang', currentPortfolioLang); } catch (e) {}
+    document.documentElement.lang = currentPortfolioLang;
+    var dict = PORTFOLIO_COPY[currentPortfolioLang];
+    if (dict.page_title) document.title = dict.page_title;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-html');
+      if (dict[k]) el.innerHTML = dict[k];
+    });
+    var btnId = document.getElementById('langBtnId');
+    var btnEn = document.getElementById('langBtnEn');
+    if (btnId) { btnId.classList.toggle('active', currentPortfolioLang === 'id'); btnId.setAttribute('aria-pressed', String(currentPortfolioLang === 'id')); }
+    if (btnEn) { btnEn.classList.toggle('active', currentPortfolioLang === 'en'); btnEn.setAttribute('aria-pressed', String(currentPortfolioLang === 'en')); }
+  }
+
+  // Theme toggle (syncs across tester_lab_theme and tl_portfolio_theme)
   (function(){
     var root=document.documentElement, btn=document.getElementById('themeToggle');
-    try{ var saved=localStorage.getItem('tl_portfolio_theme'); if(saved) root.setAttribute('data-theme',saved); }catch(e){}
+    try{
+      var saved=localStorage.getItem('tester_lab_theme') || localStorage.getItem('tl_portfolio_theme');
+      if(saved) root.setAttribute('data-theme',saved);
+    }catch(e){}
     btn.addEventListener('click',function(){
       var cur=root.getAttribute('data-theme');
       var isDark = cur ? cur==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
       var next = isDark ? 'light' : 'dark';
       root.setAttribute('data-theme',next);
-      try{ localStorage.setItem('tl_portfolio_theme',next); }catch(e){}
+      try{
+        localStorage.setItem('tester_lab_theme',next);
+        localStorage.setItem('tl_portfolio_theme',next);
+      }catch(e){}
     });
   })();
 
@@ -429,12 +636,18 @@
     function render(fw){ pre.innerHTML=samples[fw]||samples.playwright; }
     chips.addEventListener('click',function(e){
       var b=e.target.closest('.chip'); if(!b) return;
-      chips.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+      chips.querySelectorAll('.chip').forEach(function(c){
+        c.classList.remove('on');
+        c.setAttribute('aria-pressed', 'false');
+      });
       b.classList.add('on');
+      b.setAttribute('aria-pressed', 'true');
       render(b.getAttribute('data-fw'));
     });
     render('playwright');
   })();
+
+  setPortfolioLang(currentPortfolioLang);
 </script>
 </body>
 </html>

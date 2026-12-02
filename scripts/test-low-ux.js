@@ -284,6 +284,25 @@ Module._load = realLoad;
       appJs.includes('btn-tree-action') &&
       appJs.includes('tree-move-select')
     );
+
+    const howCardCount = (landingHtml.match(/class="how-card"/g) || []).length;
+    const pillarCardCount = (landingHtml.match(/class="fcard"/g) || []).length;
+    ok(
+      'Tahap 3 revamp: landing product preview + 6 pillars, portfolio ID/EN switcher + a11y + zero em dash',
+      landingHtml.includes('id="preview"') &&
+      landingHtml.includes('id="landingFwChips"') &&
+      landingHtml.includes('id="landingCodeSample"') &&
+      landingHtml.includes('href="/portfolio.html"') &&
+      howCardCount === 3 &&
+      pillarCardCount === 6 &&
+      !landingHtml.includes('\u2014') &&
+      portfolioHtml.includes(':focus-visible') &&
+      portfolioHtml.includes('prefers-reduced-motion') &&
+      portfolioHtml.includes('setPortfolioLang') &&
+      portfolioHtml.includes('id="langBtnId"') &&
+      portfolioHtml.includes('id="langBtnEn"') &&
+      !portfolioHtml.includes('\u2014')
+    );
   }
 
   console.log('\nLow & UX tests passed: ' + passed);
