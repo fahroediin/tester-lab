@@ -268,5 +268,31 @@ function ok(name, cond) {
   ok('legacy suite run without storyGroups renders flat without Tanpa AC header',
     legacyHtml.includes('Old Flow') && !legacyHtml.includes('Tanpa AC'));
 
+  console.log('\n[7] Task 5-6 Frontend DOM, hierarchy modal & i18n parity');
+  const fs = require('fs');
+  const path = require('path');
+  const htmlSrc = fs.readFileSync(path.join(process.cwd(), 'public', 'index.html'), 'utf-8');
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'public', 'js', 'app.js'), 'utf-8');
+
+  ok('index.html has optional #testCaseId and #acSelect builder fields',
+    htmlSrc.includes('id="testCaseId"') && htmlSrc.includes('id="acSelect"'));
+  ok('index.html has storyFormModal, criterionFormModal, editTraceabilityModal',
+    htmlSrc.includes('id="storyFormModal"') &&
+    htmlSrc.includes('id="criterionFormModal"') &&
+    htmlSrc.includes('id="editTraceabilityModal"'));
+
+  const requiredKeys = [
+    'lbl_tc_id_opt', 'lbl_ac_opt', 'opt_no_ac', 'opt_no_ac_in_suite',
+    'tree_btn_add_story', 'tree_btn_add_ac', 'tree_btn_add_scenario',
+    'tree_no_scenario_ac', 'tree_unlinked_group', 'btn_edit_trace',
+    'run_status_waiting', 'run_status_running', 'run_unlinked_title'
+  ];
+  const enSlice = appSrc.slice(appSrc.indexOf('en: {'), appSrc.indexOf('id: {'));
+  const idSlice = appSrc.slice(appSrc.indexOf('id: {'), appSrc.indexOf('function t(key'));
+  for (const key of requiredKeys) {
+    ok('APP_I18N.en & APP_I18N.id both define ' + key,
+      enSlice.includes(key + ':') && idSlice.includes(key + ':'));
+  }
+
   console.log('\nTotal passed: ' + passed);
 })();

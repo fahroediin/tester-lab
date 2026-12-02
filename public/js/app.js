@@ -4282,33 +4282,117 @@ window.runSuitePrompt = async function (suiteId, suiteName, event) {
   }
 };
 
+function resolveProjectNameForSuite(suiteId) {
+  if (!suiteId) return '';
+  for (const [projectId, suites] of projectSuitesCache.entries()) {
+    if ((suites || []).some(s => s.id === suiteId)) {
+      const proj = userFolders.find(p => p.id === projectId);
+      if (proj) return proj.name;
+    }
+  }
+  return '';
+}
+
+function suiteProgressRowHtml(s, idx, meta, isLast) {
+  const tcBadge = (meta && meta.testCaseId)
+    ? '<span class="trace-pill tc" style="flex-shrink:0;">' + escapeHtml(meta.testCaseId) + '</span>'
+    : '';
+  return '<div id="suiteProgRow-' + idx + '" style="display:flex; align-items:center; gap:8px; padding:7px 0;' +
+    (isLast ? '' : ' border-bottom:1px solid var(--hairline);') + '">' +
+    '<span id="suiteProgIcon-' + idx + '" style="width:16px; text-align:center; font-size:14px; color:var(--slate);">&#8226;</span>' +
+    tcBadge +
+    '<span style="flex:1; min-width:0; font-size:13.5px; color:var(--ink);">' + escapeHtml(s.name || ('Scenario ' + idx)) + '</span>' +
+    '<span id="suiteProgStatus-' + idx + '" style="font-size:11px; font-weight:600; color:var(--slate); flex-shrink:0;">' + escapeHtml(t('run_status_waiting')) + '</span>' +
+    '</div>';
+}
+
 // Open the live progress modal listing every scenario in execution order,
-// each starting as "waiting" (US-16). Rows are updated in place as events
-// arrive; the whole thing is replaced by the summary modal on completion.
+// each starting as "waiting" (US-16). When the suite has User Stories, groups
+// progress under Project -> User Stories -> Acceptance Criteria -> Scenario.
 function openSuiteProgress(suiteName, startEvent) {
   const scenarios = Array.isArray(startEvent.scenarios) ? startEvent.scenarios : [];
   const total = startEvent.total || scenarios.length;
+  const storyGroups = Array.isArray(startEvent.storyGroups) ? startEvent.storyGroups : [];
+  const scenarioMeta = (startEvent.scenarioMeta && typeof startEvent.scenarioMeta === 'object') ? startEvent.scenarioMeta : {};
+  const projectName = startEvent.projectName || '';
 
-  const rows = scenarios.map(function (s, i) {
-    const idx = i + 1;
-    return '<div id="suiteProgRow-' + idx + '" style="display:flex; align-items:center; gap:10px; padding:8px 0;' +
-      (i === scenarios.length - 1 ? '' : ' border-bottom:1px solid var(--hairline);') + '">' +
-      '<span id="suiteProgIcon-' + idx + '" style="width:16px; text-align:center; font-size:14px; color:var(--slate);">&#8226;</span>' +
-      '<span style="flex:1; font-size:14px; color:var(--ink);">' + escapeHtml(s.name || ('Scenario ' + idx)) + '</span>' +
-      '<span id="suiteProgStatus-' + idx + '" style="font-size:11px; font-weight:600; color:var(--slate);">menunggu</span>' +
-      '</div>';
-  }).join('');
+  const contextHeader = projectName
+    ? '<div class="suite-hier-header">' + escapeHtml(projectName) + ' &rsaquo; ' + escapeHtml(suiteName) + '</div>'
+    : '';
+
+  let listHtml = '';
+  if (storyGroups.length > 0) {
+    const usedIndices = new Set();
+    const findScenarioIdx = (ac) => {
+      for (let i = 0; i < scenarios.length; i++) {
+        if (usedIndices.has(i)) continue;
+        const sc = scenarios[i];
+        const m = scenarioMeta[sc.id];
+        if ((m && m.acId === ac.acId) || (ac.scenarioName && sc.name === ac.scenarioName && (!m || !m.acId))) {
+          usedIndices.add(i);
+          return i;
+        }
+      }
+      return -1;
+    };
+
+    listHtml += storyGroups.map(function (st) {
+      const stCode = st.storyCode ? '<span class="trace-pill story">' + escapeHtml(st.storyCode) + '</span>' : '';
+      const criteria = Array.isArray(st.criteria) ? st.criteria : [];
+      const acHtml = criteria.length === 0
+        ? '<div class="suite-hier-missing">' + escapeHtml(t('tree_no_criteria')) + '</div>'
+        : criteria.map(function (ac) {
+            const acTag = ac.acCode ? '<span class="trace-pill ac">' + escapeHtml(ac.acCode) + '</span>' : '';
+            const scIdx = findScenarioIdx(ac);
+            let inner = '';
+            if (scIdx !== -1) {
+              const sc = scenarios[scIdx];
+              inner = suiteProgressRowHtml(sc, scIdx + 1, scenarioMeta[sc.id], true);
+            } else {
+              inner = '<div class="suite-hier-missing">(' + escapeHtml(t('tree_no_scenario_ac')) + ')</div>';
+            }
+            return '<div class="suite-hier-ac">' +
+              '<div class="suite-hier-ac-head">' + acTag + '<span>' + escapeHtml(ac.acDescription || '') + '</span></div>' +
+              inner +
+              '</div>';
+          }).join('');
+
+      return '<div class="suite-hier-story">' +
+        '<div class="suite-hier-story-head">' + stCode + '<span>' + escapeHtml(st.storyTitle || '') + '</span></div>' +
+        acHtml +
+        '</div>';
+    }).join('');
+
+    const unlinkedIndices = [];
+    for (let i = 0; i < scenarios.length; i++) {
+      if (!usedIndices.has(i)) unlinkedIndices.push(i);
+    }
+    if (unlinkedIndices.length > 0) {
+      listHtml += '<div class="suite-hier-story">' +
+        '<div class="suite-hier-story-head"><span class="trace-pill">' + escapeHtml(t('run_unlinked_title')) + '</span></div>' +
+        unlinkedIndices.map(function (idx0, pos) {
+          const sc = scenarios[idx0];
+          return suiteProgressRowHtml(sc, idx0 + 1, scenarioMeta[sc.id], pos === unlinkedIndices.length - 1);
+        }).join('') +
+        '</div>';
+    }
+  } else {
+    listHtml = scenarios.map(function (s, i) {
+      return suiteProgressRowHtml(s, i + 1, scenarioMeta[s.id], i === scenarios.length - 1);
+    }).join('');
+  }
 
   const html =
     '<div style="text-align:left;">' +
-    '<div id="suiteProgHead" style="font-size:12px; color:var(--slate); margin-bottom:8px;">Menyiapkan ' + total + ' scenario...</div>' +
-    '<div>' + rows + '</div>' +
+    contextHeader +
+    '<div id="suiteProgHead" style="font-size:12px; color:var(--slate); margin-bottom:8px;">' + escapeHtml(t('run_preparing', { n: total })) + '</div>' +
+    '<div style="max-height:58vh; overflow-y:auto; padding-right:4px;">' + listHtml + '</div>' +
     '</div>';
 
   Swal.fire({
     title: 'Run Suite: ' + escapeHtml(suiteName),
     html: html,
-    width: 480,
+    width: storyGroups.length > 0 ? 580 : 480,
     allowOutsideClick: false,
     allowEscapeKey: false,
     showConfirmButton: false
@@ -4321,8 +4405,8 @@ function markScenarioRunning(index, name, total) {
   const status = document.getElementById('suiteProgStatus-' + index);
   const head = document.getElementById('suiteProgHead');
   if (icon) { icon.innerHTML = '&#8635;'; icon.style.color = 'var(--action-blue)'; }
-  if (status) { status.textContent = 'berjalan...'; status.style.color = 'var(--action-blue)'; }
-  if (head && total) head.textContent = 'Menjalankan ' + index + ' dari ' + total + ': ' + (name || '');
+  if (status) { status.textContent = t('run_status_running'); status.style.color = 'var(--action-blue)'; }
+  if (head && total) head.textContent = t('run_executing', { i: index, total, name: name || '' });
 }
 
 // Fill in a scenario's final status once it completes.
@@ -4418,80 +4502,128 @@ function showRunSuiteResult(suiteName, data, suiteId) {
   const rowColor = { SUCCESS: 'var(--deep-green)', FAILED: '#993c1d', SKIPPED: 'var(--slate)' };
 
   const ranCount = results.filter(r => r.status === 'SUCCESS' || r.status === 'FAILED').length;
-  const subtitle = ranCount + ' scenario dijalankan berurutan';
+  const subtitle = t('run_suite_ran_count', { n: ranCount });
+  const storyGroups = Array.isArray(data.storyGroups) ? data.storyGroups : [];
+  const projectName = data.projectName || resolveProjectNameForSuite(suiteId);
+
+  function renderResultItemHtml(r, isLast) {
+    const reason = r.reason ? '<div style="font-size:11px; color:var(--slate); margin-top:2px;">' + escapeHtml(r.reason) + '</div>' : '';
+    const errorBlock = (r.status === 'FAILED' && r.error)
+      ? '<details style="margin-top:6px;">' +
+      '<summary style="font-size:11px; color:var(--action-blue); cursor:pointer;">' + escapeHtml(t('run_view_failure')) + '</summary>' +
+      '<pre style="margin:6px 0 0; padding:8px 10px; background:var(--surface-2); border:1px solid var(--hairline); border-radius:6px; font-family:var(--font-mono); font-size:11px; line-height:1.5; color:var(--ink); white-space:pre-wrap; word-break:break-word; max-height:180px; overflow:auto;">' + escapeHtml(r.error) + '</pre>' +
+      '</details>'
+      : '';
+    const shotLabel = r.status === 'FAILED' ? t('run_shot_fail') : t('run_shot_pass');
+    const shotBlock = ((r.status === 'FAILED' || r.status === 'SUCCESS') && r.screenshotUrl)
+      ? '<div style="margin-top:6px;">' +
+      '<div style="font-size:11px; color:var(--slate); margin-bottom:4px;">' + escapeHtml(shotLabel) + '</div>' +
+      '<img src="' + encodeURI(r.screenshotUrl) + '" alt="Snapshot" ' +
+      'onclick="openSnapshotLightbox(this.src)" ' +
+      'style="max-width:100%; max-height:220px; border:1px solid var(--hairline); border-radius:6px; cursor:zoom-in; display:block;" />' +
+      '</div>'
+      : '';
+    const shotByStep = {};
+    if (Array.isArray(r.stepShots)) {
+      r.stepShots.forEach(function (s) { if (s && typeof s.step === 'number') shotByStep[s.step] = s.url; });
+    }
+    let stepsBlock = '';
+    if (Array.isArray(r.steps) && r.steps.length > 0) {
+      const stepRows = r.steps.map(function (st) {
+        const stepIcon = st.status === 'OK'
+          ? '<span style="color:var(--deep-green);">&#10003;</span>'
+          : (st.status === 'FAILED'
+            ? '<span style="color:var(--coral);">&#10007;</span>'
+            : '<span style="color:var(--slate);">&#8226;</span>');
+        const shotUrl = shotByStep[st.step];
+        const thumb = shotUrl
+          ? '<img src="' + encodeURI(shotUrl) + '" alt="Snapshot step ' + st.step + '" ' +
+          'onclick="openSnapshotLightbox(this.src)" ' +
+          'style="width:52px; height:34px; object-fit:cover; border-radius:4px; cursor:zoom-in; ' +
+          'border:2px solid ' + (st.status === 'FAILED' ? 'var(--coral)' : 'var(--hairline)') + ';" />'
+          : '';
+        return '<div style="display:flex; align-items:center; gap:8px; padding:4px 0; font-size:11.5px;">' +
+          '<span style="width:14px; text-align:center;">' + stepIcon + '</span>' +
+          '<span style="color:var(--slate); min-width:44px;">' + escapeHtml(t('step_word')) + ' ' + st.step + '</span>' +
+          '<span style="color:var(--ink); flex:1;">' + escapeHtml(st.description || '') + '</span>' +
+          thumb +
+          '</div>';
+      }).join('');
+      const okCount = r.steps.filter(function (st) { return st.status === 'OK'; }).length;
+      stepsBlock = '<details style="margin-top:6px;">' +
+        '<summary style="font-size:11px; color:var(--action-blue); cursor:pointer;">' + escapeHtml(t('run_view_steps', { ok: okCount, total: r.steps.length })) + '</summary>' +
+        '<div style="margin:6px 0 0; padding:6px 10px; background:var(--surface-2); border:1px solid var(--hairline); border-radius:6px;">' + stepRows + '</div>' +
+        '</details>';
+    }
+    const tcBadge = r.testCaseId
+      ? '<span class="trace-pill tc" style="margin-right:6px;">' + escapeHtml(r.testCaseId) + '</span>'
+      : '';
+    return '<div style="display:flex; align-items:flex-start; gap:10px; padding:10px 0;' + (isLast ? '' : ' border-bottom:1px solid var(--hairline);') + '">' +
+      '<span style="font-size:15px; line-height:1.3; width:16px; text-align:center;">' + (rowIcon[r.status] || '') + '</span>' +
+      '<div style="flex:1; min-width:0;">' + tcBadge + '<span style="font-size:14px; color:var(--ink);">' + escapeHtml(r.name || 'Scenario') + '</span>' + reason + stepsBlock + errorBlock + shotBlock + '</div>' +
+      '<span style="font-size:11px; font-weight:600; color:' + (rowColor[r.status] || 'var(--slate)') + ';">' + escapeHtml(r.status) + '</span>' +
+      '</div>';
+  }
 
   let rows = '';
-  if (results.length === 0) {
-    rows = '<div style="padding:14px 0; font-size:13px; color:var(--slate);">Tidak ada scenario untuk dijalankan.</div>';
+  if (storyGroups.length > 0) {
+    const usedIndices = new Set();
+    const takeMatchedResult = (ac) => {
+      for (let i = 0; i < results.length; i++) {
+        if (usedIndices.has(i)) continue;
+        const r = results[i];
+        if (r && (r.acId === ac.acId || (ac.scenarioName && r.name === ac.scenarioName && !r.acId))) {
+          usedIndices.add(i);
+          return r;
+        }
+      }
+      return null;
+    };
+
+    rows += storyGroups.map(function (st) {
+      const stCode = st.storyCode ? '<span class="trace-pill story">' + escapeHtml(st.storyCode) + '</span>' : '';
+      const criteria = Array.isArray(st.criteria) ? st.criteria : [];
+      const acHtml = criteria.length === 0
+        ? '<div class="suite-hier-missing">' + escapeHtml(t('tree_no_criteria')) + '</div>'
+        : criteria.map(function (ac) {
+            const acTag = ac.acCode ? '<span class="trace-pill ac">' + escapeHtml(ac.acCode) + '</span>' : '';
+            const matched = takeMatchedResult(ac);
+            const body = matched
+              ? renderResultItemHtml(matched, true)
+              : '<div class="suite-hier-missing">(' + escapeHtml(t('tree_no_scenario_ac')) + ')</div>';
+            return '<div class="suite-hier-ac">' +
+              '<div class="suite-hier-ac-head">' + acTag + '<span>' + escapeHtml(ac.acDescription || '') + '</span></div>' +
+              body +
+              '</div>';
+          }).join('');
+      return '<div class="suite-hier-story">' +
+        '<div class="suite-hier-story-head">' + stCode + '<span>' + escapeHtml(st.storyTitle || '') + '</span></div>' +
+        acHtml +
+        '</div>';
+    }).join('');
+
+    const unlinked = results.filter((_, idx) => !usedIndices.has(idx));
+    if (unlinked.length > 0) {
+      rows += '<div class="suite-hier-story">' +
+        '<div class="suite-hier-story-head"><span class="trace-pill">' + escapeHtml(t('run_unlinked_title')) + '</span></div>' +
+        unlinked.map((r, i) => renderResultItemHtml(r, i === unlinked.length - 1)).join('') +
+        '</div>';
+    }
+  } else if (results.length === 0) {
+    rows = '<div style="padding:14px 0; font-size:13px; color:var(--slate);">' + escapeHtml(t('run_no_scenarios')) + '</div>';
   } else {
     results.forEach((r, i) => {
-      const isLast = i === results.length - 1;
-      const reason = r.reason ? '<div style="font-size:11px; color:var(--slate); margin-top:2px;">' + escapeHtml(r.reason) + '</div>' : '';
-      // FAILED scenarios show an expandable error snippet from the runner log.
-      const errorBlock = (r.status === 'FAILED' && r.error)
-        ? '<details style="margin-top:6px;">' +
-        '<summary style="font-size:11px; color:var(--action-blue); cursor:pointer;">Lihat detail kegagalan</summary>' +
-        '<pre style="margin:6px 0 0; padding:8px 10px; background:var(--surface-2); border:1px solid var(--hairline); border-radius:6px; font-family:var(--font-mono); font-size:11px; line-height:1.5; color:var(--ink); white-space:pre-wrap; word-break:break-word; max-height:180px; overflow:auto;">' + escapeHtml(r.error) + '</pre>' +
-        '</details>'
-        : '';
-      // Snapshot thumbnail for BOTH outcomes (Opsi A): success shows the
-      // highlighted match; failure shows the on-failure capture.
-      var shotLabel = r.status === 'FAILED' ? 'Snapshot saat gagal' : 'Snapshot hasil (elemen yang cocok disorot)';
-      const shotBlock = ((r.status === 'FAILED' || r.status === 'SUCCESS') && r.screenshotUrl)
-        ? '<div style="margin-top:6px;">' +
-        '<div style="font-size:11px; color:var(--slate); margin-bottom:4px;">' + shotLabel + '</div>' +
-        '<img src="' + encodeURI(r.screenshotUrl) + '" alt="Snapshot ' + (r.status === 'FAILED' ? 'kegagalan' : 'hasil') + '" ' +
-        'onclick="openSnapshotLightbox(this.src)" ' +
-        'style="max-width:100%; max-height:220px; border:1px solid var(--hairline); border-radius:6px; cursor:zoom-in; display:block;" />' +
-        '</div>'
-        : '';
-      // Per-step snapshots (US-19): map step number -> signed url.
-      var shotByStep = {};
-      if (Array.isArray(r.stepShots)) {
-        r.stepShots.forEach(function (s) { if (s && typeof s.step === 'number') shotByStep[s.step] = s.url; });
-      }
-      // Step-by-step detail (per step description + status), expandable.
-      let stepsBlock = '';
-      if (Array.isArray(r.steps) && r.steps.length > 0) {
-        const stepRows = r.steps.map(function (st) {
-          // 3-state: OK (done), FAILED (started but threw), PENDING (not reached).
-          var stepIcon = st.status === 'OK'
-            ? '<span style="color:var(--deep-green);">&#10003;</span>'
-            : (st.status === 'FAILED'
-              ? '<span style="color:var(--coral);">&#10007;</span>'
-              : '<span style="color:var(--slate);">&#8226;</span>');
-          // Thumbnail for this step, if a snapshot exists. Failed step gets a red border.
-          var shotUrl = shotByStep[st.step];
-          var thumb = shotUrl
-            ? '<img src="' + encodeURI(shotUrl) + '" alt="Snapshot step ' + st.step + '" ' +
-            'onclick="openSnapshotLightbox(this.src)" ' +
-            'style="width:52px; height:34px; object-fit:cover; border-radius:4px; cursor:zoom-in; ' +
-            'border:2px solid ' + (st.status === 'FAILED' ? 'var(--coral)' : 'var(--hairline)') + ';" />'
-            : '';
-          return '<div style="display:flex; align-items:center; gap:8px; padding:4px 0; font-size:11.5px;">' +
-            '<span style="width:14px; text-align:center;">' + stepIcon + '</span>' +
-            '<span style="color:var(--slate); min-width:44px;">Step ' + st.step + '</span>' +
-            '<span style="color:var(--ink); flex:1;">' + escapeHtml(st.description || '') + '</span>' +
-            thumb +
-            '</div>';
-        }).join('');
-        const okCount = r.steps.filter(function (st) { return st.status === 'OK'; }).length;
-        stepsBlock = '<details style="margin-top:6px;">' +
-          '<summary style="font-size:11px; color:var(--action-blue); cursor:pointer;">Lihat detail langkah (' + okCount + '/' + r.steps.length + ')</summary>' +
-          '<div style="margin:6px 0 0; padding:6px 10px; background:var(--surface-2); border:1px solid var(--hairline); border-radius:6px;">' + stepRows + '</div>' +
-          '</details>';
-      }
-      rows +=
-        '<div style="display:flex; align-items:flex-start; gap:10px; padding:10px 0;' + (isLast ? '' : ' border-bottom:1px solid var(--hairline);') + '">' +
-        '<span style="font-size:15px; line-height:1.3; width:16px; text-align:center;">' + (rowIcon[r.status] || '') + '</span>' +
-        '<div style="flex:1;"><span style="font-size:14px; color:var(--ink);">' + escapeHtml(r.name || 'Scenario') + '</span>' + reason + stepsBlock + errorBlock + shotBlock + '</div>' +
-        '<span style="font-size:11px; font-weight:600; color:' + (rowColor[r.status] || 'var(--slate)') + ';">' + escapeHtml(r.status) + '</span>' +
-        '</div>';
+      rows += renderResultItemHtml(r, i === results.length - 1);
     });
   }
 
+  const projectContextLine = projectName
+    ? '<div class="suite-hier-header">' + escapeHtml(projectName) + ' &rsaquo; ' + escapeHtml(suiteName) + '</div>'
+    : '';
+
   const html =
     '<div style="text-align:left; padding:0 4px;">' +
+    projectContextLine +
     '<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--hairline);">' +
     '<span style="font-size:13px; color:var(--slate);">' + escapeHtml(subtitle) + '</span>' +
     '<span style="display:inline-block; padding:4px 14px; border:1px solid; border-radius:12px; font-size:12px; font-weight:600; ' + jobStyle + '">' + escapeHtml(jobStatus) + '</span>' +
@@ -4503,7 +4635,7 @@ function showRunSuiteResult(suiteName, data, suiteId) {
   // endpoints stream an attachment, so a plain anchor download is enough.
   const exportFooter = data.suiteRunId
     ? '<div style="display:flex; align-items:center; gap:10px; font-size:13px; flex-wrap:wrap;">' +
-    '<button type="button" id="btnViewSuiteHtml" class="btn-pill-outline">View Report</button>' +
+    '<button type="button" id="btnViewSuiteHtml" class="btn-pill-outline">' + escapeHtml(t('run_view_report')) + '</button>' +
     '<span style="color:var(--slate);">Export:</span>' +
     '<button type="button" id="btnExportSuiteHtml" class="btn-pill-outline">HTML</button>' +
     '<button type="button" id="btnExportSuitePdf" class="btn-pill-outline">PDF</button>' +
@@ -4513,9 +4645,9 @@ function showRunSuiteResult(suiteName, data, suiteId) {
   Swal.fire({
     title: 'Run Suite: ' + escapeHtml(suiteName),
     html: html,
-    confirmButtonText: 'Tutup',
+    confirmButtonText: t('btn_close'),
     confirmButtonColor: '#005bbf',
-    width: 640,
+    width: storyGroups.length > 0 ? 720 : 640,
     padding: '1.75em',
     footer: exportFooter,
     didOpen: () => {
@@ -5982,6 +6114,62 @@ const APP_I18N = {
     hist_steps_lbl: 'Resolved Steps & Matching Scores',
     hist_no_code: 'No code generated',
     hist_no_steps: 'No steps recorded',
+    lbl_tc_id_opt: 'Test Case ID (optional)',
+    ph_tc_id: 'e.g. TC-001',
+    lbl_ac_opt: 'Acceptance Criteria (optional)',
+    opt_no_ac: 'None (No Acceptance Criteria)',
+    opt_no_ac_in_suite: 'None (Add User Story / AC in Suite tree)',
+    ac_claimed_by: 'Used by: {name}',
+    snack_ac_prefilled: 'Project, Suite, and Acceptance Criteria have been preselected.',
+    tree_btn_add_story: '+ User Story',
+    tree_btn_add_ac: '+ AC',
+    tree_btn_add_scenario: '+ Scenario',
+    tree_no_criteria: 'No acceptance criteria in this story yet.',
+    tree_no_scenario_ac: 'No scenario yet',
+    tree_unlinked_group: 'Without AC ({n})',
+    modal_story_title: 'New User Story',
+    modal_story_edit_title: 'Edit User Story',
+    lbl_story_code_opt: 'Story Code (optional)',
+    ph_story_code: 'e.g. US-01',
+    lbl_story_title: 'Story Title',
+    ph_story_title: 'e.g. User Authentication',
+    lbl_story_narrative_opt: 'Narrative / Notes (optional)',
+    ph_story_narrative: 'As a ..., I want ..., so that ...',
+    snack_story_saved: 'User Story saved.',
+    confirm_delete_story_title: 'Delete User Story?',
+    confirm_delete_story_text: 'All Acceptance Criteria inside it will be deleted. Linked scenarios remain in the suite without AC.',
+    snack_story_deleted: 'User Story deleted.',
+    modal_ac_title: 'New Acceptance Criteria',
+    modal_ac_edit_title: 'Edit Acceptance Criteria',
+    lbl_user_story: 'User Story',
+    lbl_ac_code_opt: 'AC Code (optional)',
+    ph_ac_code: 'e.g. AC-01.01',
+    lbl_ac_desc: 'Acceptance Criteria Description',
+    ph_ac_desc: 'Given ..., When ..., Then ...',
+    snack_ac_saved: 'Acceptance Criteria saved.',
+    confirm_delete_ac_title: 'Delete Acceptance Criteria?',
+    confirm_delete_ac_text: 'Any linked scenario will remain in the suite without AC.',
+    snack_ac_deleted: 'Acceptance Criteria deleted.',
+    hist_lbl_trace: 'Traceability:',
+    hist_trace_none: 'No Test Case ID or AC linked yet',
+    btn_edit_trace: 'Edit TC / AC',
+    modal_trace_title: 'Edit Scenario Traceability',
+    hint_trace_no_stories: 'This suite has no User Story / AC yet. Add one from the Suite row in History.',
+    hint_trace_need_suite: 'Assign this scenario to a suite first to link an Acceptance Criteria.',
+    snack_trace_saved: 'Scenario traceability updated.',
+    run_status_waiting: 'waiting',
+    run_status_running: 'running...',
+    run_preparing: 'Preparing {n} scenarios...',
+    run_executing: 'Running {i} of {total}: {name}',
+    run_suite_ran_count: '{n} scenarios run sequentially',
+    run_no_scenarios: 'No scenarios to run.',
+    run_view_failure: 'View failure details',
+    run_shot_fail: 'Failure snapshot',
+    run_shot_pass: 'Result snapshot (matched element highlighted)',
+    run_view_steps: 'View step details ({ok}/{total})',
+    run_view_report: 'View Report',
+    run_unlinked_title: 'Without AC',
+    btn_close: 'Close',
     foot_built_by: 'Built by'
   },
   id: {
@@ -6217,6 +6405,62 @@ const APP_I18N = {
     hist_steps_lbl: 'Langkah Terpecahkan & Skor Pencocokan',
     hist_no_code: 'Tidak ada kode yang dihasilkan',
     hist_no_steps: 'Tidak ada langkah terekam',
+    lbl_tc_id_opt: 'Test Case ID (opsional)',
+    ph_tc_id: 'cth. TC-001',
+    lbl_ac_opt: 'Acceptance Criteria (opsional)',
+    opt_no_ac: 'Tanpa Acceptance Criteria (Opsional)',
+    opt_no_ac_in_suite: 'Belum ada (Tambah User Story / AC di pohon Suite)',
+    ac_claimed_by: 'Dipakai: {name}',
+    snack_ac_prefilled: 'Project, Suite, dan Acceptance Criteria sudah dipilih otomatis.',
+    tree_btn_add_story: '+ User Story',
+    tree_btn_add_ac: '+ AC',
+    tree_btn_add_scenario: '+ Skenario',
+    tree_no_criteria: 'Belum ada Acceptance Criteria pada User Story ini.',
+    tree_no_scenario_ac: 'Belum ada scenario',
+    tree_unlinked_group: 'Tanpa AC ({n})',
+    modal_story_title: 'User Story Baru',
+    modal_story_edit_title: 'Edit User Story',
+    lbl_story_code_opt: 'Kode Story (opsional)',
+    ph_story_code: 'cth. US-01',
+    lbl_story_title: 'Judul User Story',
+    ph_story_title: 'cth. Autentikasi Pengguna',
+    lbl_story_narrative_opt: 'Narasi / Catatan (opsional)',
+    ph_story_narrative: 'Sebagai ..., saya ingin ..., agar ...',
+    snack_story_saved: 'User Story tersimpan.',
+    confirm_delete_story_title: 'Hapus User Story?',
+    confirm_delete_story_text: 'Semua Acceptance Criteria di dalamnya ikut dihapus. Skenario terkait tetap ada di Suite tanpa AC.',
+    snack_story_deleted: 'User Story dihapus.',
+    modal_ac_title: 'Acceptance Criteria Baru',
+    modal_ac_edit_title: 'Edit Acceptance Criteria',
+    lbl_user_story: 'User Story',
+    lbl_ac_code_opt: 'Kode AC (opsional)',
+    ph_ac_code: 'cth. AC-01.01',
+    lbl_ac_desc: 'Deskripsi Acceptance Criteria',
+    ph_ac_desc: 'Given ..., When ..., Then ...',
+    snack_ac_saved: 'Acceptance Criteria tersimpan.',
+    confirm_delete_ac_title: 'Hapus Acceptance Criteria?',
+    confirm_delete_ac_text: 'Skenario yang terhubung akan tetap ada di Suite tanpa AC.',
+    snack_ac_deleted: 'Acceptance Criteria dihapus.',
+    hist_lbl_trace: 'Traceability:',
+    hist_trace_none: 'Belum ada Test Case ID atau AC terhubung',
+    btn_edit_trace: 'Edit TC / AC',
+    modal_trace_title: 'Edit Traceability Skenario',
+    hint_trace_no_stories: 'Suite ini belum memiliki User Story / AC. Tambahkan lewat baris Suite pada Riwayat.',
+    hint_trace_need_suite: 'Masukkan skenario ini ke sebuah Suite dulu untuk menautkan Acceptance Criteria.',
+    snack_trace_saved: 'Traceability skenario diperbarui.',
+    run_status_waiting: 'menunggu',
+    run_status_running: 'berjalan...',
+    run_preparing: 'Menyiapkan {n} scenario...',
+    run_executing: 'Menjalankan {i} dari {total}: {name}',
+    run_suite_ran_count: '{n} scenario dijalankan berurutan',
+    run_no_scenarios: 'Tidak ada scenario untuk dijalankan.',
+    run_view_failure: 'Lihat detail kegagalan',
+    run_shot_fail: 'Snapshot saat gagal',
+    run_shot_pass: 'Snapshot hasil (elemen yang cocok disorot)',
+    run_view_steps: 'Lihat detail langkah ({ok}/{total})',
+    run_view_report: 'Lihat Report',
+    run_unlinked_title: 'Tanpa AC',
+    btn_close: 'Tutup',
     foot_built_by: 'Dibangun oleh'
   }
 };
