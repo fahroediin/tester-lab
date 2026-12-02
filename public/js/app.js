@@ -497,8 +497,7 @@ async function onSuiteChange(preselectedAcId, preselectedStoryId) {
 }
 window.onSuiteChange = onSuiteChange;
 
-async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
-  if (event) event.stopPropagation();
+async function openBuilderWithTarget(projectId, suiteId, acId) {
   switchTab('builder');
   const folderSelect = document.getElementById('folderSelect');
   if (folderSelect && projectId) {
@@ -507,12 +506,11 @@ async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
     const btnNewSuite = document.getElementById('btnNewSuite');
     if (suiteSelect) suiteSelect.disabled = false;
     if (btnNewSuite) btnNewSuite.disabled = false;
-    await loadSuites(projectId, suiteId, acId);
+    await loadSuites(projectId, suiteId, acId || null);
   }
   currentHistoryId = null;
   isHistoryReplay = false;
   replaySourceResolvedSteps = [];
-  resetGeneratedState();
   const tcInput = document.getElementById('testCaseId');
   if (tcInput) tcInput.value = '';
   const nameInput = document.getElementById('testSuite');
@@ -520,6 +518,20 @@ async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
     nameInput.value = '';
     nameInput.focus();
   }
+}
+
+async function createScenarioInSuite(projectId, suiteId, event) {
+  if (event) event.stopPropagation();
+  await openBuilderWithTarget(projectId, suiteId, null);
+  resetGeneratedState();
+  showSnackbar({ type: 'info', title: t('lbl_suite'), message: t('snack_suite_prefilled') });
+}
+window.createScenarioInSuite = createScenarioInSuite;
+
+async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
+  if (event) event.stopPropagation();
+  await openBuilderWithTarget(projectId, suiteId, acId);
+  resetGeneratedState();
   showSnackbar({ type: 'info', title: t('lbl_ac_opt'), message: t('snack_ac_prefilled') });
 }
 window.startScenarioFromCriterion = startScenarioFromCriterion;
@@ -3248,6 +3260,9 @@ const selectedHistoryIds = new Set();
 // historySuiteFilter: null = all in project, 'none' = unassigned in project, or a suiteId
 let historyProjectFilter = null;
 let historySuiteFilter = null;
+let historyViewMode = 'explorer'; // 'explorer' | 'table'
+let historyStatusFilter = 'ALL'; // 'ALL' | 'SUCCESS' | 'FAILED' | 'GENERATED'
+let explorerMobilePane = 'list'; // 'list' | 'detail'
 let expandedProjects = {}; // projectId -> bool
 let expandedSuites = {}; // suiteId -> bool
 let expandedUnassigned = {}; // projectId -> bool
@@ -3256,6 +3271,112 @@ let expandedLegacyUncat = false;
 // Backward compat alias
 let expandedFolders = expandedProjects;
 let historyFolderFilter = historyProjectFilter;
+
+function setExplorerMobilePane(paneMode) {
+  explorerMobilePane = paneMode === 'detail' ? 'detail' : 'list';
+  const splitEl = document.getElementById('historyExplorerPane');
+  if (splitEl) splitEl.setAttribute('data-mobile-pane', explorerMobilePane);
+}
+
+function explorerBackToList() {
+  setExplorerMobilePane('list');
+}
+window.explorerBackToList = explorerBackToList;
+
+function statusBadgeHtml(status) {
+  let cls = 'status-badge-pill ';
+  if (status === 'SUCCESS') cls += 'status-badge-success';
+  else if (status === 'FAILED') cls += 'status-badge-failed';
+  else if (status === 'RUNNING') cls += 'status-badge-running';
+  else cls += 'status-badge-generated';
+  return '<span class="' + cls + '">' + escapeHtml(status || 'GENERATED') + '</span>';
+}
+
+function countUniqueScenarioNames(records) {
+  const seen = new Set();
+  for (const r of records || []) {
+    if (r && typeof r.testSuite === 'string') seen.add(r.testSuite);
+  }
+  return seen.size;
+}
+
+function updateHistoryFilterChip() {
+  const chipEl = document.getElementById('historyFilterChip');
+  if (!chipEl) return;
+  if (historyViewMode !== 'table' || (historyProjectFilter === null && historySuiteFilter === null)) {
+    chipEl.style.display = 'none';
+    chipEl.innerHTML = '';
+    return;
+  }
+  let label = '';
+  if (historyProjectFilter === 'none') {
+    label = t('tree_legacy_uncat');
+  } else {
+    const p = userFolders.find(f => f.id === historyProjectFilter);
+    const pName = p ? p.name : 'Project';
+    if (historySuiteFilter === 'none') {
+      label = pName + ' > ' + t('tree_unassigned_suite');
+    } else if (historySuiteFilter) {
+      let sName = 'Suite';
+      for (const suites of projectSuitesCache.values()) {
+        const s = suites.find(item => item.id === historySuiteFilter);
+        if (s) { sName = s.name; break; }
+      }
+      label = pName + ' > ' + sName;
+    } else {
+      label = pName;
+    }
+  }
+  chipEl.style.display = 'inline-flex';
+  chipEl.innerHTML = '<span>' + escapeHtml(label) + '</span>' +
+    '<button type="button" onclick="selectHistoryAll()" aria-label="' + escapeHtml(t('hist_clear_scope')) + '">&times;</button>';
+}
+
+function setHistoryViewMode(mode) {
+  historyViewMode = mode === 'table' ? 'table' : 'explorer';
+  const explorerPane = document.getElementById('historyExplorerPane');
+  const tablePane = document.getElementById('historyTablePane');
+  const btnExplorer = document.getElementById('btnHistoryViewExplorer');
+  const btnTable = document.getElementById('btnHistoryViewTable');
+  const statusSel = document.getElementById('historyStatusFilter');
+  const isExplorer = historyViewMode === 'explorer';
+
+  if (explorerPane) explorerPane.style.display = isExplorer ? '' : 'none';
+  if (tablePane) tablePane.style.display = isExplorer ? 'none' : 'block';
+  if (btnExplorer) {
+    btnExplorer.classList.toggle('active', isExplorer);
+    btnExplorer.setAttribute('aria-selected', isExplorer ? 'true' : 'false');
+  }
+  if (btnTable) {
+    btnTable.classList.toggle('active', !isExplorer);
+    btnTable.setAttribute('aria-selected', !isExplorer ? 'true' : 'false');
+  }
+  if (statusSel) statusSel.style.display = isExplorer ? 'none' : '';
+  updateHistoryFilterChip();
+  if (isExplorer) {
+    renderFolderTree();
+  } else {
+    renderHistoryTable();
+  }
+}
+window.setHistoryViewMode = setHistoryViewMode;
+
+function setHistoryStatusFilter(status) {
+  historyStatusFilter = status || 'ALL';
+  historyCurrentPage = 1;
+  renderHistoryTable();
+}
+window.setHistoryStatusFilter = setHistoryStatusFilter;
+
+function resetHistorySearchInput() {
+  historySearchQuery = '';
+  const inp = document.getElementById('historySearchInput');
+  if (inp) inp.value = '';
+  historyCurrentPage = 1;
+  renderFolderTree();
+  renderHistoryTable();
+}
+window.resetHistorySearchInput = resetHistorySearchInput;
 
 async function loadAllProjectSuites() {
   if (!authToken || userFolders.length === 0) return;
@@ -3309,6 +3430,7 @@ async function loadHistory() {
         (document.getElementById('acSelect') || {}).value || null
       );
     }
+    updateHistoryFilterChip();
     renderFolderTree();
     renderHistoryTable();
   } catch (err) {
@@ -3317,8 +3439,11 @@ async function loadHistory() {
 }
 
 window.handleHistorySearch = function (e) {
-  historySearchQuery = e.target.value.toLowerCase();
+  historySearchQuery = (e.target.value || '').toLowerCase();
   historyCurrentPage = 1;
+  if (historyViewMode === 'explorer') {
+    renderFolderTree();
+  }
   renderHistoryTable();
 };
 
@@ -3350,11 +3475,13 @@ function countUnassignedInProject(projectId) {
   return allHistoryData.filter(h => h.folderId === projectId && !h.suiteId).length;
 }
 
-window.selectHistoryAll = function () {
+window.selectHistoryAll = function (openDetailOnMobile) {
   historyProjectFilter = null;
   historySuiteFilter = null;
   historyFolderFilter = null;
   historyCurrentPage = 1;
+  if (openDetailOnMobile) setExplorerMobilePane('detail');
+  updateHistoryFilterChip();
   renderFolderTree();
   renderHistoryTable();
 };
@@ -3363,7 +3490,10 @@ window.selectHistoryProject = function (id) {
   historyProjectFilter = id;
   historySuiteFilter = null;
   historyFolderFilter = id;
+  if (id && id !== 'none') expandedProjects[id] = true;
   historyCurrentPage = 1;
+  setExplorerMobilePane('detail');
+  updateHistoryFilterChip();
   renderFolderTree();
   renderHistoryTable();
 };
@@ -3374,7 +3504,10 @@ window.selectHistorySuite = function (suiteId, projectId, event) {
   historyProjectFilter = projectId;
   historySuiteFilter = suiteId;
   historyFolderFilter = projectId;
+  if (projectId) expandedProjects[projectId] = true;
   historyCurrentPage = 1;
+  setExplorerMobilePane('detail');
+  updateHistoryFilterChip();
   renderFolderTree();
   renderHistoryTable();
 };
@@ -3384,7 +3517,10 @@ window.selectHistoryUnassigned = function (projectId, event) {
   historyProjectFilter = projectId;
   historySuiteFilter = 'none';
   historyFolderFilter = projectId;
+  if (projectId) expandedProjects[projectId] = true;
   historyCurrentPage = 1;
+  setExplorerMobilePane('detail');
+  updateHistoryFilterChip();
   renderFolderTree();
   renderHistoryTable();
 };
@@ -3404,7 +3540,7 @@ window.toggleSuiteExpand = function (id, event) {
 
 window.toggleStoryExpand = function (id, event) {
   if (event) event.stopPropagation();
-  expandedStories[id] = !expandedStories[id];
+  expandedStories[id] = (expandedStories[id] === false);
   renderFolderTree();
 };
 
@@ -3426,16 +3562,13 @@ function renderFolderTree() {
   const total = allHistoryData.length;
   let html = '';
 
-  // Root level: "All scenarios"
   const isAllActive = historyProjectFilter === null && historySuiteFilter === null;
-  html += '<div class="folder-row" onclick="selectHistoryAll()" ' +
-    'style="display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
-    (isAllActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
-    '<span style="flex:1; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(t('tree_all_scenarios')) + '</span>' +
-    '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px;">' + total + '</span>' +
+  html += '<div class="folder-row' + (isAllActive ? ' is-active' : '') + '" onclick="selectHistoryAll(true)">' +
+    '<span class="nav-level-tag">' + escapeHtml(t('hist_node_all')) + '</span>' +
+    '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color:var(--ink);">' + escapeHtml(t('tree_all_scenarios')) + '</span>' +
+    '<span class="nav-count-pill">' + total + '</span>' +
     '</div>';
 
-  // Projects
   userFolders.forEach(p => {
     const pCount = countInProject(p.id);
     const isPExpanded = !!expandedProjects[p.id];
@@ -3443,181 +3576,62 @@ function renderFolderTree() {
     const suites = projectSuitesCache.get(p.id) || [];
     const unassignedCount = countUnassignedInProject(p.id);
 
-    const caret = '<span onclick="toggleProjectExpand(\'' + p.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isPExpanded ? '&#9662;' : '&#9656;') + '</span>';
-    const actions =
-      '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" title="' + escapeHtml(t('btn_new_suite')) + '">' + escapeHtml(t('tree_btn_add_suite')) + '</button>' +
-      '<button class="btn-pill-outline btn-tree-action" onclick="renameProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
-      '</span>';
+    const caret = '<span onclick="toggleProjectExpand(\'' + p.id + '\', event)" aria-label="Toggle project suites" style="cursor:pointer; width:18px; display:inline-block; text-align:center; color:var(--slate); font-size:12px; flex-shrink:0;">' + (isPExpanded ? '&#9662;' : '&#9656;') + '</span>';
 
-    html += '<div class="folder-row" onclick="selectHistoryProject(\'' + p.id + '\')" ' +
-      'style="display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
-      (isPActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
+    html += '<div class="folder-row' + (isPActive ? ' is-active' : '') + '" onclick="selectHistoryProject(\'' + p.id + '\')">' +
       caret +
-      '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color: var(--ink);">' + escapeHtml(p.name) + '</span>' +
-      '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:20px; flex-shrink:0;">' + escapeHtml(t('tree_scenarios_count', { n: pCount })) + '</span>' +
-      actions +
+      '<span class="nav-level-tag">' + escapeHtml(t('hist_node_project')) + '</span>' +
+      '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</span>' +
+      '<span class="nav-count-pill">' + pCount + '</span>' +
       '</div>';
 
     if (isPExpanded) {
-      // Suites inside project
       if (suites.length === 0 && unassignedCount === 0) {
-        html += '<div style="padding:8px 14px 8px 38px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' +
-          escapeHtml(t('tree_no_suites')) + ' <a href="javascript:void(0)" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="color:var(--accent); text-decoration:underline;">' + escapeHtml(t('tree_create_suite')) + '</a>' +
+        html += '<div style="padding:8px 14px 8px 34px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' +
+          escapeHtml(t('tree_no_suites')) +
           '</div>';
       } else {
         suites.forEach(s => {
           const sCount = countInSuite(s.id);
-          const isSExpanded = !!expandedSuites[s.id];
+          const stories = suiteStoriesCache.get(s.id) || [];
           const isSActive = historySuiteFilter === s.id;
-          const sCaret = '<span onclick="toggleSuiteExpand(\'' + s.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isSExpanded ? '&#9662;' : '&#9656;') + '</span>';
-          const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
-          const sActions =
-            '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
-            '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateStoryModal(\'' + s.id + '\', event)" title="' + escapeHtml(t('modal_story_title')) + '">' + escapeHtml(t('tree_btn_add_story')) + '</button>' +
-            '<button class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">' + escapeHtml(t('tree_btn_run')) + '</span></button>' +
-            '<button class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">' + escapeHtml(t('tree_btn_run_history')) + '</button>' +
-            '<button class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
-            '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
-            '</span>';
+          const usBadge = stories.length > 0
+            ? '<span class="nav-us-pill">' + stories.length + ' US</span>'
+            : '';
 
-          html += '<div class="suite-row" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)" ' +
-            'style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px 34px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
-            (isSActive ? 'background: var(--accent-soft, rgba(37,99,168,.12));' : 'background: rgba(0,0,0,0.015);') + '">' +
-            sCaret +
-            '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13px; font-weight:500; color: var(--ink);">' + escapeHtml(s.name) + '</span>' +
-            '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:2px 8px; border-radius:12px; flex-shrink:0;">' + sCount + '</span>' +
-            sActions +
+          html += '<div class="suite-row' + (isSActive ? ' is-active' : '') + '" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)">' +
+            '<span class="nav-level-tag">' + escapeHtml(t('hist_node_suite')) + '</span>' +
+            '<span class="tree-row-name" style="flex:1; min-width:0; font-size:13px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</span>' +
+            usBadge +
+            '<span class="nav-count-pill">' + sCount + '</span>' +
             '</div>';
-
-          if (isSExpanded) {
-            const scenarios = allHistoryData.filter(h => h.suiteId === s.id);
-            const stories = suiteStoriesCache.get(s.id) || [];
-            const order = Array.isArray(s.scenarioOrder) ? s.scenarioOrder : [];
-            const rank = (name) => { const i = order.indexOf(name); return i === -1 ? Number.MAX_SAFE_INTEGER : i; };
-
-            if (stories.length === 0) {
-              if (scenarios.length === 0) {
-                html += '<div style="padding:6px 14px 6px 58px; font-size:12px; color:var(--slate); font-style:italic; border-bottom:1px solid var(--hairline); background:var(--surface-2);">' + escapeHtml(t('tree_no_scenarios')) + '</div>';
-              } else {
-                // Order scenarios by the suite's saved order (US-15); unordered trail.
-                const ordered = scenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
-                html += ordered.map((h, i) => scenarioRowHtml(h, 2, { suiteId: s.id, index: i, total: ordered.length })).join('');
-              }
-            } else {
-              const activeByAc = getActiveScenarioByAcMap(s.id);
-              const suiteAcIds = new Set();
-
-              stories.forEach(st => {
-                const criteria = Array.isArray(st.criteria) ? st.criteria : [];
-                criteria.forEach(ac => suiteAcIds.add(ac.id));
-                const isStExpanded = !!expandedStories[st.id];
-                const stCaret = '<span onclick="toggleStoryExpand(\'' + st.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isStExpanded ? '&#9662;' : '&#9656;') + '</span>';
-                const stActions =
-                  '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
-                  '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateCriterionModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_add_ac')) + '</button>' +
-                  '<button class="btn-pill-outline btn-tree-action" onclick="openEditStoryModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
-                  '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteStoryPrompt(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
-                  '</span>';
-
-                html += '<div class="story-tree-row" onclick="toggleStoryExpand(\'' + st.id + '\', event)">' +
-                  stCaret +
-                  (st.code ? '<span class="trace-pill story">' + escapeHtml(st.code) + '</span>' : '') +
-                  '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; font-weight:600; color:var(--ink);">' + escapeHtml(st.title) + '</span>' +
-                  '<span style="font-size:11px; font-family:var(--font-mono); color:var(--slate); background:var(--surface-2); padding:1px 7px; border-radius:12px; flex-shrink:0;">' + criteria.length + ' AC</span>' +
-                  stActions +
-                  '</div>';
-
-                if (isStExpanded) {
-                  if (criteria.length === 0) {
-                    html += '<div class="ac-empty-row">' + escapeHtml(t('tree_no_criteria')) + '</div>';
-                  } else {
-                    criteria.forEach(ac => {
-                      const linkedScenario = activeByAc.get(ac.id);
-                      const acActions =
-                        '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
-                        (!linkedScenario
-                          ? '<button class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="startScenarioFromCriterion(\'' + p.id + '\', \'' + s.id + '\', \'' + ac.id + '\', event)">' + escapeHtml(t('tree_btn_add_scenario')) + '</button>'
-                          : '') +
-                        '<button class="btn-pill-outline btn-tree-action" onclick="openEditCriterionModal(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
-                        '<button class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteCriterionPrompt(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
-                        '</span>';
-
-                      html += '<div class="ac-tree-row">' +
-                        (ac.code ? '<span class="trace-pill ac">' + escapeHtml(ac.code) + '</span>' : '') +
-                        '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12px; color:var(--ink);">' + escapeHtml(ac.description) + '</span>' +
-                        acActions +
-                        '</div>';
-
-                      if (linkedScenario) {
-                        html += scenarioRowHtml(linkedScenario, 4);
-                      } else {
-                        html += '<div class="ac-empty-row">(' + escapeHtml(t('tree_no_scenario_ac')) + ')</div>';
-                      }
-                    });
-                  }
-                }
-              });
-
-              const unlinkedScenarios = scenarios.filter(h => !h.acId || !suiteAcIds.has(h.acId));
-              if (unlinkedScenarios.length > 0) {
-                const orderedUnlinked = unlinkedScenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
-                html += '<div class="unlinked-group-row">' + escapeHtml(t('tree_unlinked_group', { n: orderedUnlinked.length })) + '</div>';
-                html += orderedUnlinked.map((h, i) => scenarioRowHtml(h, 3, { suiteId: s.id, index: i, total: orderedUnlinked.length })).join('');
-              }
-            }
-          }
         });
 
-        // Unassigned scenarios in this project
         if (unassignedCount > 0) {
-          const isUExpanded = !!expandedUnassigned[p.id];
           const isUActive = historyProjectFilter === p.id && historySuiteFilter === 'none';
-          const uCaret = '<span onclick="toggleUnassignedExpand(\'' + p.id + '\', event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (isUExpanded ? '&#9662;' : '&#9656;') + '</span>';
-
-          html += '<div class="suite-row" onclick="selectHistoryUnassigned(\'' + p.id + '\', event)" ' +
-            'style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px 34px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
-            (isUActive ? 'background: var(--accent-soft, rgba(37,99,168,.12));' : 'background: rgba(0,0,0,0.015);') + '">' +
-            uCaret +
-            '<span style="flex:1; font-size:12.5px; font-style:italic; color: var(--slate);">' + escapeHtml(t('tree_unassigned_suite')) + '</span>' +
-            '<span style="font-size:10.5px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 6px; border-radius:12px;">' + unassignedCount + '</span>' +
+          html += '<div class="suite-row' + (isUActive ? ' is-active' : '') + '" onclick="selectHistoryUnassigned(\'' + p.id + '\', event)">' +
+            '<span style="flex:1; font-size:13px; font-style:italic; color:var(--slate);">' + escapeHtml(t('tree_unassigned_suite')) + '</span>' +
+            '<span class="nav-count-pill">' + unassignedCount + '</span>' +
             '</div>';
-
-          if (isUExpanded) {
-            const unassignedScenarios = allHistoryData.filter(h => h.folderId === p.id && !h.suiteId);
-            html += unassignedScenarios.map(h => scenarioRowHtml(h, 2)).join('');
-          }
         }
       }
     }
   });
 
-  // Legacy Uncategorized (scenarios without project)
   const legacyCount = countInProject('none');
   if (legacyCount > 0) {
     const isLActive = historyProjectFilter === 'none';
-    const lCaret = '<span onclick="toggleLegacyUncatExpand(event)" style="cursor:pointer; width:16px; display:inline-block; text-align:center; color: var(--slate); font-size:11px;">' + (expandedLegacyUncat ? '&#9662;' : '&#9656;') + '</span>';
-
-    html += '<div class="folder-row" onclick="selectHistoryProject(\'none\')" ' +
-      'style="display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer; border-bottom:1px solid var(--hairline); ' +
-      (isLActive ? 'background: var(--accent-soft, rgba(37,99,168,.1));' : '') + '">' +
-      lCaret +
-      '<span style="flex:1; font-size:13px; font-style:italic; color: var(--slate);">' + escapeHtml(t('tree_legacy_uncat')) + '</span>' +
-      '<span style="font-size:11px; font-family:var(--font-mono); color: var(--slate); background: var(--surface-2); padding:1px 8px; border-radius:20px;">' + legacyCount + '</span>' +
+    html += '<div class="folder-row' + (isLActive ? ' is-active' : '') + '" onclick="selectHistoryProject(\'none\')">' +
+      '<span style="flex:1; font-size:13px; font-style:italic; color:var(--slate);">' + escapeHtml(t('tree_legacy_uncat')) + '</span>' +
+      '<span class="nav-count-pill">' + legacyCount + '</span>' +
       '</div>';
-
-    if (expandedLegacyUncat) {
-      const legacyScenarios = allHistoryData.filter(h => !h.folderId);
-      html += legacyScenarios.map(h => scenarioRowHtml(h, 1)).join('');
-    }
   }
 
   tree.innerHTML = html;
+  renderExplorerDetailPane();
 }
 
-function scenarioRowHtml(h, indentLevel, reorder) {
-  const padLeft = indentLevel ? (indentLevel * 24 + 14) + 'px' : '38px';
+function buildMoveOptionsHtml(h) {
   let moveOptions = '<option value="">' + escapeHtml(t('tree_move_to')) + '</option>';
   userFolders.forEach(p => {
     const suites = projectSuitesCache.get(p.id) || [];
@@ -3632,8 +3646,11 @@ function scenarioRowHtml(h, indentLevel, reorder) {
   if (h.folderId) {
     moveOptions += '<option value="none">' + escapeHtml(t('tree_uncat_no_proj')) + '</option>';
   }
+  return moveOptions;
+}
 
-  // US-15: up/down + drag re-order, only when rendered inside a suite.
+function scenarioRowHtml(h, indentLevel, reorder, extraOpts) {
+  const moveOptions = buildMoveOptionsHtml(h);
   let reorderCtrl = '';
   let dragAttrs = '';
   if (reorder && typeof reorder.index === 'number') {
@@ -3641,9 +3658,9 @@ function scenarioRowHtml(h, indentLevel, reorder) {
     const upDisabled = reorder.index === 0 ? 'disabled' : '';
     const downDisabled = reorder.index === reorder.total - 1 ? 'disabled' : '';
     reorderCtrl =
-      '<span class="drag-handle" title="' + escapeHtml(t('tree_drag_hint')) + '" style="cursor:grab; color:var(--slate); font-size:13px; padding:4px 2px;">⠿</span>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="' + escapeHtml(t('step_move_up')) + '">↑</button>' +
-      '<button class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="' + escapeHtml(t('step_move_down')) + '">↓</button>';
+      '<span class="drag-handle" title="' + escapeHtml(t('tree_drag_hint')) + '" style="cursor:grab; color:var(--slate); font-size:14px; padding:4px 2px;">&#8942;&#8942;</span>' +
+      '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', -1, event)" ' + upDisabled + ' title="' + escapeHtml(t('step_move_up')) + '">&uarr;</button>' +
+      '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-reorder" onclick="moveScenarioInSuite(\'' + reorder.suiteId + '\', \'' + nm + '\', 1, event)" ' + downDisabled + ' title="' + escapeHtml(t('step_move_down')) + '">&darr;</button>';
     dragAttrs = ' draggable="true"' +
       ' ondragstart="handleScenarioDragStart(event, \'' + reorder.suiteId + '\', ' + reorder.index + ')"' +
       ' ondragover="event.preventDefault()"' +
@@ -3653,18 +3670,417 @@ function scenarioRowHtml(h, indentLevel, reorder) {
   const tcBadge = h.testCaseId
     ? '<span class="trace-pill tc" style="flex-shrink:0;">' + escapeHtml(h.testCaseId) + '</span>'
     : '';
+  const subLocation = (extraOpts && extraOpts.locationLabel)
+    ? '<div style="width:100%; font-size:12px; color:var(--slate); margin-top:2px;">' + escapeHtml(extraOpts.locationLabel) + '</div>'
+    : '';
 
-  return '<div' + dragAttrs + ' class="scenario-tree-row" style="display:flex; align-items:center; gap:8px; padding:7px 14px 7px ' + padLeft + '; border-bottom:1px solid var(--hairline); background: var(--surface-2);">' +
-    reorderCtrl +
-    tcBadge +
-    '<span class="tree-row-name" style="flex:1; min-width:0; font-size:12.5px; color: var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
+  return '<div' + dragAttrs + ' class="explorer-scenario-item scenario-tree-row">' +
+    '<div class="explorer-scenario-main">' +
+      reorderCtrl +
+      tcBadge +
+      '<span class="explorer-scenario-name tree-row-name" title="' + escapeHtml(h.testSuite || 'Untitled') + '">' + escapeHtml(h.testSuite || 'Untitled') + '</span>' +
+      statusBadgeHtml(h.status) +
+      subLocation +
+    '</div>' +
     '<span class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">' +
-    '<span style="font-size:11.5px; font-family:var(--font-mono); color: var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
-    '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)">' + moveOptions + '</select>' +
-    '<button class="btn-pill-outline btn-tree-action" onclick="openEditTraceabilityModal(\'' + h.id + '\', event)">' + escapeHtml(t('btn_edit_trace')) + '</button>' +
-    '<button class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">' + escapeHtml(t('btn_view')) + '</button>' +
+      '<span style="font-size:12px; font-family:var(--font-mono); color:var(--slate);">' + new Date(h.timestamp).toLocaleDateString() + '</span>' +
+      '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + h.id + '\', this.value)">' + moveOptions + '</select>' +
+      '<button type="button" class="btn-pill-outline btn-tree-action" onclick="openEditTraceabilityModal(\'' + h.id + '\', event)">' + escapeHtml(t('btn_edit_trace')) + '</button>' +
+      '<button type="button" class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + h.id + '\')">' + escapeHtml(t('btn_view')) + '</button>' +
     '</span>' +
     '</div>';
+}
+
+function explorerBackBtnHtml() {
+  return '<button type="button" class="btn-pill-outline btn-tree-action explorer-mobile-back" onclick="explorerBackToList()">&larr; ' + escapeHtml(t('hist_back_list')) + '</button>';
+}
+
+function renderExplorerDetailPane() {
+  const pane = document.getElementById('explorerDetailPane');
+  if (!pane) return;
+
+  const critDisplayMap = getCriterionDisplayMap();
+  if (historySearchQuery && historySearchQuery.trim()) {
+    pane.innerHTML = renderExplorerSearchHtml(critDisplayMap);
+    return;
+  }
+
+  if (historySuiteFilter && historySuiteFilter !== 'none') {
+    let foundSuite = null;
+    let foundProj = null;
+    for (const [pId, suites] of projectSuitesCache.entries()) {
+      const s = (suites || []).find(item => item.id === historySuiteFilter);
+      if (s) {
+        foundSuite = s;
+        foundProj = userFolders.find(p => p.id === pId) || null;
+        break;
+      }
+    }
+    if (foundSuite) {
+      pane.innerHTML = renderSuiteDetailHtml(foundSuite, foundProj, critDisplayMap);
+      return;
+    }
+  }
+
+  if (historySuiteFilter === 'none' && historyProjectFilter && historyProjectFilter !== 'none') {
+    const p = userFolders.find(f => f.id === historyProjectFilter);
+    if (p) {
+      pane.innerHTML = renderUnassignedDetailHtml(p);
+      return;
+    }
+  }
+
+  if (historyProjectFilter === 'none') {
+    pane.innerHTML = renderUncategorizedDetailHtml();
+    return;
+  }
+
+  if (historyProjectFilter) {
+    const p = userFolders.find(f => f.id === historyProjectFilter);
+    if (p) {
+      pane.innerHTML = renderProjectDetailHtml(p);
+      return;
+    }
+  }
+
+  pane.innerHTML = renderOverviewDetailHtml();
+}
+
+function renderExplorerSearchHtml(critDisplayMap) {
+  const matches = getFilteredHistory(critDisplayMap);
+  const rowsHtml = matches.length === 0
+    ? '<div class="explorer-note-banner">' + escapeHtml(t('no_flow_history')) + '</div>'
+    : '<div class="explorer-scenario-list">' + matches.slice(0, 50).map(h => {
+        const proj = userFolders.find(p => p.id === h.folderId);
+        const sObj = h.suiteId ? findSuiteByIdFromCache(h.suiteId) : null;
+        const acMeta = h.acId ? critDisplayMap.get(h.acId) : null;
+        const crumbs = [];
+        if (proj) crumbs.push(proj.name);
+        if (sObj) crumbs.push(sObj.name);
+        if (acMeta) crumbs.push((acMeta.storyCode ? acMeta.storyCode + ' > ' : '') + (acMeta.acCode || acMeta.acDescription.slice(0, 28)));
+        return scenarioRowHtml(h, 0, null, { locationLabel: crumbs.join(' > ') || t('tree_uncategorized') });
+      }).join('') + '</div>';
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb">' + escapeHtml(t('hist_search_results')) + '</div>' +
+        '<h3 class="explorer-detail-title">"' + escapeHtml(historySearchQuery.trim()) + '"</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(t('hist_search_count', { n: matches.length })) + '</p>' +
+      '</div>' +
+      '<div class="explorer-detail-actions">' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="resetHistorySearchInput()">' + escapeHtml(t('hist_clear_search')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="setHistoryViewMode(\'table\')">' + escapeHtml(t('hist_mode_table')) + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + rowsHtml + '</div>';
+}
+
+function renderOverviewDetailHtml() {
+  const totalScenarios = allHistoryData.length;
+  const legacyCount = countInProject('none');
+
+  let bodyHtml = '';
+  if (userFolders.length === 0 && legacyCount === 0) {
+    bodyHtml = '<div class="explorer-note-banner">' +
+      '<div style="font-weight:600; color:var(--ink); margin-bottom:6px;">' + escapeHtml(t('hist_empty_projects')) + '</div>' +
+      '<button type="button" class="btn-pill-primary" onclick="openCreateFolderModal()">' + escapeHtml(t('btn_new_project')) + '</button>' +
+      '</div>';
+  } else {
+    bodyHtml += '<div class="explorer-overview-grid">';
+    userFolders.forEach(p => {
+      const pCount = countInProject(p.id);
+      const suites = projectSuitesCache.get(p.id) || [];
+      const chipsHtml = suites.length === 0
+        ? '<span style="font-size:12.5px; color:var(--slate); font-style:italic;">' + escapeHtml(t('tree_no_suites')) + '</span>'
+        : suites.map(s =>
+            '<button type="button" class="explorer-suite-chip" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)">' +
+              '<span>' + escapeHtml(s.name) + '</span>' +
+              '<span style="font-family:var(--font-mono); color:var(--slate);">(' + countInSuite(s.id) + ')</span>' +
+            '</button>'
+          ).join('');
+
+      bodyHtml += '<div class="explorer-entity-card">' +
+        '<div class="explorer-entity-head">' +
+          '<h4 class="explorer-entity-title">' + escapeHtml(p.name) + '</h4>' +
+          '<span class="nav-count-pill">' + escapeHtml(t('tree_scenarios_count', { n: pCount })) + '</span>' +
+        '</div>' +
+        '<div class="explorer-entity-meta">' + escapeHtml(t('hist_suites_count', { n: suites.length })) + '</div>' +
+        '<div class="explorer-suite-chips">' + chipsHtml + '</div>' +
+        '<div class="tree-row-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:4px;">' +
+          '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateSuiteModal(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_add_suite')) + '</button>' +
+          '<button type="button" class="btn-pill-outline btn-tree-action" onclick="selectHistoryProject(\'' + p.id + '\')">' + escapeHtml(t('hist_open_detail')) + '</button>' +
+        '</div>' +
+      '</div>';
+    });
+
+    if (legacyCount > 0) {
+      bodyHtml += '<div class="explorer-entity-card">' +
+        '<div class="explorer-entity-head">' +
+          '<h4 class="explorer-entity-title" style="font-style:italic; color:var(--slate);">' + escapeHtml(t('tree_legacy_uncat')) + '</h4>' +
+          '<span class="nav-count-pill">' + legacyCount + '</span>' +
+        '</div>' +
+        '<div class="tree-row-actions" style="display:flex; gap:8px; margin-top:auto;">' +
+          '<button type="button" class="btn-pill-outline btn-tree-action" onclick="selectHistoryProject(\'none\')">' + escapeHtml(t('hist_open_detail')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+    bodyHtml += '</div>';
+  }
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb">' + escapeHtml(t('hist_node_all')) + ' &rsaquo; ' + escapeHtml(t('tree_scenarios_count', { n: totalScenarios })) + '</div>' +
+        '<h3 class="explorer-detail-title">' + escapeHtml(t('hist_overview_title')) + '</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(t('hist_overview_desc')) + '</p>' +
+      '</div>' +
+      '<div class="explorer-detail-actions">' +
+        '<button type="button" class="btn-pill-primary" onclick="openCreateFolderModal()">' + escapeHtml(t('btn_new_project')) + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + bodyHtml + '</div>';
+}
+
+function renderProjectDetailHtml(p) {
+  const suites = projectSuitesCache.get(p.id) || [];
+  const pCount = countInProject(p.id);
+  const unassigned = allHistoryData.filter(h => h.folderId === p.id && !h.suiteId);
+
+  let suitesHtml = '';
+  if (suites.length === 0) {
+    suitesHtml = '<div class="explorer-note-banner">' +
+      escapeHtml(t('tree_no_suites')) + ' ' +
+      '<a href="javascript:void(0)" onclick="openCreateSuiteModal(\'' + p.id + '\', event)" style="color:var(--action-blue); text-decoration:underline; font-weight:500;">' + escapeHtml(t('tree_create_suite')) + '</a>' +
+      '</div>';
+  } else {
+    suitesHtml = '<div class="explorer-overview-grid">' + suites.map(s => {
+      const sScenarios = allHistoryData.filter(h => h.suiteId === s.id);
+      const stories = suiteStoriesCache.get(s.id) || [];
+      const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+      const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
+      const uniqueCount = countUniqueScenarioNames(sScenarios);
+      const metaParts = [];
+      if (stories.length > 0) metaParts.push(stories.length + ' US · ' + totalAcs + ' AC');
+      metaParts.push(escapeHtml(t('hist_unique_scenarios', { u: uniqueCount, total: sScenarios.length })));
+
+      return '<div class="explorer-entity-card">' +
+        '<div class="explorer-entity-head">' +
+          '<h4 class="explorer-entity-title" style="cursor:pointer;" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)">' + escapeHtml(s.name) + '</h4>' +
+          '<span class="nav-count-pill">' + sScenarios.length + '</span>' +
+        '</div>' +
+        '<div class="explorer-entity-meta">' + metaParts.join(' · ') + '</div>' +
+        '<div class="tree-row-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:4px;">' +
+          '<button type="button" class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">' + escapeHtml(t('tree_btn_run')) + '</span></button>' +
+          '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="selectHistorySuite(\'' + s.id + '\', \'' + p.id + '\', event)">' + escapeHtml(t('hist_open_detail')) + '</button>' +
+          '<button type="button" class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">' + escapeHtml(t('tree_btn_run_history')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  let unassignedHtml = '';
+  if (unassigned.length > 0) {
+    unassignedHtml = '<div class="explorer-story-card">' +
+      '<div class="explorer-story-head">' +
+        '<div class="explorer-story-info"><div class="explorer-story-title">' + escapeHtml(t('tree_unassigned_suite')) + ' (' + unassigned.length + ')</div></div>' +
+      '</div>' +
+      '<div class="explorer-scenario-list" style="border:none; border-radius:0;">' +
+        unassigned.map(h => scenarioRowHtml(h, 0)).join('') +
+      '</div>' +
+    '</div>';
+  }
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb"><a href="javascript:void(0)" onclick="selectHistoryAll(true)" style="color:var(--action-blue); text-decoration:none;">' + escapeHtml(t('tree_all_scenarios')) + '</a> &rsaquo; <span>' + escapeHtml(p.name) + '</span></div>' +
+        '<h3 class="explorer-detail-title"><span class="nav-level-tag" style="vertical-align:middle; margin-right:8px;">' + escapeHtml(t('hist_node_project')) + '</span>' + escapeHtml(p.name) + '</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(t('hist_suites_count', { n: suites.length })) + ' &middot; ' + escapeHtml(t('tree_scenarios_count', { n: pCount })) + '</p>' +
+      '</div>' +
+      '<div class="explorer-detail-actions">' +
+        '<button type="button" class="btn-pill-primary" onclick="openCreateSuiteModal(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_add_suite')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="renameProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteProjectPrompt(\'' + p.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + suitesHtml + unassignedHtml + '</div>';
+}
+
+function renderSuiteDetailHtml(s, p) {
+  const scenarios = allHistoryData.filter(h => h.suiteId === s.id);
+  const stories = suiteStoriesCache.get(s.id) || [];
+  const order = Array.isArray(s.scenarioOrder) ? s.scenarioOrder : [];
+  const rank = (name) => { const i = order.indexOf(name); return i === -1 ? Number.MAX_SAFE_INTEGER : i; };
+  const pId = p ? p.id : s.projectId;
+  const pName = p ? p.name : 'Project';
+  const sNameJs = escapeHtml(s.name).replace(/'/g, "\\'");
+  const uniqueCount = countUniqueScenarioNames(scenarios);
+
+  let bodyHtml = '';
+  if (stories.length === 0) {
+    bodyHtml += '<div class="explorer-note-banner">' + escapeHtml(t('hist_suite_legacy_note')) + '</div>';
+    if (scenarios.length === 0) {
+      bodyHtml += '<div class="explorer-note-banner" style="background:transparent;">' +
+        '<div style="margin-bottom:10px;">' + escapeHtml(t('tree_no_scenarios')) + '</div>' +
+        '<button type="button" class="btn-pill-primary" onclick="createScenarioInSuite(\'' + pId + '\', \'' + s.id + '\', event)">' + escapeHtml(t('hist_add_scenario_btn')) + '</button>' +
+        '</div>';
+    } else {
+      const ordered = scenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
+      bodyHtml += '<div class="explorer-scenario-list">' +
+        ordered.map((h, i) => scenarioRowHtml(h, 0, { suiteId: s.id, index: i, total: ordered.length })).join('') +
+        '</div>';
+    }
+  } else {
+    const activeByAc = getActiveScenarioByAcMap(s.id);
+    const suiteAcIds = new Set();
+
+    stories.forEach(st => {
+      const criteria = Array.isArray(st.criteria) ? st.criteria : [];
+      criteria.forEach(ac => suiteAcIds.add(ac.id));
+      const isStExpanded = expandedStories[st.id] !== false;
+      const linkedCount = criteria.filter(ac => activeByAc.has(ac.id)).length;
+
+      let acListHtml = '';
+      if (isStExpanded) {
+        if (criteria.length === 0) {
+          acListHtml = '<div class="explorer-note-banner" style="margin:12px 16px;">' + escapeHtml(t('tree_no_criteria')) + '</div>';
+        } else {
+          acListHtml = '<div class="explorer-ac-list">' + criteria.map(ac => {
+            const linkedScenario = activeByAc.get(ac.id);
+            const slotHtml = linkedScenario
+              ? '<div class="explorer-ac-scenario-slot">' +
+                  '<div class="explorer-scenario-main">' +
+                    (linkedScenario.testCaseId ? '<span class="trace-pill tc">' + escapeHtml(linkedScenario.testCaseId) + '</span>' : '') +
+                    '<span class="explorer-scenario-name">' + escapeHtml(linkedScenario.testSuite || 'Untitled') + '</span>' +
+                    statusBadgeHtml(linkedScenario.status) +
+                  '</div>' +
+                  '<div class="tree-row-actions" style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                    '<span style="font-size:12px; font-family:var(--font-mono); color:var(--slate);">' + new Date(linkedScenario.timestamp).toLocaleDateString() + '</span>' +
+                    '<select class="tree-move-select" aria-label="Move scenario" onchange="handleScenarioMove(\'' + linkedScenario.id + '\', this.value)">' + buildMoveOptionsHtml(linkedScenario) + '</select>' +
+                    '<button type="button" class="btn-pill-outline btn-tree-action" onclick="openEditTraceabilityModal(\'' + linkedScenario.id + '\', event)">' + escapeHtml(t('btn_edit_trace')) + '</button>' +
+                    '<button type="button" class="btn-pill-outline btn-tree-action" onclick="viewHistory(\'' + linkedScenario.id + '\')">' + escapeHtml(t('btn_view')) + '</button>' +
+                  '</div>' +
+                '</div>'
+              : '<div class="explorer-ac-scenario-slot is-empty">' +
+                  '<span style="font-size:13px; color:var(--slate); font-style:italic;">' + escapeHtml(t('tree_no_scenario_ac')) + '</span>' +
+                  '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="startScenarioFromCriterion(\'' + pId + '\', \'' + s.id + '\', \'' + ac.id + '\', event)">' + escapeHtml(t('tree_btn_add_scenario')) + '</button>' +
+                '</div>';
+
+            return '<div class="explorer-ac-row">' +
+              '<div class="explorer-ac-head">' +
+                (ac.code ? '<span class="trace-pill ac">' + escapeHtml(ac.code) + '</span>' : '') +
+                '<div class="explorer-ac-desc">' + escapeHtml(ac.description) + '</div>' +
+                '<div class="tree-row-actions" style="display:inline-flex; gap:6px; flex-shrink:0;">' +
+                  '<button type="button" class="btn-pill-outline btn-tree-action" onclick="openEditCriterionModal(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
+                  '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteCriterionPrompt(\'' + ac.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+                '</div>' +
+              '</div>' +
+              slotHtml +
+              '</div>';
+          }).join('') + '</div>';
+        }
+      }
+
+      bodyHtml += '<div class="explorer-story-card">' +
+        '<div class="explorer-story-head" onclick="toggleStoryExpand(\'' + st.id + '\', event)" style="cursor:pointer;">' +
+          '<div class="explorer-story-info">' +
+            '<div class="explorer-story-title-line">' +
+              '<span style="color:var(--slate); font-size:12px;">' + (isStExpanded ? '&#9662;' : '&#9656;') + '</span>' +
+              '<span class="trace-pill story">' + escapeHtml(st.code || 'STORY') + '</span>' +
+              '<span class="explorer-story-title">' + escapeHtml(st.title) + '</span>' +
+              '<span class="nav-count-pill">' + linkedCount + '/' + criteria.length + ' AC</span>' +
+            '</div>' +
+            (st.narrative ? '<div class="explorer-story-narrative">' + escapeHtml(st.narrative) + '</div>' : '') +
+          '</div>' +
+          '<div class="tree-row-actions" style="display:inline-flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
+            '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateCriterionModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_add_ac')) + '</button>' +
+            '<button type="button" class="btn-pill-outline btn-tree-action" onclick="openEditStoryModal(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('btn_edit')) + '</button>' +
+            '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteStoryPrompt(\'' + st.id + '\', \'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+          '</div>' +
+        '</div>' +
+        acListHtml +
+      '</div>';
+    });
+
+    const unlinkedScenarios = scenarios.filter(h => !h.acId || !suiteAcIds.has(h.acId));
+    if (unlinkedScenarios.length > 0) {
+      const orderedUnlinked = unlinkedScenarios.slice().sort((a, b) => rank(a.testSuite) - rank(b.testSuite));
+      bodyHtml += '<div class="explorer-story-card">' +
+        '<div class="explorer-story-head">' +
+          '<div class="explorer-story-info">' +
+            '<div class="explorer-story-title">' + escapeHtml(t('tree_unlinked_group', { n: orderedUnlinked.length })) + '</div>' +
+            '<div class="explorer-story-narrative">' + escapeHtml(t('hist_unlinked_note')) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="explorer-scenario-list" style="border:none; border-radius:0;">' +
+          orderedUnlinked.map((h, i) => scenarioRowHtml(h, 0, { suiteId: s.id, index: i, total: orderedUnlinked.length })).join('') +
+        '</div>' +
+      '</div>';
+    }
+  }
+
+  const totalAcs = stories.reduce((sum, st) => sum + ((st.criteria || []).length), 0);
+  const subtitleParts = [];
+  if (stories.length > 0) subtitleParts.push(stories.length + ' User Story · ' + totalAcs + ' AC');
+  subtitleParts.push(t('hist_unique_scenarios', { u: uniqueCount, total: scenarios.length }));
+  if (s.description) subtitleParts.push(s.description);
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb">' +
+          '<a href="javascript:void(0)" onclick="selectHistoryAll(true)" style="color:var(--action-blue); text-decoration:none;">' + escapeHtml(t('tree_all_scenarios')) + '</a> &rsaquo; ' +
+          '<a href="javascript:void(0)" onclick="selectHistoryProject(\'' + pId + '\')" style="color:var(--action-blue); text-decoration:none;">' + escapeHtml(pName) + '</a> &rsaquo; ' +
+          '<span>' + escapeHtml(s.name) + '</span>' +
+        '</div>' +
+        '<h3 class="explorer-detail-title"><span class="nav-level-tag" style="vertical-align:middle; margin-right:8px;">' + escapeHtml(t('hist_node_suite')) + '</span>' + escapeHtml(s.name) + '</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(subtitleParts.join(' · ')) + '</p>' +
+      '</div>' +
+      '<div class="explorer-detail-actions">' +
+        '<button type="button" class="btn-suite-run btn-tree-action" data-suite-id="' + s.id + '" onclick="runSuitePrompt(\'' + s.id + '\', \'' + sNameJs + '\', event)"><span class="run-label">' + escapeHtml(t('tree_btn_run')) + '</span></button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-accent" onclick="openCreateStoryModal(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_add_story')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="createScenarioInSuite(\'' + pId + '\', \'' + s.id + '\', event)">' + escapeHtml(t('hist_add_scenario_btn')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="showSuiteRunHistory(\'' + s.id + '\', \'' + sNameJs + '\', event)">' + escapeHtml(t('tree_btn_run_history')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action" onclick="renameSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_rename')) + '</button>' +
+        '<button type="button" class="btn-pill-outline btn-tree-action btn-tree-danger" onclick="deleteSuitePrompt(\'' + s.id + '\', event)">' + escapeHtml(t('tree_btn_delete')) + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + bodyHtml + '</div>';
+}
+
+function renderUnassignedDetailHtml(p) {
+  const unassigned = allHistoryData.filter(h => h.folderId === p.id && !h.suiteId);
+  const bodyHtml = unassigned.length === 0
+    ? '<div class="explorer-note-banner">' + escapeHtml(t('tree_no_scenarios')) + '</div>'
+    : '<div class="explorer-scenario-list">' + unassigned.map(h => scenarioRowHtml(h, 0)).join('') + '</div>';
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb"><a href="javascript:void(0)" onclick="selectHistoryProject(\'' + p.id + '\')" style="color:var(--action-blue); text-decoration:none;">' + escapeHtml(p.name) + '</a> &rsaquo; <span>' + escapeHtml(t('tree_unassigned_suite')) + '</span></div>' +
+        '<h3 class="explorer-detail-title">' + escapeHtml(t('tree_unassigned_suite')) + '</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(t('tree_scenarios_count', { n: unassigned.length })) + '</p>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + bodyHtml + '</div>';
+}
+
+function renderUncategorizedDetailHtml() {
+  const legacyScenarios = allHistoryData.filter(h => !h.folderId);
+  const bodyHtml = legacyScenarios.length === 0
+    ? '<div class="explorer-note-banner">' + escapeHtml(t('no_flow_history')) + '</div>'
+    : '<div class="explorer-scenario-list">' + legacyScenarios.map(h => scenarioRowHtml(h, 0)).join('') + '</div>';
+
+  return '<div class="explorer-detail-header">' +
+      '<div>' +
+        explorerBackBtnHtml() +
+        '<div class="explorer-breadcrumb"><a href="javascript:void(0)" onclick="selectHistoryAll(true)" style="color:var(--action-blue); text-decoration:none;">' + escapeHtml(t('tree_all_scenarios')) + '</a> &rsaquo; <span>' + escapeHtml(t('tree_legacy_uncat')) + '</span></div>' +
+        '<h3 class="explorer-detail-title">' + escapeHtml(t('tree_legacy_uncat')) + '</h3>' +
+        '<p class="explorer-detail-subtitle">' + escapeHtml(t('tree_scenarios_count', { n: legacyScenarios.length })) + '</p>' +
+      '</div>' +
+    '</div>' +
+    '<div class="explorer-detail-body">' + bodyHtml + '</div>';
 }
 
 window.handleScenarioMove = async function (id, targetValue) {
@@ -4356,15 +4772,16 @@ window.submitEditTraceability = async function (event) {
 window.runSuitePrompt = async function (suiteId, suiteName, event) {
   if (event) event.stopPropagation();
 
-  const btn = document.querySelector('.btn-suite-run[data-suite-id="' + suiteId + '"]');
-  if (btn && btn.dataset.running === '1') return; // guard double-click
-  const label = btn ? btn.querySelector('.run-label') : null;
-  const restore = label ? label.textContent : 'Run';
-  if (btn) {
+  const runBtns = Array.from(document.querySelectorAll('.btn-suite-run[data-suite-id="' + suiteId + '"]'));
+  if (runBtns.some(btn => btn.dataset.running === '1')) return; // guard double-click
+  const firstLabel = runBtns[0] ? runBtns[0].querySelector('.run-label') : null;
+  const restore = firstLabel ? firstLabel.textContent : 'Run';
+  runBtns.forEach(btn => {
     btn.dataset.running = '1';
     btn.disabled = true;
-    if (label) label.textContent = 'Running...';
-  }
+    const lbl = btn.querySelector('.run-label');
+    if (lbl) lbl.textContent = 'Running...';
+  });
 
   let progressOpen = false;
   try {
@@ -4444,13 +4861,12 @@ window.runSuitePrompt = async function (suiteId, suiteName, event) {
     if (progressOpen && Swal.isVisible()) Swal.close();
     showSnackbar({ type: 'error', title: 'Network Error', message: 'Connection to the server was lost while running this suite.' });
   } finally {
-    const b = document.querySelector('.btn-suite-run[data-suite-id="' + suiteId + '"]');
-    if (b) {
+    document.querySelectorAll('.btn-suite-run[data-suite-id="' + suiteId + '"]').forEach(b => {
       b.dataset.running = '';
       b.disabled = false;
       const l = b.querySelector('.run-label');
       if (l) l.textContent = restore;
-    }
+    });
   }
 };
 
@@ -4969,6 +5385,10 @@ function getFilteredHistory(critDisplayMap) {
     filtered = filtered.filter(h => h.folderId === historyProjectFilter);
   }
 
+  if (historyViewMode === 'table' && historyStatusFilter && historyStatusFilter !== 'ALL') {
+    filtered = filtered.filter(h => h.status === historyStatusFilter);
+  }
+
   if (historySearchQuery) {
     filtered = filtered.filter(h => {
       const acMeta = h.acId ? map.get(h.acId) : null;
@@ -5070,8 +5490,8 @@ function renderHistoryTable() {
       }
     }
     const locationTag = project
-      ? `<div style="font-size: 11px; color: var(--slate); margin-top: 2px;">${escapeHtml(project.name)}${suiteName ? ' &nbsp;›&nbsp; ' + escapeHtml(suiteName) : ''}</div>`
-      : `<div style="font-size: 11px; color: var(--slate); margin-top: 2px; font-style: italic;">${escapeHtml(t('tree_uncategorized'))}</div>`;
+      ? `<div style="font-size: 12px; color: var(--slate); margin-top: 2px;">${escapeHtml(project.name)}${suiteName ? ' &nbsp;&rsaquo;&nbsp; ' + escapeHtml(suiteName) : ''}</div>`
+      : `<div style="font-size: 12px; color: var(--slate); margin-top: 2px; font-style: italic;">${escapeHtml(t('tree_uncategorized'))}</div>`;
 
     const acMeta = h.acId ? critDisplayMap.get(h.acId) : null;
     const tracePills = [];
@@ -5090,19 +5510,19 @@ function renderHistoryTable() {
     const isChecked = selectedHistoryIds.has(h.id) ? ' checked' : '';
     tr.innerHTML = `
           <td data-label="Select" style="text-align: center; vertical-align: middle;"><input type="checkbox" class="history-row-check" data-id="${h.id}" onclick="toggleHistoryRow('${h.id}', this.checked)"${isChecked} style="cursor: pointer;" /></td>
-          <td data-label="Date & Time" style="vertical-align: middle;"><span style="font-size: 11px; font-family: var(--font-mono); color: var(--slate);">${new Date(h.timestamp).toLocaleString()}</span></td>
+          <td data-label="Date & Time" style="vertical-align: middle;"><span style="font-size: 12px; font-family: var(--font-mono); color: var(--slate);">${new Date(h.timestamp).toLocaleString()}</span></td>
           <td data-label="Scenario Name" style="vertical-align: middle;">
-            <div style="font-weight: 500;">${escapeHtml(h.testSuite || 'Untitled Scenario')}</div>
+            <div style="font-size: 14px; font-weight: 500; color: var(--ink);">${escapeHtml(h.testSuite || 'Untitled Scenario')}</div>
             ${locationTag}
             ${traceLine}
           </td>
-          <td data-label="Target URL" style="vertical-align: middle;"><span style="font-family: var(--font-mono); font-size: 11px; word-break: break-all;">${escapeHtml(h.targetUrl || '-')}</span></td>
+          <td data-label="Target URL" style="vertical-align: middle;"><span style="font-family: var(--font-mono); font-size: 12px; color: var(--body-muted); word-break: break-all;">${escapeHtml(h.targetUrl || '-')}</span></td>
           <td data-label="Status" style="text-align: center; vertical-align: middle;"><span class="${badgeClass}">${h.status}</span></td>
           <td data-label="Action" style="text-align: center; vertical-align: middle;">
-            <div style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap;">
-              <button class="btn-pill-outline" onclick="openEditTraceabilityModal('${h.id}')" style="padding: 4px 8px; font-size: 11px; min-height: unset; height: auto;">${escapeHtml(t('btn_edit_trace'))}</button>
-              <button class="btn-pill-outline" onclick="viewHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto;">${escapeHtml(t('btn_view'))}</button>
-              <button class="btn-pill-outline" onclick="deleteHistory('${h.id}')" style="padding: 4px 10px; font-size: 11px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_delete'))}</button>
+            <div class="history-action-row">
+              <button type="button" class="btn-pill-outline history-action-btn" onclick="openEditTraceabilityModal('${h.id}')">${escapeHtml(t('btn_edit_trace'))}</button>
+              <button type="button" class="btn-pill-outline history-action-btn" onclick="viewHistory('${h.id}')">${escapeHtml(t('btn_view'))}</button>
+              <button type="button" class="btn-pill-outline history-action-btn" onclick="deleteHistory('${h.id}')" style="color: var(--coral); border-color: var(--coral);">${escapeHtml(t('btn_delete'))}</button>
             </div>
           </td>
         `;
@@ -6276,6 +6696,28 @@ const APP_I18N = {
     warn_select_story_first: 'Please select or create a User Story first.',
     ac_claimed_by: 'Used by: {name}',
     snack_ac_prefilled: 'Project, Suite, and Acceptance Criteria have been preselected.',
+    snack_suite_prefilled: 'Project and Test Suite have been preselected.',
+    hist_hierarchy_guide: 'Hierarchy: Project > Test Suite > User Story (optional) > Acceptance Criteria (optional) > Scenario',
+    hist_mode_explorer: 'Hierarchy Explorer',
+    hist_mode_table: 'Execution Log',
+    hist_status_all: 'All Statuses',
+    hist_clear_scope: 'Clear filter',
+    hist_back_list: 'Back to List',
+    hist_node_all: 'ALL',
+    hist_node_project: 'PROJECT',
+    hist_node_suite: 'SUITE',
+    hist_search_results: 'Search Results',
+    hist_search_count: '{n} matching scenario record(s)',
+    hist_clear_search: 'Clear search',
+    hist_empty_projects: 'No projects yet. Create a Project to organize suites, optional User Stories, and Acceptance Criteria.',
+    hist_suites_count: '{n} suite(s)',
+    hist_open_detail: 'Open',
+    hist_unique_scenarios: '{u} unique scenarios ({total} records)',
+    hist_suite_legacy_note: 'This suite does not use User Stories yet. All scenarios below run in order when you click Run Suite. Click + User Story anytime if you want BA traceability.',
+    hist_add_scenario_btn: '+ Add Scenario',
+    hist_unlinked_note: 'Scenarios not linked to any Acceptance Criteria. They still run during Run Suite and can be linked via Edit TC / AC.',
+    hist_overview_title: 'All Projects & Traceability Overview',
+    hist_overview_desc: 'Select a Project or Suite on the left to manage User Stories, Acceptance Criteria, and Scenarios, or jump straight from the cards below.',
     tree_btn_add_story: '+ User Story',
     tree_btn_add_ac: '+ AC',
     tree_btn_add_scenario: '+ Scenario',
@@ -6575,6 +7017,28 @@ const APP_I18N = {
     warn_select_story_first: 'Pilih atau buat User Story terlebih dahulu.',
     ac_claimed_by: 'Dipakai: {name}',
     snack_ac_prefilled: 'Project, Suite, dan Acceptance Criteria sudah dipilih otomatis.',
+    snack_suite_prefilled: 'Project dan Test Suite sudah dipilih otomatis.',
+    hist_hierarchy_guide: 'Alur Hierarki: Project > Test Suite > User Story (opsional) > Acceptance Criteria (opsional) > Scenario',
+    hist_mode_explorer: 'Explorer Hierarki',
+    hist_mode_table: 'Riwayat Eksekusi',
+    hist_status_all: 'Semua Status',
+    hist_clear_scope: 'Hapus filter',
+    hist_back_list: 'Kembali ke Daftar',
+    hist_node_all: 'SEMUA',
+    hist_node_project: 'PROJECT',
+    hist_node_suite: 'SUITE',
+    hist_search_results: 'Hasil Pencarian',
+    hist_search_count: '{n} riwayat scenario ditemukan',
+    hist_clear_search: 'Reset cari',
+    hist_empty_projects: 'Belum ada Project. Buat Project untuk mengelompokkan Suite, User Story opsional, dan Acceptance Criteria.',
+    hist_suites_count: '{n} suite',
+    hist_open_detail: 'Buka',
+    hist_unique_scenarios: '{u} skenario unik ({total} total riwayat)',
+    hist_suite_legacy_note: 'Suite ini belum memakai User Story. Semua skenario di bawah dijalankan berurutan saat Run Suite. Klik + User Story kapan saja bila butuh traceability.',
+    hist_add_scenario_btn: '+ Buat Scenario',
+    hist_unlinked_note: 'Skenario yang belum terhubung ke Acceptance Criteria. Tetap ikut dijalankan saat Run Suite dan dapat ditautkan lewat Edit TC / AC.',
+    hist_overview_title: 'Ringkasan Project & Traceability',
+    hist_overview_desc: 'Pilih Project atau Suite di panel kiri untuk mengelola User Story, Acceptance Criteria, dan Scenario, atau buka langsung dari kartu di bawah.',
     tree_btn_add_story: '+ User Story',
     tree_btn_add_ac: '+ AC',
     tree_btn_add_scenario: '+ Skenario',
@@ -6715,8 +7179,9 @@ window.setAppLang = function (lang) {
   });
 
   if (typeof updateRecorderStatsUI === 'function') updateRecorderStatsUI();
+  if (typeof updateHistoryFilterChip === 'function') updateHistoryFilterChip();
   if (typeof renderFolderTree === 'function' && Array.isArray(userFolders) && document.getElementById('folderTree')) {
-    if (allHistoryData.length > 0 || userFolders.length > 0) renderFolderTree();
+    if (allHistoryData.length > 0 || userFolders.length > 0 || authToken) renderFolderTree();
   }
   if (typeof renderHistoryTable === 'function' && Array.isArray(allHistoryData) && document.getElementById('historyTableBody')) {
     if (allHistoryData.length > 0 || document.querySelector('#historyTableBody [data-i18n="no_flow_history"]')) {

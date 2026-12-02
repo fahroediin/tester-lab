@@ -453,58 +453,96 @@
     </div>
     </div> <!-- END TAB BUILDER -->
 
-    <!-- TAB: FLOW HISTORY -->
+    <!-- TAB: FLOW HISTORY (Split-Pane Explorer & Execution Log) -->
     <div id="tabHistory" role="tabpanel" aria-labelledby="navHistory" style="display: none; width: 100%;">
-      <div class="card" style="width: 100%;">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-          <div class="card-title" data-i18n="hist_card_title" style="white-space: nowrap;">My Flow History</div>
-          <div class="history-toolbar-actions" style="display: flex; gap: 12px; flex: 1; justify-content: flex-end; flex-wrap: wrap;">
-            <input type="text" id="historySearchInput" placeholder="Search history..." data-i18n-placeholder="ph_search_history" style="max-width: 250px; font-size: 13px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2); color: var(--text-main);" oninput="handleHistorySearch(event)" />
-            <button class="btn-pill-outline" data-i18n="btn_refresh" onclick="loadHistory()">Refresh</button>
+      <div class="card history-workspace-card" style="width: 100%;">
+        <div class="history-header-bar">
+          <div class="history-header-copy">
+            <div class="card-title" data-i18n="hist_card_title">My Flow History</div>
+            <p class="history-hierarchy-guide" data-i18n="hist_hierarchy_guide">
+              Hierarchy: Project &rsaquo; Test Suite &rsaquo; User Story (optional) &rsaquo; Acceptance Criteria (optional) &rsaquo; Scenario
+            </p>
+          </div>
+          <div class="history-header-controls">
+            <div class="history-mode-switch" role="tablist" aria-label="History view mode">
+              <button type="button" role="tab" aria-selected="true" class="history-mode-btn active" id="btnHistoryViewExplorer" data-i18n="hist_mode_explorer" onclick="setHistoryViewMode('explorer')">Hierarchy Explorer</button>
+              <button type="button" role="tab" aria-selected="false" class="history-mode-btn" id="btnHistoryViewTable" data-i18n="hist_mode_table" onclick="setHistoryViewMode('table')">Execution Log</button>
+            </div>
+            <button type="button" class="btn-pill-primary" data-i18n="btn_new_project" onclick="openCreateFolderModal()">+ New Project</button>
           </div>
         </div>
 
-        <!-- Project & Suite Tree -->
-        <div id="folderTree" style="margin-bottom: 16px; border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden;">
-          <div style="padding: 20px; text-align: center; color: var(--slate); font-size: 13px;" data-i18n="loading_projects_tree">Loading projects & suites...</div>
+        <div class="history-toolbar-row">
+          <div class="history-search-wrap">
+            <svg class="history-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="historySearchInput" placeholder="Search project, suite, story, AC, TC ID, or scenario..." data-i18n-placeholder="ph_search_history" aria-label="Search repository and history" oninput="handleHistorySearch(event)" />
+          </div>
+          <div class="history-toolbar-right">
+            <div id="historyFilterChip" class="history-filter-chip" style="display: none;"></div>
+            <select id="historyStatusFilter" class="history-status-select" aria-label="Filter by status" onchange="setHistoryStatusFilter(this.value)" style="display: none;">
+              <option value="ALL" data-i18n="hist_status_all">All Statuses</option>
+              <option value="SUCCESS">SUCCESS</option>
+              <option value="FAILED">FAILED</option>
+              <option value="GENERATED">GENERATED</option>
+            </select>
+            <button type="button" class="btn-pill-outline" data-i18n="btn_refresh" onclick="loadHistory()">Refresh</button>
+          </div>
         </div>
 
-        <!-- Bulk action toolbar: shown only when at least one row is selected -->
-        <div id="historyBulkBar" style="display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2);">
-          <span id="historyBulkCount" style="font-size: 13px; font-weight: 500;">0 selected</span>
-          <select id="historyBulkMoveSelect" onchange="handleBulkMove(this.value)" style="font-size: 12px; padding: 4px 8px;">
-            <option value="">Move to...</option>
-          </select>
-          <button class="btn-pill-outline" id="btnBulkDelete" data-i18n="bulk_delete" onclick="handleBulkDelete()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete selected</button>
-          <button class="btn-pill-outline" id="btnBulkClear" data-i18n="bulk_clear" onclick="clearHistorySelection()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto;">Clear selection</button>
+        <!-- MODE 1: SPLIT-PANE HIERARCHY EXPLORER -->
+        <div id="historyExplorerPane" class="history-split-pane" data-mobile-pane="list">
+          <aside class="explorer-master-pane" aria-label="Project and Suite navigator">
+            <div id="folderTree">
+              <div style="padding: 20px; text-align: center; color: var(--slate); font-size: 13px;" data-i18n="loading_projects_tree">Loading projects & suites...</div>
+            </div>
+          </aside>
+          <section class="explorer-detail-pane" id="explorerDetailPane" aria-live="polite">
+            <div style="padding: 32px 24px; text-align: center; color: var(--slate); font-size: 13.5px;" data-i18n="loading_projects_tree">Loading projects & suites...</div>
+          </section>
         </div>
 
-        <div style="overflow-x: auto;">
-          <table class="summary-table" style="width: 100%;">
-            <thead>
-              <tr>
-                <th style="width: 36px; text-align: center;"><input type="checkbox" id="historySelectAll" onclick="toggleHistorySelectAll(this.checked)" title="Select all on this page" aria-label="Select all on this page" style="cursor: pointer;" /></th>
-                <th style="width: 160px; cursor: pointer; user-select: none;" onclick="handleHistorySort('timestamp')"><span data-i18n="th_datetime">Date & Time</span> <span id="sort-icon-timestamp">↓</span></th>
-                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('testSuite')"><span data-i18n="th_scenario_name">Scenario Name</span> <span id="sort-icon-testSuite"></span></th>
-                <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('targetUrl')"><span data-i18n="th_target_url">Target URL</span> <span id="sort-icon-targetUrl"></span></th>
-                <th style="width: 100px; text-align: center; cursor: pointer; user-select: none;" onclick="handleHistorySort('status')"><span data-i18n="th_status">Status</span> <span id="sort-icon-status"></span></th>
-                <th style="width: 140px; text-align: center;" data-i18n="th_action">Action</th>
-              </tr>
-            </thead>
-            <tbody id="historyTableBody">
-              <tr>
-                <td colspan="6" style="text-align: center; color: var(--slate); padding: 32px 0;" data-i18n="loading_history">Loading history...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        
-        <!-- Pagination Controls -->
-        <div id="historyPagination" style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
-          <div style="font-size: 13px; color: var(--slate);" id="historyPageInfo">Showing 0 to 0 of 0 entries</div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn-pill-outline" id="btnHistoryPrev" data-i18n="btn_previous" onclick="changeHistoryPage(-1)" disabled style="padding: 4px 12px;">Previous</button>
-            <button class="btn-pill-outline" id="btnHistoryNext" data-i18n="btn_next" onclick="changeHistoryPage(1)" disabled style="padding: 4px 12px;">Next</button>
+        <!-- MODE 2: EXECUTION LOG TABLE -->
+        <div id="historyTablePane" style="display: none;">
+          <!-- Bulk action toolbar: shown only when at least one row is selected -->
+          <div id="historyBulkBar" style="display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface-2);">
+            <span id="historyBulkCount" style="font-size: 13px; font-weight: 500;">0 selected</span>
+            <select id="historyBulkMoveSelect" aria-label="Move selected scenarios" onchange="handleBulkMove(this.value)" style="font-size: 12px; padding: 4px 8px;">
+              <option value="">Move to...</option>
+            </select>
+            <button class="btn-pill-outline" id="btnBulkDelete" data-i18n="bulk_delete" onclick="handleBulkDelete()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto; color: var(--coral); border-color: var(--coral);">Delete selected</button>
+            <button class="btn-pill-outline" id="btnBulkClear" data-i18n="bulk_clear" onclick="clearHistorySelection()" style="padding: 4px 12px; font-size: 12px; min-height: unset; height: auto;">Clear selection</button>
+          </div>
+
+          <div class="history-table-frame">
+            <table class="summary-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;"><input type="checkbox" id="historySelectAll" onclick="toggleHistorySelectAll(this.checked)" title="Select all on this page" aria-label="Select all on this page" style="cursor: pointer;" /></th>
+                  <th style="width: 165px; cursor: pointer; user-select: none;" onclick="handleHistorySort('timestamp')"><span data-i18n="th_datetime">Date & Time</span> <span id="sort-icon-timestamp">↓</span></th>
+                  <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('testSuite')"><span data-i18n="th_scenario_name">Scenario Name</span> <span id="sort-icon-testSuite"></span></th>
+                  <th style="cursor: pointer; user-select: none;" onclick="handleHistorySort('targetUrl')"><span data-i18n="th_target_url">Target URL</span> <span id="sort-icon-targetUrl"></span></th>
+                  <th style="width: 112px; text-align: center; cursor: pointer; user-select: none;" onclick="handleHistorySort('status')"><span data-i18n="th_status">Status</span> <span id="sort-icon-status"></span></th>
+                  <th class="history-action-col" style="min-width: 230px; text-align: center;" data-i18n="th_action">Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr>
+                  <td colspan="6" style="text-align: center; color: var(--slate); padding: 32px 0;" data-i18n="loading_history">Loading history...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Controls -->
+          <div id="historyPagination" style="display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--hairline); margin-top: 16px;">
+            <div style="font-size: 13px; color: var(--slate);" id="historyPageInfo">Showing 0 to 0 of 0 entries</div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-pill-outline" id="btnHistoryPrev" data-i18n="btn_previous" onclick="changeHistoryPage(-1)" disabled style="padding: 6px 14px;">Previous</button>
+              <button class="btn-pill-outline" id="btnHistoryNext" data-i18n="btn_next" onclick="changeHistoryPage(1)" disabled style="padding: 6px 14px;">Next</button>
+            </div>
           </div>
         </div>
       </div>

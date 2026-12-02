@@ -382,5 +382,59 @@ function ok(name, cond) {
     appSrc.includes('openBuilderCreateStoryModal') &&
     appSrc.includes('openBuilderCreateCriterionModal'));
 
+  console.log('\n[10] Flow History Split-Pane Explorer & Log Mode Revamp (Opsi A)');
+  const cssSrc = fs.readFileSync(path.join(process.cwd(), 'public', 'css', 'style.css'), 'utf-8');
+  const histSlice = htmlSrc.slice(htmlSrc.indexOf('id="tabHistory"'), htmlSrc.indexOf('id="tabApiKeys"'));
+
+  ok('tabHistory contains Split-Pane Explorer & Execution Log switcher controls',
+    histSlice.includes('id="btnHistoryViewExplorer"') &&
+    histSlice.includes('id="btnHistoryViewTable"') &&
+    histSlice.includes('id="historyExplorerPane"') &&
+    histSlice.includes('id="folderTree"') &&
+    histSlice.includes('id="explorerDetailPane"') &&
+    histSlice.includes('id="historyTablePane"') &&
+    histSlice.includes('id="historyStatusFilter"') &&
+    histSlice.includes('openCreateFolderModal()'));
+
+  ok('tabHistory table widens Action column beyond cramped 140px',
+    !histSlice.includes('width: 140px;'));
+
+  ok('style.css defines Split-Pane, Detail Story/AC cards, and preserves folderTree hooks',
+    cssSrc.includes('.history-split-pane') &&
+    cssSrc.includes('.explorer-detail-pane') &&
+    cssSrc.includes('.explorer-story-card') &&
+    cssSrc.includes('.explorer-ac-row') &&
+    cssSrc.includes('#folderTree .folder-row') &&
+    cssSrc.includes('#historySearchInput'));
+
+  const revampI18nKeys = [
+    'hist_mode_explorer', 'hist_mode_table', 'hist_hierarchy_guide',
+    'hist_back_list', 'hist_status_all', 'hist_overview_title',
+    'hist_overview_desc', 'hist_empty_projects', 'hist_add_scenario_btn',
+    'hist_suite_legacy_note', 'hist_node_project', 'hist_node_suite'
+  ];
+  for (const key of revampI18nKeys) {
+    ok('APP_I18N.en & APP_I18N.id both define ' + key,
+      enSlice.includes(key + ':') && idSlice.includes(key + ':'));
+  }
+
+  ok('app.js implements Split-Pane mode toggle, Explorer detail renderer, and scenario builder launch',
+    appSrc.includes('function setHistoryViewMode(') &&
+    appSrc.includes('function setHistoryStatusFilter(') &&
+    appSrc.includes('function renderExplorerDetailPane(') &&
+    appSrc.includes('function createScenarioInSuite(') &&
+    appSrc.includes('function explorerBackToList(') &&
+    appSrc.includes('tree-row-name') &&
+    appSrc.includes('tree-row-actions'));
+
+  const vm = require('vm');
+  let appJsParses = true;
+  try {
+    new vm.Script(appSrc);
+  } catch (e) {
+    appJsParses = false;
+  }
+  ok('public/js/app.js parses cleanly with zero syntax or redeclaration errors', appJsParses);
+
   console.log('\nTotal passed: ' + passed);
 })();
