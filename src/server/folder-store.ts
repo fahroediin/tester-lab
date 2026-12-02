@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
-import { projectByIdCache, invalidateProjectCache } from './lib/auth-cache.js';
+import { projectByIdCache, invalidateProjectCache, invalidateUserWorkspaceCache } from './lib/auth-cache.js';
 
 export interface Project {
   id: string;
@@ -95,6 +95,7 @@ export async function createProject(userId: string, name: string, description = 
     console.error('Failed to create project:', error);
     throw new Error('Failed to create project');
   }
+  invalidateUserWorkspaceCache(userId);
   return rowToProject(data);
 }
 

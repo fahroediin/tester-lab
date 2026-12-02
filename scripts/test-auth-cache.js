@@ -14,7 +14,11 @@ const {
   invalidateUserAuthCache,
   invalidateApiKeyCacheById,
   invalidateProjectCache,
-  invalidateSuiteCache
+  invalidateSuiteCache,
+  invalidateSuiteStoriesCache,
+  invalidateUserWorkspaceCache,
+  userWorkspaceCache,
+  suiteStoriesBySuiteCache
 } = require('../dist/server/lib/auth-cache.js');
 const { findUserByIdAsync } = require('../dist/server/auth-store.js');
 const { validateApiKey } = require('../dist/server/api-key-store.js');
@@ -184,6 +188,26 @@ function ok(name, cond) {
   await getProjectById('proj-1', { fetchProject });
   await getSuiteById('suite-1', { fetchSuite });
   ok('invalidateProjectCache clears project AND its cached suites', projFetches === 2 && suiteFetches === 3);
+
+  console.log('\n[5] Workspace & Suite Stories cache invalidation');
+  clearAllAuthCaches();
+  userWorkspaceCache.set('usr-1', { history: [{ id: 'h1' }] });
+  userWorkspaceCache.set('usr-2', { history: [{ id: 'h2' }] });
+  suiteStoriesBySuiteCache.set('suite-1', [{ id: 'st-1', criteria: [] }]);
+  ok('workspace and suiteStories caches store entries',
+    userWorkspaceCache.get('usr-1') !== undefined &&
+    suiteStoriesBySuiteCache.get('suite-1') !== undefined);
+
+  invalidateSuiteStoriesCache('suite-1', 'usr-1');
+  ok('invalidateSuiteStoriesCache clears target suite stories and owner workspace only',
+    suiteStoriesBySuiteCache.get('suite-1') === undefined &&
+    userWorkspaceCache.get('usr-1') === undefined &&
+    userWorkspaceCache.get('usr-2') !== undefined);
+
+  userWorkspaceCache.set('usr-1', { history: [] });
+  invalidateUserWorkspaceCache();
+  ok('invalidateUserWorkspaceCache() clears all user workspaces when userId omitted',
+    userWorkspaceCache.size === 0);
 
   console.log('\nALL AUTH CACHE TESTS PASSED (' + passed + ' assertions)\n');
 })().catch((e) => { console.error(e); process.exit(1); });

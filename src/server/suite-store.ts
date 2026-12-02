@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
-import { suiteByIdCache, invalidateSuiteCache } from './lib/auth-cache.js';
+import { suiteByIdCache, invalidateSuiteCache, invalidateUserWorkspaceCache } from './lib/auth-cache.js';
 
 export interface Suite {
   id: string;
@@ -77,6 +77,22 @@ export async function getSuitesByProjectId(projectId: string): Promise<Suite[]> 
   return (data || []).map(rowToSuite);
 }
 
+export async function getSuitesByProjectIds(projectIds: string[]): Promise<Suite[]> {
+  const ids = Array.from(new Set(projectIds.filter(Boolean)));
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('suites')
+    .select('*')
+    .in('project_id', ids)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.error('Failed to fetch suites batch:', error);
+    return [];
+  }
+  return (data || []).map(rowToSuite);
+}
+
 export interface GetSuiteByIdDeps {
   fetchSuite?: (id: string) => Promise<Suite | undefined>;
 }
@@ -125,6 +141,7 @@ export async function createSuite(projectId: string, name: string, description =
     console.error('Failed to create suite:', error);
     throw new Error('Failed to create suite');
   }
+  invalidateUserWorkspaceCache();
   return rowToSuite(data);
 }
 

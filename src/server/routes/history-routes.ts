@@ -2,9 +2,11 @@ import { Router, Response } from 'express';
 import { authenticateJWT, requireApprovedUser } from '../auth-middleware.js';
 import type { AuthenticatedRequest } from '../auth-middleware.js';
 import { getUserHistorySummaries, getHistoryById, deleteHistory, updateHistory, getRunnableScenariosBySuite } from '../flow-history-store.js';
-import { getProjectById } from '../folder-store.js';
-import { getSuiteById } from '../suite-store.js';
-import { getCriterionWithSuite, findActiveAcConflict, normalizeOptionalTag } from '../story-store.js';
+import type { FlowHistorySummary } from '../flow-history-store.js';
+import { getUserProjects, getProjectById } from '../folder-store.js';
+import { getSuiteById, getSuitesByProjectIds } from '../suite-store.js';
+import { getCriterionWithSuite, getStoryTreesBySuiteIds, findActiveAcConflict, normalizeOptionalTag } from '../story-store.js';
+import { userWorkspaceCache } from '../lib/auth-cache.js';
 import { dedupeLatestByName } from '../services/run-suite-service.js';
 import { signVideoUrl } from '../lib/storage-url.js';
 import { validateCodeEdit, resolveSuiteOnProjectMove } from '../services/history-edit-service.js';
@@ -28,6 +30,23 @@ export function resolveAcOnSuiteMove(
     return currentAcId;
   }
   return null;
+}
+
+function shapeHistorySummary(h: FlowHistorySummary) {
+  return {
+    id: h.id,
+    folderId: h.folderId || null,
+    projectId: h.folderId || null,
+    suiteId: h.suiteId || null,
+    acId: h.acId || null,
+    testCaseId: h.testCaseId || null,
+    timestamp: h.timestamp,
+    testSuite: h.testSuite,
+    targetUrl: h.targetUrl,
+    status: h.status,
+    durationMs: h.durationMs,
+    hasVideo: h.hasVideo
+  };
 }
 
 /**
@@ -59,26 +78,73 @@ historyRoutes.get('/', authenticateJWT, requireApprovedUser, async (req: Authent
       filtered = filtered.filter(h => (suiteFilter === 'none' ? !h.suiteId : h.suiteId === suiteFilter));
     }
 
-    // Shape the summary for the client (projectId mirrors folderId for compatibility).
-    const summary = filtered.map(h => ({
-      id: h.id,
-      folderId: h.folderId || null,
-      projectId: h.folderId || null,
-      suiteId: h.suiteId || null,
-      acId: h.acId || null,
-      testCaseId: h.testCaseId || null,
-      timestamp: h.timestamp,
-      testSuite: h.testSuite,
-      targetUrl: h.targetUrl,
-      status: h.status,
-      durationMs: h.durationMs,
-      hasVideo: h.hasVideo
-    }));
-
-    res.json({ success: true, history: summary });
+    res.json({ success: true, history: filtered.map(shapeHistorySummary) });
   } catch (err: unknown) {
     const error = err as Error;
     res.status(500).json({ success: false, error: error.message || 'Failed to fetch history' });
+  }
+});
+
+/**
+ * GET /api/v1/history/workspace
+ * Single-roundtrip batched loader returning history summaries, projects,
+ * per-project suites, and per-suite stories/AC so tab switches avoid N+M calls.
+ */
+historyRoutes.get('/workspace', authenticateJWT, requireApprovedUser, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    if (!forceRefresh) {
+      const cached = userWorkspaceCache.get(userId);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+    }
+
+    const [rawHistory, rawProjects] = await Promise.all([
+      getUserHistorySummaries(userId),
+      getUserProjects(userId)
+    ]);
+
+    const projectCounts: Record<string, number> = {};
+    const suiteCounts: Record<string, number> = {};
+    let uncategorizedCount = 0;
+    for (const h of rawHistory) {
+      if (h.folderId) projectCounts[h.folderId] = (projectCounts[h.folderId] || 0) + 1;
+      else uncategorizedCount += 1;
+      if (h.suiteId) suiteCounts[h.suiteId] = (suiteCounts[h.suiteId] || 0) + 1;
+    }
+
+    const projectIds = rawProjects.map((p) => p.id);
+    const allSuites = await getSuitesByProjectIds(projectIds);
+    const suiteIds = allSuites.map((s) => s.id);
+    const storiesBySuite = await getStoryTreesBySuiteIds(suiteIds);
+
+    const projects = rawProjects.map((p) => ({ ...p, scenarioCount: projectCounts[p.id] || 0 }));
+    const suitesByProject: Record<string, Array<(typeof allSuites)[number] & { scenarioCount: number }>> = {};
+    for (const p of rawProjects) {
+      suitesByProject[p.id] = [];
+    }
+    for (const s of allSuites) {
+      const list = suitesByProject[s.projectId] || [];
+      list.push({ ...s, scenarioCount: suiteCounts[s.id] || 0 });
+      suitesByProject[s.projectId] = list;
+    }
+
+    const payload = {
+      success: true,
+      history: rawHistory.map(shapeHistorySummary),
+      projects,
+      uncategorizedCount,
+      suitesByProject,
+      storiesBySuite
+    };
+    userWorkspaceCache.set(userId, payload);
+    res.json(payload);
+  } catch (err: unknown) {
+    const error = err as Error;
+    res.status(500).json({ success: false, error: error.message || 'Failed to fetch workspace data' });
   }
 });
 

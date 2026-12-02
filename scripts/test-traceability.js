@@ -481,5 +481,38 @@ function ok(name, cond) {
     cssSrc.includes('text-overflow: ellipsis;') &&
     cssSrc.includes('.trace-select-preview'));
 
+  console.log('\n[13] Empty Traceability Compact Layout, Workspace Batch Endpoint & Client Cache');
+  ok('style.css scopes .hist-trace-text flex basis to .hist-trace-item and adds .hist-trace-empty + .is-empty',
+    cssSrc.includes('.hist-trace-item .hist-trace-text') &&
+    cssSrc.includes('.hist-trace-empty') &&
+    cssSrc.includes('.hist-trace-section.is-empty'));
+
+  ok('app.js toggles is-empty on #histTraceabilityRow and renders .hist-trace-empty when unlinked',
+    appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('hist-trace-empty') &&
+    appSrc.slice(appSrc.indexOf('function renderViewedHistoryTraceability'), appSrc.indexOf('async function viewHistory')).includes('is-empty'));
+
+  ok('app.js implements batched /api/v1/history/workspace loader, SWR cache TTL, detail cache, and logout reset',
+    appSrc.includes('CLIENT_CACHE_TTL_MS') &&
+    appSrc.includes('/api/v1/history/workspace') &&
+    appSrc.includes('historyDetailCache') &&
+    appSrc.includes('function resetWorkspaceCaches(') &&
+    appSrc.slice(appSrc.indexOf('function handleLogout'), appSrc.indexOf('function switchTab')).includes('resetWorkspaceCaches()'));
+
+  ok('index.html Refresh button passes force:true to bypass cache',
+    htmlSrc.includes('loadHistory({ force: true })'));
+
+  const batchSuiteStore = require('../dist/server/suite-store.js');
+  const batchStoryStore = require('../dist/server/story-store.js');
+  const { historyRoutes: batchHistoryRoutes } = require('../dist/server/routes/history-routes.js');
+  const getPaths = batchHistoryRoutes.stack
+    .filter(layer => layer.route && layer.route.methods && layer.route.methods.get)
+    .map(layer => layer.route.path);
+  ok('suite-store & story-store export batch helpers and historyRoutes mounts GET /workspace before /:id',
+    typeof batchSuiteStore.getSuitesByProjectIds === 'function' &&
+    typeof batchStoryStore.getStoryTreesBySuiteIds === 'function' &&
+    getPaths.indexOf('/workspace') !== -1 &&
+    getPaths.indexOf('/:id') !== -1 &&
+    getPaths.indexOf('/workspace') < getPaths.indexOf('/:id'));
+
   console.log('\nTotal passed: ' + passed);
 })();

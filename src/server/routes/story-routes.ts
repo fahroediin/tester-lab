@@ -21,6 +21,7 @@ import {
   updateCriterion,
   deleteCriterion
 } from '../story-store.js';
+import { invalidateSuiteStoriesCache } from '../lib/auth-cache.js';
 import { addLog } from '../activity-log-store.js';
 
 export const storyRoutes = Router();
@@ -174,6 +175,7 @@ storyRoutes.post('/suites/:suiteId/stories', authenticateJWT, requireApprovedUse
     }
 
     const story = await createStory(suiteId, validated);
+    invalidateSuiteStoriesCache(suiteId, req.user!.id);
     await addLog({
       userId: req.user!.id,
       username: req.user!.username,
@@ -210,6 +212,7 @@ storyRoutes.patch('/stories/:id', authenticateJWT, requireApprovedUser, async (r
       res.status(500).json({ success: false, error: 'Failed to update user story' });
       return;
     }
+    invalidateSuiteStoriesCache(story.suiteId, req.user!.id);
     res.json({ success: true, story: updated });
   } catch (err: unknown) {
     const error = err as Error;
@@ -234,6 +237,7 @@ storyRoutes.delete('/stories/:id', authenticateJWT, requireApprovedUser, async (
       res.status(500).json({ success: false, error: 'Failed to delete user story' });
       return;
     }
+    invalidateSuiteStoriesCache(story.suiteId, req.user!.id);
     await addLog({
       userId: req.user!.id,
       username: req.user!.username,
@@ -267,6 +271,7 @@ storyRoutes.post('/stories/:storyId/criteria', authenticateJWT, requireApprovedU
     }
 
     const criterion = await createCriterion(story.id, validated);
+    invalidateSuiteStoriesCache(story.suiteId, req.user!.id);
     await addLog({
       userId: req.user!.id,
       username: req.user!.username,
@@ -308,6 +313,7 @@ storyRoutes.patch('/acceptance-criteria/:id', authenticateJWT, requireApprovedUs
       res.status(500).json({ success: false, error: 'Failed to update acceptance criterion' });
       return;
     }
+    invalidateSuiteStoriesCache(story.suiteId, req.user!.id);
     res.json({ success: true, criterion: updated });
   } catch (err: unknown) {
     const error = err as Error;
@@ -337,6 +343,7 @@ storyRoutes.delete('/acceptance-criteria/:id', authenticateJWT, requireApprovedU
       res.status(500).json({ success: false, error: 'Failed to delete acceptance criterion' });
       return;
     }
+    invalidateSuiteStoriesCache(story.suiteId, req.user!.id);
     await addLog({
       userId: req.user!.id,
       username: req.user!.username,

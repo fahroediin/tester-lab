@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { supabase } from './supabase-client.js';
 import { toVideoStoragePath } from './lib/storage-url.js';
+import { invalidateUserWorkspaceCache } from './lib/auth-cache.js';
 import type { ResolvedStep, DSLConfig } from '../types/index.js';
 
 export interface FlowHistory {
@@ -149,6 +150,7 @@ export async function addHistory(record: Omit<FlowHistory, 'id' | 'timestamp'>):
     throw new Error('Failed to save history record');
   }
 
+  invalidateUserWorkspaceCache(record.userId);
   return rowToFlowHistory(data);
 }
 
@@ -359,7 +361,9 @@ export async function updateHistory(id: string, updates: Partial<FlowHistory>): 
     return null;
   }
 
-  return rowToFlowHistory(data);
+  const mapped = rowToFlowHistory(data);
+  invalidateUserWorkspaceCache(mapped.userId);
+  return mapped;
 }
 
 export async function deleteHistory(id: string): Promise<boolean> {
@@ -396,5 +400,6 @@ export async function deleteHistory(id: string): Promise<boolean> {
     return false;
   }
 
+  invalidateUserWorkspaceCache(record.userId);
   return true;
 }

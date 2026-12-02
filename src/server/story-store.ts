@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: LicenseRef-Proprietary-Commercial
  */
 import { supabase } from './supabase-client.js';
+import { suiteStoriesBySuiteCache, invalidateSuiteStoriesCache } from './lib/auth-cache.js';
 
 export interface UserStory {
   id: string;
@@ -245,35 +246,90 @@ export async function getStoriesBySuiteId(suiteId: string): Promise<UserStory[]>
   return (data || []).map(rowToStory);
 }
 
-export async function getStoryTreeBySuiteId(suiteId: string): Promise<SuiteStoryNode[]> {
-  const stories = await getStoriesBySuiteId(suiteId);
-  if (stories.length === 0) return [];
+function cloneStoryTree(nodes: SuiteStoryNode[]): SuiteStoryNode[] {
+  return nodes.map((st) => ({
+    ...st,
+    criteria: (st.criteria || []).map((c) => ({ ...c }))
+  }));
+}
 
-  const storyIds = stories.map((s) => s.id);
-  const { data, error } = await supabase
-    .from('acceptance_criteria')
-    .select('*')
-    .in('user_story_id', storyIds)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    console.error('Failed to fetch acceptance criteria:', error);
-    return stories.map((s) => ({ ...s, criteria: [] }));
-  }
-
+function buildCriteriaByStoryMap(rows: AcceptanceCriterionRow[] | null | undefined): Map<string, AcceptanceCriterion[]> {
   const byStory = new Map<string, AcceptanceCriterion[]>();
-  for (const row of data || []) {
-    const c = rowToCriterion(row as AcceptanceCriterionRow);
+  for (const row of rows || []) {
+    const c = rowToCriterion(row);
     const list = byStory.get(c.userStoryId) || [];
     list.push(c);
     byStory.set(c.userStoryId, list);
   }
+  return byStory;
+}
 
-  return stories.map((s) => ({
-    ...s,
-    criteria: byStory.get(s.id) || []
-  }));
+export async function getStoryTreesBySuiteIds(suiteIds: string[]): Promise<Record<string, SuiteStoryNode[]>> {
+  const uniqueIds = Array.from(new Set(suiteIds.filter(Boolean)));
+  const out: Record<string, SuiteStoryNode[]> = {};
+  if (uniqueIds.length === 0) return out;
+
+  const missingIds: string[] = [];
+  for (const sid of uniqueIds) {
+    const cached = suiteStoriesBySuiteCache.get(sid) as SuiteStoryNode[] | undefined;
+    if (cached) {
+      out[sid] = cloneStoryTree(cached);
+    } else {
+      out[sid] = [];
+      missingIds.push(sid);
+    }
+  }
+  if (missingIds.length === 0) return out;
+
+  const { data: storyRows, error: storyErr } = await supabase
+    .from('user_stories')
+    .select('*')
+    .in('suite_id', missingIds)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+
+  if (storyErr) {
+    console.error('Failed to fetch user stories batch:', storyErr);
+    return out;
+  }
+
+  const stories = (storyRows || []).map((r) => rowToStory(r as UserStoryRow));
+  let byStory = new Map<string, AcceptanceCriterion[]>();
+  if (stories.length > 0) {
+    const storyIds = stories.map((s) => s.id);
+    const { data: critRows, error: critErr } = await supabase
+      .from('acceptance_criteria')
+      .select('*')
+      .in('user_story_id', storyIds)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (critErr) {
+      console.error('Failed to fetch acceptance criteria batch:', critErr);
+    } else {
+      byStory = buildCriteriaByStoryMap(critRows as AcceptanceCriterionRow[]);
+    }
+  }
+
+  const grouped = new Map<string, SuiteStoryNode[]>();
+  for (const sid of missingIds) grouped.set(sid, []);
+  for (const st of stories) {
+    const list = grouped.get(st.suiteId) || [];
+    list.push({ ...st, criteria: byStory.get(st.id) || [] });
+    grouped.set(st.suiteId, list);
+  }
+
+  for (const [sid, tree] of grouped.entries()) {
+    suiteStoriesBySuiteCache.set(sid, cloneStoryTree(tree));
+    out[sid] = tree;
+  }
+  return out;
+}
+
+export async function getStoryTreeBySuiteId(suiteId: string): Promise<SuiteStoryNode[]> {
+  if (!suiteId) return [];
+  const batch = await getStoryTreesBySuiteIds([suiteId]);
+  return batch[suiteId] || [];
 }
 
 export async function getStoryById(storyId: string): Promise<UserStory | undefined> {
@@ -314,6 +370,7 @@ export async function createStory(
     console.error('Failed to create user story:', error);
     throw new Error('Failed to create user story');
   }
+  invalidateSuiteStoriesCache(suiteId);
   return rowToStory(data as UserStoryRow);
 }
 
@@ -338,7 +395,9 @@ export async function updateStory(
     console.error('Failed to update user story:', error);
     return null;
   }
-  return rowToStory(data as UserStoryRow);
+  const updated = rowToStory(data as UserStoryRow);
+  invalidateSuiteStoriesCache(updated.suiteId);
+  return updated;
 }
 
 export async function deleteStory(storyId: string): Promise<boolean> {
@@ -347,6 +406,7 @@ export async function deleteStory(storyId: string): Promise<boolean> {
     console.error('Failed to delete user story:', error);
     return false;
   }
+  invalidateSuiteStoriesCache();
   return true;
 }
 
@@ -404,6 +464,8 @@ export async function createCriterion(
     console.error('Failed to create acceptance criterion:', error);
     throw new Error('Failed to create acceptance criterion');
   }
+  const story = await getStoryById(storyId);
+  invalidateSuiteStoriesCache(story?.suiteId);
   return rowToCriterion(data as AcceptanceCriterionRow);
 }
 
@@ -427,7 +489,10 @@ export async function updateCriterion(
     console.error('Failed to update acceptance criterion:', error);
     return null;
   }
-  return rowToCriterion(data as AcceptanceCriterionRow);
+  const updated = rowToCriterion(data as AcceptanceCriterionRow);
+  const story = await getStoryById(updated.userStoryId);
+  invalidateSuiteStoriesCache(story?.suiteId);
+  return updated;
 }
 
 export async function deleteCriterion(criterionId: string): Promise<boolean> {
@@ -436,5 +501,6 @@ export async function deleteCriterion(criterionId: string): Promise<boolean> {
     console.error('Failed to delete acceptance criterion:', error);
     return false;
   }
+  invalidateSuiteStoriesCache();
   return true;
 }

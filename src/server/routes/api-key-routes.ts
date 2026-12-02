@@ -16,8 +16,10 @@ apiKeyRoutes.use(authenticateJWT, requireApprovedUser, requireJwtOnly);
  */
 apiKeyRoutes.get('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const keys = await getUserApiKeys(req.user!.id);
-    const usageMap = await getUserApiKeysUsageSummary(req.user!.id);
+    const [keys, usageMap] = await Promise.all([
+      getUserApiKeys(req.user!.id),
+      getUserApiKeysUsageSummary(req.user!.id)
+    ]);
     const periodDays = getUsageResetDays();
     const periodStart = getPeriodStartDate().toISOString();
 

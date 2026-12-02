@@ -2603,6 +2603,11 @@ footer {
   min-width: 0;
 }
 
+.hist-trace-section.is-empty {
+  gap: 4px;
+  padding-top: 10px;
+}
+
 .hist-trace-head {
   display: flex;
   justify-content: space-between;
@@ -2630,11 +2635,18 @@ footer {
   min-width: 0;
 }
 
-.hist-trace-text {
+.hist-trace-item .hist-trace-text {
   flex: 1 1 200px;
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.hist-trace-empty {
+  font-size: 12.5px;
+  color: var(--slate);
+  font-style: italic;
+  line-height: 1.4;
 }
 
 @media (max-width: 768px) {

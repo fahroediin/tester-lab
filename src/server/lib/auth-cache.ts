@@ -40,6 +40,12 @@ export const projectByIdCache = new TtlCache<string, Project>({ ttlMs, maxEntrie
 /** Cache for suite ownership lookups (keyed by suiteId). */
 export const suiteByIdCache = new TtlCache<string, Suite>({ ttlMs, maxEntries: 4000 });
 
+/** Cache for assembled per-user workspace snapshot (history + projects + suites + stories). */
+export const userWorkspaceCache = new TtlCache<string, unknown>({ ttlMs, maxEntries: 500 });
+
+/** Cache for per-suite User Story + Acceptance Criteria trees (keyed by suiteId). */
+export const suiteStoriesBySuiteCache = new TtlCache<string, unknown>({ ttlMs, maxEntries: 2000 });
+
 export function invalidateUserAuthCache(userId: string): void {
   if (!userId) return;
   userByIdCache.delete(userId);
@@ -52,15 +58,34 @@ export function invalidateApiKeyCacheById(keyId: string): void {
   lastUsedWriteLimiter.delete(keyId);
 }
 
+export function invalidateUserWorkspaceCache(userId?: string): void {
+  if (userId) {
+    userWorkspaceCache.delete(userId);
+  } else {
+    userWorkspaceCache.clear();
+  }
+}
+
+export function invalidateSuiteStoriesCache(suiteId?: string, userId?: string): void {
+  if (suiteId) {
+    suiteStoriesBySuiteCache.delete(suiteId);
+  } else {
+    suiteStoriesBySuiteCache.clear();
+  }
+  invalidateUserWorkspaceCache(userId);
+}
+
 export function invalidateProjectCache(projectId: string): void {
   if (!projectId) return;
   projectByIdCache.delete(projectId);
   suiteByIdCache.deleteWhere((suite) => suite.projectId === projectId);
+  userWorkspaceCache.clear();
 }
 
 export function invalidateSuiteCache(suiteId: string): void {
   if (!suiteId) return;
   suiteByIdCache.delete(suiteId);
+  userWorkspaceCache.clear();
 }
 
 /** Track password reset timestamps in-memory so prior JWTs revoke even without DB migration. */
@@ -83,5 +108,7 @@ export function clearAllAuthCaches(): void {
   lastUsedWriteLimiter.clear();
   projectByIdCache.clear();
   suiteByIdCache.clear();
+  userWorkspaceCache.clear();
+  suiteStoriesBySuiteCache.clear();
   passwordChangeCache.clear();
 }

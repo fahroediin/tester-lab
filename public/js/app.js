@@ -187,6 +187,43 @@ let projectSuitesCache = new Map();
 let suiteStoriesCache = new Map(); // suiteId -> SuiteStoryNode[]
 let expandedStories = {}; // storyId -> bool
 
+const CLIENT_CACHE_TTL_MS = 30000;
+const projectSuitesLoadedAt = new Map();
+const historyDetailCache = new Map();
+let workspaceLoaded = false;
+let workspaceCacheAt = 0;
+let workspaceDirty = true;
+let workspaceLoadPromise = null;
+
+function markWorkspaceCacheDirty(historyId) {
+  workspaceDirty = true;
+  if (historyId === '*') {
+    historyDetailCache.clear();
+    projectSuitesLoadedAt.clear();
+  } else if (historyId) {
+    historyDetailCache.delete(historyId);
+  }
+}
+
+function resetWorkspaceCaches() {
+  allHistoryData = [];
+  userFolders = [];
+  userProjects = userFolders;
+  currentProjectSuites = [];
+  projectSuitesCache.clear();
+  projectSuitesLoadedAt.clear();
+  suiteStoriesCache.clear();
+  historyDetailCache.clear();
+  if (typeof allUserApiKeys !== 'undefined') allUserApiKeys = [];
+  if (typeof apiKeysLoaded !== 'undefined') apiKeysLoaded = false;
+  if (typeof apiKeysCacheAt !== 'undefined') apiKeysCacheAt = 0;
+  if (typeof apiKeysDirty !== 'undefined') apiKeysDirty = true;
+  workspaceLoaded = false;
+  workspaceCacheAt = 0;
+  workspaceDirty = true;
+  workspaceLoadPromise = null;
+}
+
 function truncateSelectLabel(text, maxLen) {
   const s = String(text || '').replace(/\s+/g, ' ').trim();
   const limit = maxLen || 48;
@@ -569,21 +606,30 @@ async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
 }
 window.startScenarioFromCriterion = startScenarioFromCriterion;
 
-async function loadSuites(projectId, preselectedSuiteId, preselectedAcId) {
+async function loadSuites(projectId, preselectedSuiteId, preselectedAcId, forceReload) {
   const suiteSelect = document.getElementById('suiteSelect');
   if (!suiteSelect) return;
   const previous = preselectedSuiteId || suiteSelect.value;
-  suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_loading_suites')) + '</option>';
+  const cachedAt = projectSuitesLoadedAt.get(projectId) || 0;
+  const useCached = !forceReload && projectSuitesCache.has(projectId) && (Date.now() - cachedAt) < CLIENT_CACHE_TTL_MS;
+  if (!useCached) {
+    suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_loading_suites')) + '</option>';
+  }
   try {
-    const res = await fetch('/api/v1/suites?projectId=' + encodeURIComponent(projectId), { headers: getAuthHeaders() });
-    const data = await res.json();
-    if (!data.success) {
-      suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
-      refreshBuilderTraceabilityControls('', null, null);
-      return;
+    if (useCached) {
+      currentProjectSuites = projectSuitesCache.get(projectId) || [];
+    } else {
+      const res = await fetch('/api/v1/suites?projectId=' + encodeURIComponent(projectId), { headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!data.success) {
+        suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_failed_suites')) + '</option>';
+        refreshBuilderTraceabilityControls('', null, null);
+        return;
+      }
+      currentProjectSuites = data.suites || [];
+      projectSuitesCache.set(projectId, currentProjectSuites);
+      projectSuitesLoadedAt.set(projectId, Date.now());
     }
-    currentProjectSuites = data.suites || [];
-    projectSuitesCache.set(projectId, currentProjectSuites);
     if (currentProjectSuites.length === 0) {
       suiteSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_no_suites')) + '</option>';
     } else {
@@ -669,6 +715,7 @@ async function submitCreateFolder(event) {
     const data = await res.json();
     const project = data.project || data.folder;
     if (data.success && project) {
+      markWorkspaceCacheDirty();
       await loadFolders();
       const select = document.getElementById('folderSelect');
       if (select) {
@@ -748,9 +795,11 @@ async function submitCreateSuite(event) {
     const data = await res.json();
     if (data.success && data.suite) {
       closeCreateSuiteModal();
+      markWorkspaceCacheDirty();
+      projectSuitesLoadedAt.delete(projectId);
       // Update builder dropdown if currently selected project matches
       if (folderSelect && folderSelect.value === projectId) {
-        await loadSuites(projectId, data.suite.id);
+        await loadSuites(projectId, data.suite.id, null, true);
       }
       await loadAllProjectSuites();
       renderFolderTree();
@@ -2527,9 +2576,10 @@ async function generateScript() {
     isHistoryReplay = false; // fresh generate owns its own history record
     codeOutput.textContent = data.code;
     setCodeEditable(true);
+    markWorkspaceCacheDirty(data.historyId);
 
-    // Clear history cache? No - silently refresh history data in background so
-    // Flow History & suite AC links stay up to date when switching tabs.
+    // Silently refresh history summaries in background so Builder AC availability
+    // and scenario list stay accurate without blocking current generation.
     if (authToken) {
       fetch('/api/v1/history', { headers: getAuthHeaders() })
         .then(r => r.json())
@@ -2848,6 +2898,7 @@ async function runGeneratedTest() {
       currentHistoryId = data.historyId;
       isHistoryReplay = false;
     }
+    markWorkspaceCacheDirty(currentHistoryId || '*');
 
     if (data.success) {
       terminalTitle.textContent = `${t('terminal_output_title')} [PASS - ${data.durationMs}ms]`;
@@ -2989,8 +3040,13 @@ async function checkAuthSession() {
       renderLoggedInBar();
       setAuthenticatedLayout(true);
 
-      await loadAppConfig();
-      await loadFolders();
+      await Promise.all([
+        loadAppConfig(),
+        loadWorkspaceData({ force: true, syncBuilder: true }).catch(() => null)
+      ]);
+      if (!workspaceLoaded) {
+        await loadFolders();
+      }
     } else {
       authToken = '';
       currentUser = null;
@@ -3221,6 +3277,7 @@ function handleLogout() {
   authToken = '';
   currentUser = null;
   localStorage.removeItem('tester_jwt_token');
+  resetWorkspaceCaches();
   checkAuthSession();
   showSnackbar({
     type: 'info',
@@ -3261,7 +3318,7 @@ function switchTab(tabId) {
       navHistory.style.color = 'var(--primary)';
       navHistory.style.borderBottom = '2px solid var(--primary)';
     }
-    loadHistory();
+    loadHistory({ force: false });
   } else if (tabId === 'apikeys') {
     if (tabApiKeys) tabApiKeys.style.display = 'flex';
     if (navApiKeys) {
@@ -3270,7 +3327,7 @@ function switchTab(tabId) {
       navApiKeys.style.color = 'var(--primary)';
       navApiKeys.style.borderBottom = '2px solid var(--primary)';
     }
-    loadUserApiKeys();
+    loadUserApiKeys({ force: false });
   } else {
     if (tabBuilder) tabBuilder.style.display = 'flex';
     if (navBuilder) {
@@ -3415,50 +3472,50 @@ function resetHistorySearchInput() {
 }
 window.resetHistorySearchInput = resetHistorySearchInput;
 
-async function loadAllProjectSuites() {
-  if (!authToken || userFolders.length === 0) return;
-  const promises = userFolders.map(p =>
-    fetch('/api/v1/suites?projectId=' + encodeURIComponent(p.id), { headers: getAuthHeaders() })
-      .then(r => r.json())
-      .then(d => {
-        if (d.success) projectSuitesCache.set(p.id, d.suites || []);
-      })
-      .catch(() => { })
-  );
-  await Promise.all(promises);
+async function applyWorkspacePayload(data, opts) {
+  const options = opts || {};
+  userFolders = Array.isArray(data.projects) ? data.projects : [];
+  userProjects = userFolders;
+  allHistoryData = Array.isArray(data.history) ? data.history : [];
 
-  const storyPromises = [];
-  for (const suites of projectSuitesCache.values()) {
-    for (const s of suites || []) {
-      storyPromises.push(loadSuiteStories(s.id, true));
-    }
+  const nextSuitesByProj = data.suitesByProject && typeof data.suitesByProject === 'object' ? data.suitesByProject : {};
+  const nextStoriesBySuite = data.storiesBySuite && typeof data.storiesBySuite === 'object' ? data.storiesBySuite : {};
+  const now = Date.now();
+
+  projectSuitesCache.clear();
+  projectSuitesLoadedAt.clear();
+  for (const p of userFolders) {
+    const suites = Array.isArray(nextSuitesByProj[p.id]) ? nextSuitesByProj[p.id] : [];
+    projectSuitesCache.set(p.id, suites);
+    projectSuitesLoadedAt.set(p.id, now);
   }
-  await Promise.all(storyPromises);
-}
 
-async function loadHistory() {
-  const tbody = document.getElementById('historyTableBody');
-  if (!tbody) return;
+  suiteStoriesCache.clear();
+  for (const [suiteId, stories] of Object.entries(nextStoriesBySuite)) {
+    suiteStoriesCache.set(suiteId, Array.isArray(stories) ? stories : []);
+  }
 
-  tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);" data-i18n="loading_history">${escapeHtml(t('loading_history'))}</td></tr>`;
+  workspaceLoaded = true;
+  workspaceCacheAt = now;
+  workspaceDirty = false;
 
-  try {
-    // History and folders are independent, so fetch them concurrently.
-    // loadAllProjectSuites still runs after loadFolders because it needs
-    // the loaded project list (userFolders).
-    const [data] = await Promise.all([
-      fetch('/api/v1/history', { headers: getAuthHeaders() }).then(r => r.json()),
-      loadFolders()
-    ]);
-
-    if (!data.success) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--coral);">${escapeHtml(data.error)}</td></tr>`;
-      return;
+  if (options.syncBuilder) {
+    const folderSelect = document.getElementById('folderSelect');
+    if (folderSelect) {
+      const previousProj = folderSelect.value;
+      folderSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_select_project_first')) + '</option>' +
+        userFolders.map(f => {
+          const fullLabel = f.name + ' (' + (f.scenarioCount || 0) + ')';
+          const shortLabel = truncateSelectLabel(f.name, 38) + ' (' + (f.scenarioCount || 0) + ')';
+          return '<option value="' + f.id + '" title="' + escapeHtml(fullLabel) + '" data-full-label="' + escapeHtml(fullLabel) + '">' + escapeHtml(shortLabel) + '</option>';
+        }).join('');
+      if (previousProj && userFolders.some(f => f.id === previousProj)) {
+        folderSelect.value = previousProj;
+      }
+      syncSelectTitle(folderSelect);
+      await onProjectChange();
     }
-
-    allHistoryData = data.history || [];
-    historyCurrentPage = 1;
-    await loadAllProjectSuites();
+  } else {
     const activeSid = (document.getElementById('suiteSelect') || {}).value || '';
     if (activeSid) {
       refreshBuilderTraceabilityControls(
@@ -3467,6 +3524,117 @@ async function loadHistory() {
         (document.getElementById('acSelect') || {}).value || null
       );
     }
+  }
+}
+
+async function loadWorkspaceDataLegacyFallback(options) {
+  const [histRes] = await Promise.all([
+    fetch('/api/v1/history', { headers: getAuthHeaders() }).then(r => r.json()),
+    options.syncBuilder ? loadFolders() : Promise.resolve()
+  ]);
+  if (!histRes || !histRes.success) {
+    throw new Error((histRes && histRes.error) || 'Failed to load history');
+  }
+  allHistoryData = histRes.history || [];
+  await Promise.all(userFolders.map(p =>
+    fetch('/api/v1/suites?projectId=' + encodeURIComponent(p.id), { headers: getAuthHeaders() })
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          projectSuitesCache.set(p.id, d.suites || []);
+          projectSuitesLoadedAt.set(p.id, Date.now());
+        }
+      })
+      .catch(() => { })
+  ));
+  const storyPromises = [];
+  for (const suites of projectSuitesCache.values()) {
+    for (const s of suites || []) {
+      storyPromises.push(loadSuiteStories(s.id, !!options.force));
+    }
+  }
+  await Promise.all(storyPromises);
+  workspaceLoaded = true;
+  workspaceCacheAt = Date.now();
+  workspaceDirty = false;
+  return { success: true, history: allHistoryData, projects: userFolders };
+}
+
+async function loadWorkspaceData(opts) {
+  const options = opts || {};
+  if (!authToken) return null;
+  if (workspaceLoadPromise && !options.force) {
+    return workspaceLoadPromise;
+  }
+  const url = '/api/v1/history/workspace' + (options.force ? '?refresh=1' : '');
+  const task = (async () => {
+    const res = await fetch(url, { headers: getAuthHeaders() });
+    if (res.status === 404) {
+      return loadWorkspaceDataLegacyFallback(options);
+    }
+    const data = await res.json();
+    if (!data || !data.success) {
+      throw new Error((data && data.error) || 'Failed to load workspace data');
+    }
+    await applyWorkspacePayload(data, { syncBuilder: !!options.syncBuilder });
+    return data;
+  })();
+
+  workspaceLoadPromise = task;
+  try {
+    return await task;
+  } finally {
+    if (workspaceLoadPromise === task) {
+      workspaceLoadPromise = null;
+    }
+  }
+}
+
+async function loadAllProjectSuites() {
+  if (!authToken) return;
+  try {
+    await loadWorkspaceData({ force: true, syncBuilder: false });
+  } catch (e) { }
+}
+
+async function loadHistory(opts) {
+  const tbody = document.getElementById('historyTableBody');
+  if (!tbody || !authToken) return;
+
+  const force = !!(opts === true || (opts && opts.force));
+  if (force) {
+    historyDetailCache.clear();
+  }
+  const cacheAge = Date.now() - workspaceCacheAt;
+  const isFresh = workspaceLoaded && !workspaceDirty && cacheAge < CLIENT_CACHE_TTL_MS;
+
+  if (!force && isFresh) {
+    updateHistoryFilterChip();
+    renderFolderTree();
+    renderHistoryTable();
+    return;
+  }
+
+  if (!force && workspaceLoaded) {
+    updateHistoryFilterChip();
+    renderFolderTree();
+    renderHistoryTable();
+    try {
+      await loadWorkspaceData({ force: workspaceDirty, syncBuilder: true });
+      updateHistoryFilterChip();
+      renderFolderTree();
+      renderHistoryTable();
+    } catch (err) { }
+    return;
+  }
+
+  if (!workspaceLoaded || allHistoryData.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--slate);" data-i18n="loading_history">${escapeHtml(t('loading_history'))}</td></tr>`;
+  }
+
+  try {
+    await loadWorkspaceData({ force: force, syncBuilder: true });
+    historyCurrentPage = 1;
     updateHistoryFilterChip();
     renderFolderTree();
     renderHistoryTable();
@@ -4147,6 +4315,7 @@ window.handleScenarioMove = async function (id, targetValue) {
             }
           }
         }
+        markWorkspaceCacheDirty(id);
         await loadAllProjectSuites();
         renderFolderTree();
         renderHistoryTable();
@@ -4169,6 +4338,7 @@ window.handleScenarioMove = async function (id, targetValue) {
           rec.suiteId = null;
           rec.acId = null;
         }
+        markWorkspaceCacheDirty(id);
         await loadAllProjectSuites();
         renderFolderTree();
         renderHistoryTable();
@@ -4190,6 +4360,7 @@ window.handleScenarioMove = async function (id, targetValue) {
           rec.suiteId = null;
           rec.acId = null;
         }
+        markWorkspaceCacheDirty(id);
         renderFolderTree();
         renderHistoryTable();
         showSnackbar({ type: 'success', title: 'Moved', message: 'Scenario uncategorized.' });
@@ -4226,6 +4397,7 @@ window.renameProjectPrompt = async function (id, event) {
     });
     const data = await res.json();
     if (data.success) {
+      markWorkspaceCacheDirty('*');
       await loadFolders();
       await loadAllProjectSuites();
       renderFolderTree();
@@ -4269,6 +4441,7 @@ window.deleteProjectPrompt = async function (id, event) {
       const deletedSuites = projectSuitesCache.get(id) || [];
       deletedSuites.forEach(s => suiteStoriesCache.delete(s.id));
       projectSuitesCache.delete(id);
+      markWorkspaceCacheDirty('*');
       await loadFolders();
       renderFolderTree();
       renderHistoryTable();
@@ -4310,6 +4483,7 @@ window.renameSuitePrompt = async function (suiteId, event) {
     });
     const data = await res.json();
     if (data.success) {
+      markWorkspaceCacheDirty('*');
       await loadAllProjectSuites();
       renderFolderTree();
       renderHistoryTable();
@@ -4447,6 +4621,7 @@ window.deleteSuitePrompt = async function (suiteId, event) {
         }
       });
       suiteStoriesCache.delete(suiteId);
+      markWorkspaceCacheDirty('*');
       await loadAllProjectSuites();
       if ((document.getElementById('suiteSelect') || {}).value === suiteId) {
         await onProjectChange();
@@ -4826,6 +5001,7 @@ window.submitEditTraceability = async function (event) {
         (document.getElementById('storySelect') || {}).value || null
       );
     }
+    markWorkspaceCacheDirty(editTraceHistoryId);
     closeEditTraceabilityModal();
     renderFolderTree();
     renderHistoryTable();
@@ -4928,7 +5104,10 @@ window.runSuitePrompt = async function (suiteId, suiteName, event) {
       showSnackbar({ type: 'error', title: 'Run Suite', message: 'The run ended without a final result.' });
     }
     // Statuses may have changed; refresh the history view.
-    try { await loadAllProjectSuites(); renderFolderTree(); renderHistoryTable(); } catch (e) { }
+    try {
+      markWorkspaceCacheDirty('*');
+      await loadHistory({ force: true });
+    } catch (e) { }
   } catch (err) {
     if (progressOpen && Swal.isVisible()) Swal.close();
     showSnackbar({ type: 'error', title: 'Network Error', message: 'Connection to the server was lost while running this suite.' });
@@ -5723,7 +5902,7 @@ window.handleBulkDelete = async function () {
       message: isId ? (ok + ' terhapus, ' + failed + ' gagal.') : (ok + ' deleted, ' + failed + ' failed.')
     });
   }
-  loadHistory();
+  loadHistory({ force: true });
 };
 
 // Bulk move: reuse the per-row move endpoints for each selected id, then one
@@ -5754,9 +5933,8 @@ window.handleBulkMove = async function (targetValue) {
   const ok = results.filter((r) => r.status === 'fulfilled').length;
   const failed = results.length - ok;
   selectedHistoryIds.clear();
-  try { await loadAllProjectSuites(); } catch (e) { }
-  renderFolderTree();
-  await loadHistory();
+  markWorkspaceCacheDirty('*');
+  await loadHistory({ force: true });
   if (failed === 0) {
     showSnackbar({ type: 'success', title: 'Dipindahkan', message: ok + ' scenario dipindahkan.' });
   } else {
@@ -5766,6 +5944,7 @@ window.handleBulkMove = async function (targetValue) {
 
 function renderViewedHistoryTraceability(h) {
   const box = document.getElementById('histTraceBadges');
+  const row = document.getElementById('histTraceabilityRow');
   if (!box) return;
   const rows = [];
   if (h && h.testCaseId) {
@@ -5792,23 +5971,36 @@ function renderViewedHistoryTraceability(h) {
       '</div>'
     );
   }
+  if (row) {
+    row.classList.toggle('is-empty', rows.length === 0);
+  }
   if (rows.length === 0) {
-    box.innerHTML = '<span class="hist-trace-text" style="font-size:12.5px; color:var(--slate); font-style:italic;">' + escapeHtml(t('hist_trace_none')) + '</span>';
+    box.innerHTML = '<span class="hist-trace-empty">' + escapeHtml(t('hist_trace_none')) + '</span>';
   } else {
     box.innerHTML = rows.join('');
   }
 }
 
-async function viewHistory(id) {
+async function viewHistory(id, forceReload) {
   try {
-    const response = await fetch(`/api/v1/history/${id}`, { headers: getAuthHeaders() });
-    const data = await response.json();
-    if (!data.success) {
-      showSnackbar({ type: 'error', title: 'Error', message: data.error });
-      return;
+    let h = null;
+    const cached = !forceReload ? historyDetailCache.get(id) : null;
+    if (cached && (Date.now() - cached.fetchedAt) < CLIENT_CACHE_TTL_MS) {
+      h = cached.data;
+    } else {
+      const response = await fetch(`/api/v1/history/${id}`, { headers: getAuthHeaders() });
+      const data = await response.json();
+      if (!data.success) {
+        showSnackbar({ type: 'error', title: 'Error', message: data.error });
+        return;
+      }
+      h = data.data;
+      if (historyDetailCache.size >= 50) {
+        const oldestKey = historyDetailCache.keys().next().value;
+        if (oldestKey !== undefined) historyDetailCache.delete(oldestKey);
+      }
+      historyDetailCache.set(id, { data: h, fetchedAt: Date.now() });
     }
-
-    const h = data.data;
     currentViewedHistory = h;
     if (h.suiteId) await loadSuiteStories(h.suiteId);
 
@@ -5942,13 +6134,17 @@ window.saveHistCode = async function () {
     // the status reset (GENERATED) in the badge.
     currentViewedHistory.generatedCode = newCode.trim();
     currentViewedHistory.status = (data.data && data.data.status) || 'GENERATED';
+    historyDetailCache.set(id, { data: { ...currentViewedHistory }, fetchedAt: Date.now() });
+    const summaryRec = allHistoryData.find(item => item.id === id);
+    if (summaryRec) summaryRec.status = currentViewedHistory.status;
+    markWorkspaceCacheDirty();
     code.textContent = currentViewedHistory.generatedCode;
     const statusEl = document.getElementById('histStatus');
     if (statusEl) statusEl.innerHTML = `<span class="status-badge-pill status-badge-generated">${currentViewedHistory.status}</span>`;
     resetHistCodeEditUI(true);
+    renderFolderTree();
+    renderHistoryTable();
     showSnackbar({ type: 'success', title: 'Saved', message: 'Scenario code updated. Run Suite will use this version.' });
-    // Refresh the list so the status badge there stays in sync.
-    if (typeof loadHistory === 'function') loadHistory();
   } catch (err) {
     showSnackbar({ type: 'error', title: 'Error', message: 'Failed to save code.' });
   } finally {
@@ -6060,8 +6256,9 @@ async function deleteHistory(id) {
     });
     const data = await response.json();
     if (data.success) {
+      markWorkspaceCacheDirty(id);
       showSnackbar({ type: 'success', title: 'Deleted', message: 'History record deleted.' });
-      loadHistory();
+      loadHistory({ force: true });
     } else {
       showSnackbar({ type: 'error', title: 'Error', message: data.error });
     }
@@ -6086,11 +6283,20 @@ async function loadAppConfig() {
 // --- API KEYS MANAGEMENT ---
 let allUserApiKeys = [];
 let apiKeysLoaded = false;
+let apiKeysCacheAt = 0;
+let apiKeysDirty = true;
 
-async function loadUserApiKeys() {
+async function loadUserApiKeys(opts) {
   const tbody = document.getElementById('apiKeyTableBody');
   if (!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate);" data-i18n="loading_api_keys">${escapeHtml(t('loading_api_keys'))}</td></tr>`;
+  const force = !!(opts === true || (opts && opts.force));
+  if (!force && apiKeysLoaded && !apiKeysDirty && (Date.now() - apiKeysCacheAt) < CLIENT_CACHE_TTL_MS) {
+    renderUserApiKeys();
+    return;
+  }
+  if (!apiKeysLoaded) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate);" data-i18n="loading_api_keys">${escapeHtml(t('loading_api_keys'))}</td></tr>`;
+  }
 
   try {
     const res = await fetch('/api/v1/api-keys', { headers: getAuthHeaders() });
@@ -6102,6 +6308,8 @@ async function loadUserApiKeys() {
 
     allUserApiKeys = data.data || [];
     apiKeysLoaded = true;
+    apiKeysCacheAt = Date.now();
+    apiKeysDirty = false;
     renderUserApiKeys();
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="7" style="color: var(--coral); text-align: center;">${escapeHtml(t('failed_api_keys', { err: err.message }))}</td></tr>`;
@@ -6242,7 +6450,8 @@ async function promptCreateApiKey() {
         input.value = data.data.rawKey;
         banner.style.display = 'block';
       }
-      await loadUserApiKeys();
+      apiKeysDirty = true;
+      await loadUserApiKeys({ force: true });
       showSnackbar({ type: 'success', title: 'API Key Created', message: 'New API key generated successfully.' });
     } else {
       showSnackbar({ type: 'error', title: 'Generation Failed', message: data.error });
@@ -6283,7 +6492,8 @@ async function handleRevokeApiKey(id) {
     const data = await res.json();
     if (data.success) {
       showSnackbar({ type: 'success', title: 'Revoked', message: 'API Key has been revoked.' });
-      await loadUserApiKeys();
+      apiKeysDirty = true;
+      await loadUserApiKeys({ force: true });
     } else {
       showSnackbar({ type: 'error', title: 'Failed', message: data.error });
     }
@@ -6312,7 +6522,8 @@ async function handleDeleteApiKey(id) {
     const data = await res.json();
     if (data.success) {
       showSnackbar({ type: 'success', title: 'Deleted', message: 'API Key record deleted.' });
-      await loadUserApiKeys();
+      apiKeysDirty = true;
+      await loadUserApiKeys({ force: true });
     } else {
       showSnackbar({ type: 'error', title: 'Failed', message: data.error });
     }
