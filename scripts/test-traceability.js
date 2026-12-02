@@ -294,5 +294,51 @@ function ok(name, cond) {
       enSlice.includes(key + ':') && idSlice.includes(key + ':'));
   }
 
+  console.log('\n[8] Review Fix Pass Regression Checks (TDD RED->GREEN)');
+  const { validateStoryPatchInput, validateCriterionPatchInput } = require('../dist/server/routes/story-routes.js');
+  ok('validateStoryPatchInput rejects empty {} patch', validateStoryPatchInput({}).ok === false);
+  ok('validateStoryPatchInput rejects non-string narrative null', validateStoryPatchInput({ narrative: null }).ok === false);
+  ok('validateCriterionPatchInput rejects empty {} patch', validateCriterionPatchInput({}).ok === false);
+
+  const conflictReplay = resolveTraceabilityForReplay({
+    reqAcId: undefined,
+    reqTestCaseId: undefined,
+    existingAcId: 'ac-1',
+    existingTestCaseId: 'TC-001',
+    keepSuiteId: 'suite-1',
+    acSuiteId: 'suite-1',
+    hasConflict: true
+  });
+  ok('replay drops implicit acId when another active scenario claimed AC in suite',
+    conflictReplay.acId === null && conflictReplay.testCaseId === 'TC-001');
+
+  const sparseNullHtml = suiteReport.renderSuiteReportHtml({
+    suiteName: 'Sparse Suite',
+    jobStatus: 'PASSED',
+    generatedAt: '2026-12-02T12:00:00Z',
+    totals: { total: 0, passed: 0, failed: 0, skipped: 0 },
+    storyGroups: [{
+      storyId: 'st-null',
+      storyCode: '',
+      storyTitle: undefined,
+      criteria: [{ acId: 'ac-null', acCode: '', acDescription: null, scenarioName: null }]
+    }],
+    scenarios: []
+  });
+  ok('renderSuiteReportHtml tolerates null/undefined storyTitle and acDescription without throwing',
+    sparseNullHtml.includes('Belum ada scenario'));
+
+  ok('app.js removes duplicate openIds Escape listener (single MODAL_CLOSE_HANDLERS + lightbox)',
+    !appSrc.includes('const openIds =') &&
+    (appSrc.match(/\.key\s*!==\s*'Escape'|\.key\s*===\s*'Escape'/g) || []).length === 2);
+  ok('app.js shares getFilteredHistory() between renderHistoryTable and currentHistoryPageIds',
+    appSrc.includes('function getFilteredHistory') &&
+    appSrc.slice(appSrc.indexOf('function currentHistoryPageIds')).includes('getFilteredHistory()'));
+  ok('app.js partitions unlinked scenario ordering when suite has stories',
+    appSrc.includes('function getUnlinkedScenarioPartition'));
+  ok('app.js calls resetGeneratedState() in startScenarioFromCriterion and clears h.acId in deleteProjectPrompt',
+    appSrc.slice(appSrc.indexOf('async function startScenarioFromCriterion'), appSrc.indexOf('async function loadSuites')).includes('resetGeneratedState()') &&
+    appSrc.slice(appSrc.indexOf('window.deleteProjectPrompt'), appSrc.indexOf('window.deleteFolderPrompt')).includes('h.acId = null'));
+
   console.log('\nTotal passed: ' + passed);
 })();

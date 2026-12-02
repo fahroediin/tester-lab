@@ -53,11 +53,17 @@ export function resolveTraceabilityForReplay(input: {
   existingTestCaseId?: string | null;
   keepSuiteId?: string;
   acSuiteId?: string | null;
+  hasConflict?: boolean;
 }): { acId: string | null; testCaseId: string | null } {
   let acId: string | null = null;
   if (input.reqAcId !== undefined) {
     acId = normalizeOptionalTag(input.reqAcId, 100);
-  } else if (input.existingAcId && input.keepSuiteId && input.acSuiteId === input.keepSuiteId) {
+  } else if (
+    input.existingAcId &&
+    input.keepSuiteId &&
+    input.acSuiteId === input.keepSuiteId &&
+    !input.hasConflict
+  ) {
     acId = input.existingAcId;
   }
 
@@ -495,18 +501,20 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
         acSuiteId = critInfo ? critInfo.suiteId : null;
       }
 
-      if (req.body.acId !== undefined && candidateAcId) {
-        if (!keepSuiteId || acSuiteId !== keepSuiteId) {
-          res.status(400).json({ success: false, error: 'Invalid Acceptance Criterion for this suite.' });
-          return;
-        }
-        const targetName = (typeof testSuite === 'string' && testSuite) || 'Automated Test Suite';
+      if (req.body.acId !== undefined && candidateAcId && (!keepSuiteId || acSuiteId !== keepSuiteId)) {
+        res.status(400).json({ success: false, error: 'Invalid Acceptance Criterion for this suite.' });
+        return;
+      }
+
+      const targetName = (typeof testSuite === 'string' && testSuite) || 'Automated Test Suite';
+      let replayConflict: { testSuite: string } | null = null;
+      if (candidateAcId && keepSuiteId && acSuiteId === keepSuiteId) {
         const suiteScenarios = dedupeLatestByName(await getRunnableScenariosBySuite(req.user!.id, keepSuiteId));
-        const conflict = findActiveAcConflict(suiteScenarios, candidateAcId, targetName);
-        if (conflict) {
+        replayConflict = findActiveAcConflict(suiteScenarios, candidateAcId, targetName);
+        if (req.body.acId !== undefined && replayConflict) {
           res.status(409).json({
             success: false,
-            error: `Acceptance Criterion is already linked to scenario "${conflict.testSuite}".`
+            error: `Acceptance Criterion is already linked to scenario "${replayConflict.testSuite}".`
           });
           return;
         }
@@ -518,7 +526,8 @@ testRoutes.post('/run-test', authenticateJWT, requireApprovedUser, async (req: A
         existingAcId: loadedSourceHistory?.acId ?? null,
         existingTestCaseId: loadedSourceHistory?.testCaseId ?? null,
         keepSuiteId,
-        acSuiteId
+        acSuiteId,
+        hasConflict: !!replayConflict
       });
 
       const newRecord = await addHistory({

@@ -64,6 +64,61 @@ export function validateCriterionInput(body: {
   return { ok: true, code, description };
 }
 
+export function validateStoryPatchInput(body: {
+  code?: unknown;
+  title?: unknown;
+  narrative?: unknown;
+}): { ok: true; updates: { code?: string; title?: string; narrative?: string } } | { ok: false; error: string } {
+  const updates: { code?: string; title?: string; narrative?: string } = {};
+  if (body?.code !== undefined) {
+    if (typeof body.code !== 'string' || body.code.trim().length > MAX_CODE_LEN) {
+      return { ok: false, error: `Story code must be ${MAX_CODE_LEN} characters or fewer` };
+    }
+    updates.code = body.code.trim();
+  }
+  if (body?.title !== undefined) {
+    const t = typeof body.title === 'string' ? body.title.trim() : '';
+    if (!t || t.length > MAX_TITLE_LEN) {
+      return { ok: false, error: `Story title is required (max ${MAX_TITLE_LEN} characters)` };
+    }
+    updates.title = t;
+  }
+  if (body?.narrative !== undefined) {
+    if (typeof body.narrative !== 'string') {
+      return { ok: false, error: 'Story narrative must be a string' };
+    }
+    updates.narrative = body.narrative.trim().slice(0, MAX_NARRATIVE_LEN);
+  }
+  if (Object.keys(updates).length === 0) {
+    return { ok: false, error: 'Provide at least one field to update' };
+  }
+  return { ok: true, updates };
+}
+
+export function validateCriterionPatchInput(body: {
+  code?: unknown;
+  description?: unknown;
+}): { ok: true; updates: { code?: string; description?: string } } | { ok: false; error: string } {
+  const updates: { code?: string; description?: string } = {};
+  if (body?.code !== undefined) {
+    if (typeof body.code !== 'string' || body.code.trim().length > MAX_CODE_LEN) {
+      return { ok: false, error: `Criterion code must be ${MAX_CODE_LEN} characters or fewer` };
+    }
+    updates.code = body.code.trim();
+  }
+  if (body?.description !== undefined) {
+    const desc = typeof body.description === 'string' ? body.description.trim() : '';
+    if (!desc || desc.length > MAX_DESC_LEN) {
+      return { ok: false, error: `Acceptance criterion description is required (max ${MAX_DESC_LEN} characters)` };
+    }
+    updates.description = desc;
+  }
+  if (Object.keys(updates).length === 0) {
+    return { ok: false, error: 'Provide at least one field to update' };
+  }
+  return { ok: true, updates };
+}
+
 async function requireOwnedSuite(req: AuthenticatedRequest, res: Response, suiteId: string) {
   const suite = await getSuiteById(suiteId);
   if (!suite) {
@@ -144,27 +199,13 @@ storyRoutes.patch('/stories/:id', authenticateJWT, requireApprovedUser, async (r
     }
     if (!(await requireOwnedSuite(req, res, story.suiteId))) return;
 
-    const updates: { code?: string; title?: string; narrative?: string } = {};
-    if (req.body?.code !== undefined) {
-      if (typeof req.body.code !== 'string' || req.body.code.trim().length > MAX_CODE_LEN) {
-        res.status(400).json({ success: false, error: `Story code must be ${MAX_CODE_LEN} characters or fewer` });
-        return;
-      }
-      updates.code = req.body.code.trim();
-    }
-    if (req.body?.title !== undefined) {
-      const t = typeof req.body.title === 'string' ? req.body.title.trim() : '';
-      if (!t || t.length > MAX_TITLE_LEN) {
-        res.status(400).json({ success: false, error: `Story title is required (max ${MAX_TITLE_LEN} characters)` });
-        return;
-      }
-      updates.title = t;
-    }
-    if (typeof req.body?.narrative === 'string') {
-      updates.narrative = req.body.narrative.trim().slice(0, MAX_NARRATIVE_LEN);
+    const validated = validateStoryPatchInput(req.body || {});
+    if (!validated.ok) {
+      res.status(400).json({ success: false, error: validated.error });
+      return;
     }
 
-    const updated = await updateStory(story.id, updates);
+    const updated = await updateStory(story.id, validated.updates);
     if (!updated) {
       res.status(500).json({ success: false, error: 'Failed to update user story' });
       return;
@@ -256,24 +297,13 @@ storyRoutes.patch('/acceptance-criteria/:id', authenticateJWT, requireApprovedUs
     }
     if (!(await requireOwnedSuite(req, res, story.suiteId))) return;
 
-    const updates: { code?: string; description?: string } = {};
-    if (req.body?.code !== undefined) {
-      if (typeof req.body.code !== 'string' || req.body.code.trim().length > MAX_CODE_LEN) {
-        res.status(400).json({ success: false, error: `Criterion code must be ${MAX_CODE_LEN} characters or fewer` });
-        return;
-      }
-      updates.code = req.body.code.trim();
-    }
-    if (req.body?.description !== undefined) {
-      const desc = typeof req.body.description === 'string' ? req.body.description.trim() : '';
-      if (!desc || desc.length > MAX_DESC_LEN) {
-        res.status(400).json({ success: false, error: `Acceptance criterion description is required (max ${MAX_DESC_LEN} characters)` });
-        return;
-      }
-      updates.description = desc;
+    const validated = validateCriterionPatchInput(req.body || {});
+    if (!validated.ok) {
+      res.status(400).json({ success: false, error: validated.error });
+      return;
     }
 
-    const updated = await updateCriterion(criterion.id, updates);
+    const updated = await updateCriterion(criterion.id, validated.updates);
     if (!updated) {
       res.status(500).json({ success: false, error: 'Failed to update acceptance criterion' });
       return;

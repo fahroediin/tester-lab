@@ -320,7 +320,7 @@ function populateAcSelect(selectEl, suiteId, currentAcId, currentScenarioName) {
         (!currentNorm || (claimed.testSuite || '').trim().toLowerCase() !== currentNorm);
       const acPrefix = ac.code ? ac.code + ' - ' : '';
       const suffix = claimedByOther ? ' [' + t('ac_claimed_by', { name: claimed.testSuite }) + ']' : '';
-      html += '<option value="' + ac.id + '"' + (claimedByOther ? ' disabled' : '') + '>' +
+      html += '<option value="' + escapeHtml(ac.id) + '"' + (claimedByOther ? ' disabled' : '') + '>' +
         escapeHtml(acPrefix + ac.description + suffix) +
         '</option>';
     });
@@ -374,6 +374,7 @@ async function startScenarioFromCriterion(projectId, suiteId, acId, event) {
   currentHistoryId = null;
   isHistoryReplay = false;
   replaySourceResolvedSteps = [];
+  resetGeneratedState();
   const tcInput = document.getElementById('testCaseId');
   if (tcInput) tcInput.value = '';
   const nameInput = document.getElementById('testSuite');
@@ -3672,8 +3673,11 @@ window.deleteProjectPrompt = async function (id, event) {
         if (h.folderId === id) {
           h.folderId = null;
           h.suiteId = null;
+          h.acId = null;
         }
       });
+      const deletedSuites = projectSuitesCache.get(id) || [];
+      deletedSuites.forEach(s => suiteStoriesCache.delete(s.id));
       projectSuitesCache.delete(id);
       await loadFolders();
       renderFolderTree();
@@ -3742,6 +3746,28 @@ function currentSuiteOrder(suiteId) {
   return namesInSuite.slice().sort((a, b) => rank(a) - rank(b));
 }
 
+function getUnlinkedScenarioPartition(suiteId) {
+  const allNames = currentSuiteOrder(suiteId);
+  const stories = suiteStoriesCache.get(suiteId) || [];
+  if (stories.length === 0) {
+    return { hasStories: false, linked: [], unlinked: allNames };
+  }
+  const suiteAcIds = new Set();
+  stories.forEach(st => {
+    (st.criteria || []).forEach(ac => suiteAcIds.add(ac.id));
+  });
+  const activeByAc = getActiveScenarioByAcMap(suiteId);
+  const linkedNames = new Set();
+  for (const [acId, sc] of activeByAc.entries()) {
+    if (suiteAcIds.has(acId)) linkedNames.add(sc.testSuite || 'Untitled');
+  }
+  return {
+    hasStories: true,
+    linked: allNames.filter(n => linkedNames.has(n)),
+    unlinked: allNames.filter(n => !linkedNames.has(n))
+  };
+}
+
 async function saveSuiteScenarioOrder(suiteId, orderedNames) {
   try {
     const res = await fetch('/api/v1/suites/' + suiteId + '/scenario-order', {
@@ -3769,14 +3795,15 @@ async function saveSuiteScenarioOrder(suiteId, orderedNames) {
 
 window.moveScenarioInSuite = async function (suiteId, scenarioName, direction, event) {
   if (event) event.stopPropagation();
-  const names = currentSuiteOrder(suiteId);
-  const from = names.indexOf(scenarioName);
+  const part = getUnlinkedScenarioPartition(suiteId);
+  const list = part.unlinked;
+  const from = list.indexOf(scenarioName);
   if (from === -1) return;
   const to = from + direction;
-  if (to < 0 || to >= names.length) return;
-  const [moved] = names.splice(from, 1);
-  names.splice(to, 0, moved);
-  await saveSuiteScenarioOrder(suiteId, names);
+  if (to < 0 || to >= list.length) return;
+  const [moved] = list.splice(from, 1);
+  list.splice(to, 0, moved);
+  await saveSuiteScenarioOrder(suiteId, part.hasStories ? part.linked.concat(list) : list);
 };
 
 let scenarioDrag = null;
@@ -3790,11 +3817,12 @@ window.handleScenarioDrop = async function (event, suiteId, index) {
   const from = scenarioDrag.index;
   scenarioDrag = null;
   if (from === index) return;
-  const names = currentSuiteOrder(suiteId);
-  if (from < 0 || from >= names.length || index < 0 || index >= names.length) return;
-  const [moved] = names.splice(from, 1);
-  names.splice(index, 0, moved);
-  await saveSuiteScenarioOrder(suiteId, names);
+  const part = getUnlinkedScenarioPartition(suiteId);
+  const list = part.unlinked;
+  if (from < 0 || from >= list.length || index < 0 || index >= list.length) return;
+  const [moved] = list.splice(from, 1);
+  list.splice(index, 0, moved);
+  await saveSuiteScenarioOrder(suiteId, part.hasStories ? part.linked.concat(list) : list);
 };
 
 window.deleteSuitePrompt = async function (suiteId, event) {
@@ -4784,11 +4812,8 @@ window.showSuiteRunHistory = async function (suiteId, suiteName, event) {
   }
 };
 
-function renderHistoryTable() {
-  const tbody = document.getElementById('historyTableBody');
-  if (!tbody) return;
-
-  // Filter by suite / project
+function getFilteredHistory(critDisplayMap) {
+  const map = critDisplayMap || getCriterionDisplayMap();
   let filtered = allHistoryData;
   if (historySuiteFilter === 'none') {
     filtered = filtered.filter(h => h.folderId === historyProjectFilter && !h.suiteId);
@@ -4800,11 +4825,9 @@ function renderHistoryTable() {
     filtered = filtered.filter(h => h.folderId === historyProjectFilter);
   }
 
-  // Then by search query (including Test Case ID, Story, and AC code/text)
-  const critDisplayMap = getCriterionDisplayMap();
   if (historySearchQuery) {
     filtered = filtered.filter(h => {
-      const acMeta = h.acId ? critDisplayMap.get(h.acId) : null;
+      const acMeta = h.acId ? map.get(h.acId) : null;
       return (
         (h.testSuite || '').toLowerCase().includes(historySearchQuery) ||
         (h.targetUrl || '').toLowerCase().includes(historySearchQuery) ||
@@ -4820,11 +4843,9 @@ function renderHistoryTable() {
     });
   }
 
-  // Sort
-  filtered.sort((a, b) => {
+  return filtered.slice().sort((a, b) => {
     let valA = a[historySortKey] || '';
     let valB = b[historySortKey] || '';
-
     if (historySortKey === 'timestamp') {
       valA = new Date(valA).getTime();
       valB = new Date(valB).getTime();
@@ -4832,11 +4853,18 @@ function renderHistoryTable() {
       valA = String(valA).toLowerCase();
       valB = String(valB).toLowerCase();
     }
-
     if (valA < valB) return historySortDesc ? 1 : -1;
     if (valA > valB) return historySortDesc ? -1 : 1;
     return 0;
   });
+}
+
+function renderHistoryTable() {
+  const tbody = document.getElementById('historyTableBody');
+  if (!tbody) return;
+
+  const critDisplayMap = getCriterionDisplayMap();
+  const filtered = getFilteredHistory(critDisplayMap);
 
   // Update Sort Icons
   ['timestamp', 'testSuite', 'targetUrl', 'status'].forEach(k => {
@@ -4971,32 +4999,7 @@ window.clearHistorySelection = function () {
 // Mirrors the filter+sort+paginate logic of renderHistoryTable so "select
 // all" and the count agree with what the user sees.
 function currentHistoryPageIds() {
-  let filtered = allHistoryData;
-  if (historySuiteFilter === 'none') {
-    filtered = filtered.filter((h) => h.folderId === historyProjectFilter && !h.suiteId);
-  } else if (historySuiteFilter) {
-    filtered = filtered.filter((h) => h.suiteId === historySuiteFilter);
-  } else if (historyProjectFilter === 'none') {
-    filtered = filtered.filter((h) => !h.folderId);
-  } else if (historyProjectFilter) {
-    filtered = filtered.filter((h) => h.folderId === historyProjectFilter);
-  }
-  if (historySearchQuery) {
-    filtered = filtered.filter((h) =>
-      (h.testSuite || '').toLowerCase().includes(historySearchQuery) ||
-      (h.targetUrl || '').toLowerCase().includes(historySearchQuery) ||
-      (h.status || '').toLowerCase().includes(historySearchQuery)
-    );
-  }
-  filtered = filtered.slice().sort((a, b) => {
-    let valA = a[historySortKey] || '';
-    let valB = b[historySortKey] || '';
-    if (historySortKey === 'timestamp') { valA = new Date(valA).getTime(); valB = new Date(valB).getTime(); }
-    else { valA = String(valA).toLowerCase(); valB = String(valB).toLowerCase(); }
-    if (valA < valB) return historySortDesc ? 1 : -1;
-    if (valA > valB) return historySortDesc ? -1 : 1;
-    return 0;
-  });
+  const filtered = getFilteredHistory();
   const startIndex = (historyCurrentPage - 1) * HISTORY_PAGE_SIZE;
   const endIndex = Math.min(startIndex + HISTORY_PAGE_SIZE, filtered.length);
   return filtered.slice(startIndex, endIndex).map((h) => h.id);
@@ -6567,28 +6570,6 @@ window.setAppLang = function (lang) {
     renderUserApiKeys();
   }
 };
-
-// Close open custom modals with Escape key for keyboard accessibility
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const openIds = [
-    ['feedbackModal', closeFeedbackModal],
-    ['recorderModal', closeRecorderModal],
-    ['createFolderModal', closeCreateFolderModal],
-    ['createSuiteModal', closeCreateSuiteModal],
-    ['storyFormModal', typeof closeStoryModal === 'function' ? closeStoryModal : null],
-    ['criterionFormModal', typeof closeCriterionModal === 'function' ? closeCriterionModal : null],
-    ['editTraceabilityModal', typeof closeEditTraceabilityModal === 'function' ? closeEditTraceabilityModal : null],
-    ['historyDetailModal', typeof closeHistoryModal === 'function' ? closeHistoryModal : null]
-  ];
-  for (const [id, closeFn] of openIds) {
-    const el = document.getElementById(id);
-    if (el && el.style.display === 'flex' && typeof closeFn === 'function') {
-      closeFn();
-      break;
-    }
-  }
-});
 
 // Initialize on page load
 initTheme();

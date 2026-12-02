@@ -109,8 +109,8 @@ export function buildSuiteReport(run: RunSuiteResult, options: BuildOptions): Su
 
 export type EmbeddedImages = Map<string, string>;
 
-function esc(value: string): string {
-  return value
+function esc(value: string | null | undefined = ''): string {
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
